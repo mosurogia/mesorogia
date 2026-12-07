@@ -33,8 +33,8 @@
     <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/deckmakerOGP.png">
 
     <!-- ===== CSS ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-10-11-001">
-    <link rel="stylesheet" href="css/common-page124.css?v=2026-09-07-002">
+    <link rel="stylesheet" href="css/common.css?v=2026-10-31-k-palette-002">
+    <link rel="stylesheet" href="css/common-page124.css?v=2026-10-31-k-pack-001">
     <link rel="stylesheet" href="css/common-page234.css?v=2026-05-05-007">
     <link rel="stylesheet" href="css/common-page24.css?v=2026-05-05-007">
     <link rel="stylesheet" href="css/page2.css?v=2026-09-25-002">
@@ -164,13 +164,13 @@
     <img src="img/innocent_oldgod_pack.webp" alt="" loading="eager">
 </a>
 
-<a class="home-event-banner home-event-banner--juggernaut" href="cards.html?pack=juggernaut-incarnate" aria-label="Jパックの対象カードをカード図鑑で見る" data-event-feature="juggernaut-incarnate-pack" hidden>
+<a class="home-event-banner home-event-banner--kryptos" href="cards.html?pack=kryptos-of-the-abyss" aria-label="Kパックの対象カードをカード図鑑で見る" data-event-feature="kryptos-of-the-abyss-pack" hidden>
     <div class="home-event-banner__text">
         <span>新カードパック</span>
-        <strong>Juggernaut Incarnate</strong>
-        <small><span>対象カードを見に行く👀</span><span>Juggernaut Incarnate を一発検索</span></small>
+        <strong>Kryptos of the Abyss</strong>
+        <small><span>対象カードを見に行く👀</span><span>Kryptos of the Abyss を一発検索</span></small>
     </div>
-    <img src="img/イベントカレンダー/Jパック追加.jpg" alt="" loading="eager">
+    <img src="img/イベントカレンダー/メインパック第六弾追加.jpg" alt="" loading="eager">
 </a>
 
 <!--タブ切り替え-->
@@ -903,10 +903,10 @@
                     </div>
                     <div class="info-value">
                         <div class="poster-line">
-                            <input id="auth-display-name" name="nickname" type="text" placeholder="投稿デッキに載せる名前を入力してください" autocomplete="nickname"aria-label="投稿者の表示名" required maxlength="24" autocapitalize="off" autocorrect="off" spellcheck="false">
+                            <input id="auth-display-name" name="nickname" type="text" placeholder="公開する名前を入力してください" autocomplete="nickname"aria-label="投稿者の表示名" aria-describedby="post-name-hint" required maxlength="24" autocapitalize="off" autocorrect="off" spellcheck="false">
                         </div>
-                        <div class="post-hint">
-                            ※ 投稿デッキに載せる名前です。
+                        <div class="post-hint" id="post-name-hint">
+                            ※ 投稿に公開される名前です。表示名が未設定の場合は入力してください。
                         </div>
                     </div>
                 </div>
@@ -1372,22 +1372,22 @@
 
 <!-- スクリプト群 -->
 <!-- 共通処理 -->
-<script src="js/common/core/defs.js?v=2026-09-09-009"></script>
-<script src="js/common/core/event-features.js?v=2026-09-07-001"></script>
-<script src="js/common/core/card-core.js?v=2026-07-24-020"></script>
-<script src="js/common/core/app-helpers.js?v=2026-09-24-001"></script>
-<script src="js/common/core/card-sort.js?v=2026-07-17-005"></script>
+<script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
+<script src="js/common/core/event-features.js?v=2026-10-31-k-pack-001"></script>
+<script src="js/common/core/card-core.js?v=2026-11-01-row-display-order-001"></script>
+<script src="js/common/core/app-helpers.js?v=2026-10-25-004"></script>
+<script src="js/common/core/card-sort.js?v=2026-11-01-row-display-order-001"></script>
 
 <!-- データストレージ -->
 <script src="js/common/storage/owned.js?v=2026-05-05-007"></script>
-<script src="js/common/storage/card-groups.js?v=2026-06-22-001"></script>
+<script src="js/common/storage/card-groups.js?v=2026-10-26-meta-optional-001"></script>
 
 <!-- アカウント関係 -->
-<script src="js/common/account/auth-core.js?v=2026-08-19-002"></script>
-<script src="js/common/account/auth-ui.js?v=2026-10-10-003"></script>
-<script src="js/common/account/account.js?v=2026-10-10-001"></script>
-<script src="js/common/account/account-app-data-sync.js?v=2026-05-05-007"></script>
-<script src="js/common/pwa/cache-config.js?v=2026-09-25-002"></script>
+<script src="js/common/account/auth-core.js?v=2026-10-26-name-rules-001"></script>
+<script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
+<script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
+<script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
+<script src="js/common/pwa/cache-config.js?v=2026-10-26-002"></script>
 <script src="js/common/pwa/offline-cards.js?v=2026-05-06-003"></script>
 <script src="js/common/account/account-data-manager.js?v=2026-05-14-001"></script>
 <script src="js/common/account/account-match-results.js?v=2026-05-05-007"></script>
@@ -1399,14 +1399,14 @@
 <script src="js/common/ui/tabs.js?v=2026-05-05-007"></script>
 
 <!-- カード共通 -->
-<script src="js/common/card/cardGrid.js?v=2026-07-17-001"></script>
-<script src="js/common/card/card-detail.js?v=2026-06-22-003"></script>
+<script src="js/common/card/cardGrid.js?v=2026-11-01-row-display-order-001"></script>
+<script src="js/common/card/card-detail.js?v=2026-10-26-001"></script>
 <script src="js/common/card/card-image-viewer.js?v=2026-05-05-007"></script>
 <script src="js/common/card/card-pick-modal.js?v=2026-07-18-001"></script>
 
 <script src="js/common/filter/keyword-filter.js?v=2026-05-05-007"></script>
 <script src="js/common/filter/chip-bar.js?v=2026-05-05-007"></script>
-<script src="js/common/card/cardFilter.js?v=2026-09-07-001"></script>
+<script src="js/common/card/cardFilter.js?v=2026-10-31-k-pack-001"></script>
 
 
 <!-- デッキ保存 -->
@@ -1423,7 +1423,7 @@
 
 <!-- デッキメーカーページ専用 -->
 <script src="js/common/deck/lethal-planner.js?v=2026-09-10-005"></script>
-<script src="js/pages/deckmaker/deckmaker-loader.js?v=2026-09-09-008"></script>
+<script src="js/pages/deckmaker/deckmaker-loader.js?v=2026-11-01-row-display-order-001"></script>
 <script src="js/common/pwa/install-ui.js?v=2026-07-17-003"></script>
 <script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
 

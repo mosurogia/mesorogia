@@ -100,6 +100,49 @@ function openAuthModal(mode = 'login'){
 window.setAuthModalMode = setAuthModalMode;
 window.openAuthModal = openAuthModal;
 
+// 自動入力と手入力を区別し、同じアカウントの手入力（空欄への削除も含む）は保持する。
+const postProfileFields = new WeakMap();
+function getPostProfileOwner_(){
+    const user = Auth?.user;
+    return user && Auth?.token && Auth?.verified
+        ? String(user.userId || user.uid || user.username || '') : '';
+}
+function syncPostProfileInput_(id, value, owner){
+    const input = document.getElementById(id);
+    if (!input) return;
+    let state = postProfileFields.get(input);
+    if (!state) {
+        state = { owner, autoValue: null, manual: !!input.value };
+        postProfileFields.set(input, state);
+    }
+    // ログアウト・別アカウントへの切替では前の利用者の入力を持ち越さない。
+    if (state.owner && state.owner !== owner) {
+        input.value = '';
+        state.manual = false;
+        state.autoValue = null;
+    } else if (state.autoValue !== null && input.value !== state.autoValue) {
+        // 投稿準備による前後空白・Xの@付与は手入力への変更とみなさない。
+        const normalize = id === 'auth-x'
+            ? value => window.normalizeHandle(value)
+            : value => String(value).trim();
+        if (normalize(input.value) !== normalize(state.autoValue)) state.manual = true;
+    }
+    state.owner = owner;
+    if (owner && !state.manual) {
+        input.value = value;
+        state.autoValue = value;
+    }
+}
+function markPostProfileInputManual_(event){
+    const input = event.target;
+    if (!input?.matches?.('#auth-display-name, #auth-x')) return;
+    const state = postProfileFields.get(input) || { owner: getPostProfileOwner_(), autoValue: null };
+    state.manual = true;
+    postProfileFields.set(input, state);
+}
+document.addEventListener('input', markPostProfileInputManual_);
+document.addEventListener('change', markPostProfileInputManual_);
+
 // ===== UI（グローバル公開版）====
 window.reflectLoginUI = function reflectLoginUI(){
     const loggedIn = !!(Auth?.user && Auth?.token && Auth?.verified);
@@ -156,16 +199,9 @@ window.reflectLoginUI = function reflectLoginUI(){
         : '未ログイン';
     }
 
-    // デッキ投稿フォームの既定値（未入力時のみ自動入力）
-    const $dispInput = document.getElementById('auth-display-name');
-    if (loggedIn && $dispInput && !$dispInput.value){
-    $dispInput.value = user.displayName || user.username || '';
-    }
-
-    const $xInput = document.getElementById('auth-x');
-    if (loggedIn && $xInput && !$xInput.value){
-    $xInput.value = user.x || '';
-    }
+    const postProfileOwner = getPostProfileOwner_();
+    syncPostProfileInput_('auth-display-name', loggedIn ? String(user.displayName || '').trim() : '', postProfileOwner);
+    syncPostProfileInput_('auth-x', loggedIn ? (user.x || '') : '', postProfileOwner);
 };
 
 // ===== 認証UIフィードバック =====

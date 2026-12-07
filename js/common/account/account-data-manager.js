@@ -32,6 +32,8 @@
     cards: ['account', 'cardGroups', 'ownedCards'],
     deckmaker: ['account', 'post', 'savedDecks'],
     profileCard: ['account'],
+    accountOnly: ['account'],
+    cardGroupSettings: ['account', 'cardGroups'],
     deckPost: ['account', 'post'],
     matchResults: ['account', 'matchResults'],
   };
@@ -41,6 +43,8 @@
     cards: '図鑑設定',
     deckmaker: 'デッキメーカー設定',
     profileCard: 'アカウント設定',
+    accountOnly: 'アカウント設定',
+    cardGroupSettings: 'アカウント設定',
     deckPost: 'デッキ投稿設定',
     matchResults: '戦績設定',
   };
@@ -97,7 +101,13 @@
     const label = isStandaloneApp_() ? APP_SETTINGS_TITLE : SCOPE_TITLES.all;
     setButtonLabel_('.checker-account-settings-label-full', label);
     setButtonLabel_('#match-account-settings-btn', label);
-    setButtonLabel_('#cg-account-settings-btn', label);
+    // グループ設定の歯車と幅別ラベルを保持し、文字部分だけ更新する。
+    document.querySelectorAll('#cg-account-settings-btn').forEach((button) => {
+      const labelElement = button.querySelector('.cg-account-settings-label') || button;
+      if (labelElement.textContent !== label) labelElement.textContent = label;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('title', label);
+    });
     setButtonLabel_('#savedDeckAccountSettingsBtn span', label);
     setButtonLabel_('[data-header-action="account"]', label);
 
@@ -605,8 +615,8 @@
 
     const jumps = document.querySelector('#accountDataModal .account-jump-chips');
     if (jumps) {
-      // プロフィール専用の設定ではパネル切替を表示しない
-      const showJumps = loggedIn && modal?.dataset.accountScope !== 'profileCard';
+      // アカウントだけの設定ではパネル切替を表示しない。
+      const showJumps = loggedIn && !['profileCard', 'accountOnly'].includes(modal?.dataset.accountScope);
       jumps.hidden = !showJumps;
       jumps.style.display = showJumps ? '' : 'none';
     }
@@ -626,10 +636,11 @@
   function applyScopeVisibility_(scope) {
     reflectLoginRequiredVisibility_();
 
-    // プロフィールからは共通の端末設定も隠し、アカウント項目だけに限定する
+    // 対象を絞った入口では共通の端末設定も隠す。
     document.querySelectorAll('#accountDataModal .account-data-section:not([data-account-section]):not([data-account-loggedout])').forEach((section) => {
-      section.hidden = scope === 'profileCard';
-      section.style.display = scope === 'profileCard' ? 'none' : '';
+      const accountOnly = ['profileCard', 'accountOnly', 'cardGroupSettings'].includes(scope);
+      section.hidden = accountOnly;
+      section.style.display = accountOnly ? 'none' : '';
     });
 
     const sectionNames = isLoggedIn_() ? resolveScopeSections_(scope) : [];

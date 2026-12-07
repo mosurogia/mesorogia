@@ -1718,7 +1718,7 @@
         </div>
       ` : ''}
     `.trim();
-    const deckName = String(restoreData.name || '').trim() || '未入力';
+    const deckName = String(restoreData.name || '').trim();
     const raceName = getRestoreMainRace_(restoreData);
     const lastAddedName = getRestoreLastAddedName_(restoreData);
     const count = getRestoreDeckCount_(restoreData);
@@ -1733,7 +1733,7 @@
         <h2 class="dm-restore-modal__title" id="dmRestoreTitle">⚠ 前回の編集データがあります</h2>
         <p class="dm-restore-modal__desc" id="dmRestoreDesc">作成途中だったのデッキデータを復元できます。</p>
         <dl class="dm-restore-modal__meta">
-          <div><dt>デッキ名</dt><dd>${escapeText_(deckName)}</dd></div>
+          ${deckName ? `<div><dt>デッキ名</dt><dd>${escapeText_(deckName)}</dd></div>` : ''}
           <div><dt>種族</dt><dd>${escapeText_(raceName)}</dd></div>
           ${lastAddedName ? `<div class="dm-restore-modal__meta-last"><dt>最後に追加</dt><dd>${escapeText_(lastAddedName)}</dd></div>` : ''}
           <div><dt>枚数</dt><dd>${count}枚</dd></div>

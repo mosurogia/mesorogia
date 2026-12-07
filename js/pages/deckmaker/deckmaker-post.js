@@ -113,30 +113,7 @@
   // 0) 小物：バリデーション / X正規化 / ヘルプ / サブタブ
   // =====================================================
 
-  // --- Poster name validation (from page2) ---
-  function looksLikeEmail_(s){
-    const t = String(s || '').trim();
-    if (!t) return false;
-    const re = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-    return re.test(t);
-  }
-
-  function validatePosterNameOrThrow_(name){
-    const t = String(name || '').trim();
-
-    // @ / メールを禁止（連絡先混入抑止）
-    if (/[＠@]/.test(t) || looksLikeEmail_(t)) {
-      throw new Error('投稿者名にメールアドレス（または@）は入れられません。表示名だけにしてください。');
-    }
-    // URLっぽいのも抑止（任意）
-    if (/https?:\/\//i.test(t)) {
-      throw new Error('投稿者名にURLは入れられません。表示名だけにしてください。');
-    }
-    return t;
-  }
-
-  // buildDeckPostPayload / submitDeckPost が window.validatePosterNameOrThrow_ を見るので公開（重要）
-  window.validatePosterNameOrThrow_ = window.validatePosterNameOrThrow_ || validatePosterNameOrThrow_;
+  // 投稿者名の検証は共通認証処理の validatePosterNameOrThrow_ を使用する。
 
   // --- X handle normalize ---
   function normalizeHandle(v=''){
@@ -345,7 +322,7 @@
     if (side){
       side.innerHTML = '';
       const entries = Object.entries(window.deck || {});
-      entries.sort(([a],[b]) => String(a).localeCompare(String(b)));
+      entries.sort(([a],[b]) => window.compareCards?.(window.cardMap?.[a] || { cd: a }, window.cardMap?.[b] || { cd: b }) ?? String(a).localeCompare(String(b)));
 
       for (const [cd, n] of entries){
         const row = document.createElement('div');
@@ -573,7 +550,7 @@
       return Array.from(new Set(list));
     }
 
-    // --- 並び（タイプ→コスト→パワー→cd）っぽい感じに寄せる（軽量） ---
+    // --- 並び（タイプ→コスト→パワー→表示順→cd）っぽい感じに寄せる（軽量） ---
     function sortByRule(list) {
       const map = window.cardMap || window.allCardsMap || {};
       const typeOrder = { 'チャージャー': 0, 'アタッカー': 1, 'ブロッカー': 2 };
@@ -587,7 +564,7 @@
         if (ca !== cb) return ca - cb;
         const pa = Number(A.power) || 0, pb = Number(B.power) || 0;
         if (pa !== pb) return pa - pb;
-        return String(a).localeCompare(String(b));
+        return window.compareCardDisplayOrder?.(A, B) ?? String(a).localeCompare(String(b));
       });
     }
 
@@ -2424,8 +2401,9 @@
     const token = A.token || '';
     const user  = A.user || null;
 
-    const posterName = posterInp || user?.displayName || user?.username || '';
-    const posterX    = posterXIn || user?.x || '';
+    // 公開名とXは入力欄の内容だけを使い、アカウント情報で再補完しない。
+    const posterName = posterInp;
+    const posterX    = posterXIn;
     const username   = user?.username || '';
 
     // 枚数
@@ -2557,6 +2535,7 @@
         } else {
           nameEl.value = String(nameEl.value || '').trim();
         }
+        if (!nameEl.value) throw new Error('公開する名前を入力してください');
       }
 
       normalizeXInput_();

@@ -4,10 +4,50 @@
  * - updateProfile をGASへ送る
  * 依存：
  *   - window.Auth / window.postJSON / window.API（auth-core.js）
- *   - window.normalizeHandle / window.isValidXHandle / window.isEmailLikeName_（auth-utils.js）
+ *   - window.normalizeHandle / window.isValidXHandle / window.validatePosterNameOrThrow_（auth-core.js）
  * ========================= */
 
 (function(){
+    const accountDraftIds = ['acct-login-name', 'acct-password', 'acct-poster-name', 'acct-x'];
+    let accountDraftBaseline = null;
+    function readAccountDraft_(){
+        return accountDraftIds.map(id => document.getElementById(id)?.value || '');
+    }
+    function rememberAccountDraft_(){ accountDraftBaseline = readAccountDraft_(); }
+    document.addEventListener('account-profile:saved', rememberAccountDraft_);
+    function canDiscardAccountDraft_(){
+        if (!accountDraftBaseline) return true;
+        const current = readAccountDraft_();
+        if (current.every((value, index) => value === accountDraftBaseline[index])) return true;
+        return window.confirm('保存されていない変更があります。変更を破棄して閉じますか？');
+    }
+    function closeAccountModal_(){
+        if (!canDiscardAccountDraft_()) return false;
+        const modal = document.getElementById('accountDataModal');
+        if (modal) modal.style.display = 'none';
+        accountDraftBaseline = null;
+        return true;
+    }
+    // 共通の閉じるハンドラーより先に判定し、取消時に別ハンドラーで閉じないようにする。
+    document.addEventListener('click', (event) => {
+        const modal = document.getElementById('accountDataModal');
+        if (!modal || modal.style.display === 'none') return;
+        if (event.target === modal || event.target.closest?.('[data-close="accountDataModal"]')) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            closeAccountModal_();
+        }
+    }, true);
+    document.addEventListener('keydown', (event) => {
+        const modal = document.getElementById('accountDataModal');
+        if (event.key !== 'Escape' || !modal || modal.style.display === 'none') return;
+        const focusedDialog = event.target.closest?.('[role="dialog"], #authLoginModal');
+        if (focusedDialog && !modal.contains(focusedDialog)) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        closeAccountModal_();
+    }, true);
+
     function ensureAccountDataModal_(){
     if (document.getElementById('accountDataModal')) return;
 
@@ -111,7 +151,7 @@
             <small class="account-hint" id="acct-post-profile-hint">※ デッキ投稿に表示される名前とXアカウントです</small>
             <div class="account-field">
                 <label for="acct-poster-name">投稿者名</label>
-                <input id="acct-poster-name" name="poster-name" type="text" autocomplete="nickname" placeholder="投稿に表示する名前（任意）">
+                <input id="acct-poster-name" name="poster-name" type="text" maxlength="24" autocomplete="nickname" placeholder="投稿に表示する名前（任意）">
             </div>
             <div class="account-field">
                 <label for="acct-x">Xアカウント</label>
@@ -341,7 +381,11 @@
 
     window.openAccountDataModal = function openAccountDataModal(opts = {}){
     ensureAccountDataModal_();
-    fillAccountForm_();
+    const existing = document.getElementById('accountDataModal');
+    if (!existing || existing.style.display === 'none') {
+        fillAccountForm_();
+        rememberAccountDraft_();
+    }
 
     const modal = document.getElementById('accountDataModal');
     if (modal) modal.style.display = 'flex';
@@ -353,7 +397,7 @@
 
 
     function openModal(id){ const m = document.getElementById(id); if (m) m.style.display = 'flex'; }
-    function closeModal(id){ const m = document.getElementById(id); if (m) m.style.display = 'none'; }
+    function closeModal(id){ if (id === 'accountDataModal') return closeAccountModal_(); const m = document.getElementById(id); if (m) m.style.display = 'none'; }
     function getTextByIds_(ids){
         for (const id of ids) {
             const text = (document.getElementById(id)?.textContent || '').trim();
@@ -459,7 +503,8 @@
         const footerLogoutBtn = document.getElementById('account-footer-logout');
         if (footerLogoutBtn) {
             footerLogoutBtn.addEventListener('click', async () => {
-                if (footerLogoutBtn.disabled) return;
+                if (footerLogoutBtn.disabled || !canDiscardAccountDraft_()) return;
+                rememberAccountDraft_();
                 const prevLabel = footerLogoutBtn.textContent;
 
                 footerLogoutBtn.disabled = true;
@@ -609,9 +654,11 @@
         payload.newPassword = newPass;
         }
 
-        if (newNameRaw && window.isEmailLikeName_?.(newNameRaw)){
-        alert('投稿者名にメールアドレスは入れないでください');
-        return null;
+        try {
+            window.validatePosterNameOrThrow_(newNameRaw);
+        } catch (error) {
+            alert(error.message);
+            return null;
         }
 
         let newXNorm = '';
@@ -674,6 +721,7 @@
             : '※ デッキ投稿に表示される名前とXアカウントです';
         }
         if ($pw){ $pw.value = ''; }
+        document.dispatchEvent(new Event('account-profile:saved'));
     }
 
     document.addEventListener('submit', async (ev) => {

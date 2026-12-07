@@ -2,9 +2,9 @@
   'use strict';
 
   var config = {
-    version: '2026-10-10-001',
-    staticCacheName: 'mesorogia-static-2026-10-10-001',
-    runtimeCacheName: 'mesorogia-runtime-2026-10-10-001',
+    version: '2026-12-07-profile-app-001',
+    staticCacheName: 'mesorogia-static-2026-12-07-profile-app-001',
+    runtimeCacheName: 'mesorogia-runtime-2026-12-07-profile-app-001',
     navigationNetworkTimeoutMs: 4000,
     assetNetworkTimeoutMs: 4000,
     appShell: [
@@ -17,6 +17,8 @@
       './tier.html',
       './info.html',
       './glossary.html',
+      './profile-card.html',
+      './img/profile-emblem.svg',
       './img/header_icon_6.webp',
       './img/appicon_1024.webp',
       './img/appicon_192.webp',

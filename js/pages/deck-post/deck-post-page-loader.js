@@ -67,7 +67,8 @@
     }
 
     const s = document.createElement('script');
-    s.src = `${BASE}${file}?v=${encodeURIComponent(getAssetVersion_())}`;
+    const version = file === 'deck-post-list.js' ? getAssetVersion_() + '-test-ad-001' : getAssetVersion_();
+    s.src = `${BASE}${file}?v=${encodeURIComponent(version)}`;
     s.async = false;
 
     window.debugLog?.('loader JS読込前', file);

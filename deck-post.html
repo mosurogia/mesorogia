@@ -95,10 +95,76 @@
       ]
     }
     </script>
+    <style>
+        .test-post-ad-mobile { display: none; }
+        @media (min-width: 1024px) and (display-mode: browser) {
+            body.test-post-ad:not(.is-pwa-standalone) #postMainLayout:has(#postList .post-card) #postDetailPane .post-detail-empty-text::after {
+                content: "広告枠（プレビュー）";
+                display: grid;
+                place-items: center;
+                box-sizing: border-box;
+                width: min(100%, 480px);
+                height: 90px;
+                margin: 16px auto 20px;
+                pointer-events: none;
+                border: 1px dashed #aeb8c7;
+                border-radius: 8px;
+                background: #f3f6fa;
+                color: #475569;
+            }
+            @media (min-height: 620px) {
+                body.test-post-ad:not(.is-pwa-standalone) #postMainLayout:has(#postList .post-card) #postDetailPane .post-detail-empty-text::before {
+                    content: "広告枠（プレビュー）";
+                    display: grid;
+                    place-items: center;
+                    box-sizing: border-box;
+                    width: min(100%, 480px);
+                    height: 90px;
+                    margin: 20px auto 0;
+                    pointer-events: none;
+                    border: 1px dashed #aeb8c7;
+                    border-radius: 8px;
+                    background: #f3f6fa;
+                    color: #475569;
+                }
+                body.test-post-ad #postDetailPane .post-detail-empty-text { display: flex; flex-direction: column; min-width: 0; }
+                body.test-post-ad #postDetailPane .post-detail-empty-text::before { order: 2; }
+                body.test-post-ad #postDetailPane .post-detail-empty-text::after { order: 1; margin-bottom: 0; }
+            }
+        }
+        @media (width < 1024px) and (display-mode: browser) {
+            body.test-post-ad:not(.is-pwa-standalone) #postMainLayout:has(#postList .post-card) + .test-post-ad-mobile {
+                display: block;
+                box-sizing: border-box;
+                padding: 20px 68px 16px 12px;
+            }
+            .test-post-ad-mobile aside {
+                display: grid;
+                place-items: center;
+                box-sizing: border-box;
+                width: min(100%, 300px);
+                height: 60px;
+                margin: 0 auto;
+                pointer-events: none;
+                border: 1px dashed #aeb8c7;
+                border-radius: 8px;
+                background: #f3f6fa;
+                color: #475569;
+                font-size: 12px;
+            }
+        }
+    </style>
 </head>
 
 
 <body>
+<script>
+    // テストサイトで指定リンクを開いた場合だけ仮広告の表示を試す。
+    if (location.pathname === '/mesorogia/deck-post.html'
+        && new URLSearchParams(location.search).get('ad-preview') === '1') {
+        document.body.classList.add('test-post-ad');
+    }
+</script>
 <!-- Googleでの検索結果にページタイトルと説明を表示させるための見出し -->
 <h1 class="sr-only">神託のメソロギア デッキ投稿・デッキ共有・ランキング</h1>
 <!-- ヘッダー -->
@@ -304,6 +370,7 @@
 
 
     </div>
+    <div class="test-post-ad-mobile"><aside>広告枠（プレビュー）</aside></div>
 </main>
 
 <!--マイ投稿一覧ページ-->
@@ -974,7 +1041,7 @@
 
 <!-- ページ固有 -->
 <script src="js/common/deck/lethal-planner.js?v=2026-09-10-005"></script>
-<script src="js/pages/deck-post/deck-post-page-loader.js?v=2026-07-17-004"></script>
+<script src="js/pages/deck-post/deck-post-page-loader.js?v=2026-12-11-test-ad-001"></script>
 <script src="js/common/pwa/install-ui.js?v=2026-07-17-003"></script>
 <script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
 

@@ -2083,6 +2083,11 @@ document.addEventListener('click', async (e) => {
   function showFirstCardAfterDetailPrefetch_(controller, firstPostId) {
     if (controller?.stopped || !window.matchMedia('(min-width: 1024px)').matches) return;
     if (document.querySelector('#postList .post-card.is-active')) return;
+    // 仮広告を試すときだけ、未選択の詳細パネルを維持する。
+    if (document.body.classList.contains('test-post-ad')
+      && window.matchMedia('(display-mode: browser)').matches
+      && !document.body.classList.contains('is-pwa-standalone')
+      && document.querySelector('#postDetailPane .post-detail-empty')) return;
 
     const safePostId = window.CSS?.escape
       ? CSS.escape(firstPostId)

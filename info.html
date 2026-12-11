@@ -2,6 +2,7 @@
 <html lang="ja">
 
 <head>
+    <meta name="robots" content="noindex">
     <!-- ===== 基本設定 ===== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -30,11 +31,11 @@
     <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/homeOGP.png">
 
     <!-- ===== スタイル ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-10-11-001">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-09-app-ad-preview-001">
     <link rel="stylesheet" href="css/common-page124.css?v=2026-09-07-002">
     <link rel="stylesheet" href="css/common-page234.css?v=2026-05-05-006">
-    <link rel="stylesheet" href="css/page0.css?v=2026-09-07-003">
-    <link rel="stylesheet" href="css/page7.css?v=2026-09-07-003">
+    <link rel="stylesheet" href="css/page0.css?v=2026-12-08-event-image-size-002">
+    <link rel="stylesheet" href="css/page7.css?v=2026-12-09-info-directory-001">
     <!-- ===== 構造化データ ===== -->
     <script type="application/ld+json">
     {
@@ -96,13 +97,13 @@
             <button type="button" class="header-menu-button header-menu-button--new" aria-haspopup="true" aria-expanded="false"
                 aria-controls="header-explore-menu">
                 <span aria-hidden="true">≡</span>
-                <span class="sr-only">探索・情報メニュー（新着：用語集）</span>
+                <span class="sr-only">探索・情報メニュー（新着：プロフィール）</span>
             </button>
             <div class="header-menu-panel" id="header-explore-menu" role="menu" hidden>
                 <a role="menuitem" href="index.html"><span>ホーム</span></a>
                 <a class="header-menu-tier-link" role="menuitem" href="tier.html"><span>Tier表</span></a>
                 <a role="menuitem" href="glossary.html">
-                    <span>用語集</span><span class="header-menu-badge">NEW</span>
+                    <span>用語集</span>
                 </a>
                 <button type="button" role="menuitem" data-header-app-action="install">アプリで開く</button>
             </div>
@@ -113,53 +114,77 @@
 
 <main class="home-page info-page">
     <div class="info-page-grid">
-        <section class="info-card info-action-card info-app-glossary-card" aria-labelledby="info-glossary-title">
-            <a class="info-action-card__link" href="glossary.html">
-                <img class="info-action-card__icon" src="img/header_icon_6.webp" alt="">
-                <div>
-                    <h2 id="info-glossary-title" class="info-glossary-title">用語集 <span class="info-new-badge">NEW</span></h2>
-                    <p>正式公開！ゲームの用語やルールを検索し、解説を確認できます。</p>
+        <a class="home-event-banner home-event-banner--adjustment info-app-banner" href="cards.html?adjustment=2026-12-11" aria-label="12月11日実装の調整カードをカード図鑑で見る">
+            <div class="home-event-banner__text">
+                <span>12/11実装</span>
+                <strong>メソロギア超大型調整アップデート</strong>
+                <small>調整カードを見に行く👀</small>
+            </div>
+        </a>
+
+        <details class="info-card info-card--wide info-calendar-card" aria-labelledby="info-calendar-title">
+            <summary class="info-calendar-toggle">
+                <span>
+                    <strong id="info-calendar-title">イベントカレンダー</strong>
+                    <small>開催予定のイベントを月ごとに確認</small>
+                </span>
+            </summary>
+            <div class="info-calendar-panel">
+                <div class="home-event-calendar" data-home-event-calendar data-home-event-calendar-full aria-label="月間イベントカレンダー"></div>
+                <div class="home-event-submit">
+                    <p>ユーザー大会や配信など、メソロギアに関するユーザーイベントを登録できます。申請フォームは外部ブラウザで開きます。</p>
+                    <a class="home-more-link" href="https://docs.google.com/forms/d/e/1FAIpQLSdqEqpC9Lqwdw_alra2WDprr7wZNGrddV6AZpML_yC-r1LmQg/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer">イベント申請はこちら</a>
                 </div>
-                <span class="info-action-card__arrow">開く ▶</span>
-            </a>
+            </div>
+        </details>
+
+        <section class="info-card info-card--wide info-directory" aria-labelledby="info-directory-title">
+            <h2 id="info-directory-title">ページ紹介</h2>
+            <div class="info-directory__links">
+                <section class="info-action-card info-app-glossary-card" aria-labelledby="info-glossary-title">
+                    <a class="info-action-card__link" href="glossary.html">
+                        <img class="info-action-card__icon" src="img/header_icon_6.webp" alt="">
+                        <div>
+                            <h3 id="info-glossary-title" class="info-glossary-title">用語集</h3>
+                            <p>正式公開！ゲームの用語やルールを検索し、解説を確認できます。</p>
+                        </div>
+                        <span class="info-action-card__arrow" aria-hidden="true">›</span>
+                    </a>
+                </section>
+                <section class="info-action-card" aria-labelledby="info-profile-title">
+                    <a class="info-action-card__link" href="profile-card.html">
+                        <img class="info-action-card__icon" src="img/header_icon_7.webp" alt="">
+                        <div>
+                            <h3 id="info-profile-title" class="info-profile-title">自己紹介カード <span class="info-new-badge">NEW</span></h3>
+                            <p>好きなカードやデッキを載せた自己紹介画像を作れます。</p>
+                        </div>
+                        <span class="info-action-card__arrow" aria-hidden="true">›</span>
+                    </a>
+                </section>
+                <section class="info-action-card" aria-labelledby="info-match-title">
+                    <a class="info-action-card__link" href="match-results.html">
+                        <img class="info-action-card__icon" src="img/header_icon_4.webp" alt="">
+                        <div>
+                            <h3 id="info-match-title">戦績</h3>
+                            <p>保存デッキごとの対戦結果や勝率を確認します。</p>
+                        </div>
+                        <span class="info-action-card__arrow" aria-hidden="true">›</span>
+                    </a>
+                </section>
+            </div>
         </section>
 
-        <section class="info-card info-card--wide info-calendar-card" aria-labelledby="info-calendar-title">
-            <div class="info-card__head">
-                <div>
-                    <h2 id="info-calendar-title">イベントカレンダー</h2>
-                    <p>開催予定のイベントを月ごとに確認できます。</p>
-                </div>
-            </div>
-            <div class="home-event-calendar" data-home-event-calendar data-home-event-calendar-full aria-label="月間イベントカレンダー"></div>
-            <div class="home-event-submit">
-                <p>ユーザー大会や配信など、メソロギアに関するユーザーイベントを登録できます。申請フォームは外部ブラウザで開きます。</p>
-                <a class="home-more-link" href="https://docs.google.com/forms/d/e/1FAIpQLSdqEqpC9Lqwdw_alra2WDprr7wZNGrddV6AZpML_yC-r1LmQg/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer">イベント申請はこちら</a>
-            </div>
-        </section>
+        <aside class="app-ad-mock app-ad-mock--info" aria-label="仮広告">
+            <span class="app-ad-mock__label">広告</span>
+            <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
+        </aside>
 
-        <section class="info-card info-action-card" aria-labelledby="info-match-title">
-            <a class="info-action-card__link" href="match-results.html">
-                <img class="info-action-card__icon" src="img/header_icon_4.webp" alt="">
-                <div>
-                    <h2 id="info-match-title">戦績</h2>
-                    <p>保存デッキごとの対戦結果や勝率を確認します。</p>
-                </div>
-                <span class="info-action-card__arrow">開く ▶</span>
-            </a>
-        </section>
-
-        <section class="info-card info-card--quiet" aria-labelledby="info-plan-title">
-            <div class="info-card__head">
-                <div>
-                    <h2 id="info-plan-title">今後予定</h2>
-                    <p>追加予定のコンテンツです。</p>
-                </div>
+        <section class="info-card info-mini-action-card" aria-labelledby="info-settings-title">
+            <div>
+                <h2 id="info-settings-title">設定</h2>
+                <p>アカウント情報や保存データの設定を開きます。</p>
             </div>
-            <div class="info-chip-list">
-                <a href="profile-card.html">自己紹介カードを作る</a>
-                <span>初心者ガイド</span>
-            </div>
+            <button class="info-card__button" type="button" data-info-open-settings>⚙️ 設定を開く</button>
         </section>
 
         <section class="info-card info-card--wide" aria-labelledby="info-news-title">
@@ -172,12 +197,19 @@
             <button class="info-card__button" type="button" data-home-news-list-open>更新履歴一覧を見る</button>
         </section>
 
-        <section class="info-card info-mini-action-card" aria-labelledby="info-settings-title">
-            <div>
-                <h2 id="info-settings-title">設定</h2>
-                <p>アカウント情報や保存データの設定を開きます。</p>
+        <section class="info-card info-card--quiet info-card--wide" id="info-plan" aria-labelledby="info-plan-title">
+            <div class="info-card__head">
+                <div>
+                    <h2 id="info-plan-title">今後予定</h2>
+                    <p>追加予定の機能です。内容は変更になる場合があります。</p>
+                </div>
             </div>
-            <button class="info-card__button" type="button" data-info-open-settings>⚙️ 設定を開く</button>
+            <ul class="info-plan-list">
+                <li>
+                    <h3>今日のメソロギアデッキ</h3>
+                    <p>公開されたデッキ投稿から、毎日1件を紹介します。</p>
+                </li>
+            </ul>
         </section>
 
         <section class="info-card info-card--wide" aria-labelledby="info-site-title">
@@ -262,13 +294,13 @@
 <script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
 <script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
 <script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
-<script src="js/common/pwa/cache-config.js?v=2026-09-07-005"></script>
+<script src="js/common/pwa/cache-config.js?v=2026-12-08-profile-entry-icon-001"></script>
 <script src="js/common/account/account-data-manager.js?v=2026-05-14-001"></script>
-<script src="js/common/ui/header-menu.js?v=2026-10-11-003"></script>
-<script src="js/common/account/header-auth.js?v=2026-10-11-001"></script>
-<script src="js/pages/home/home.js?v=2026-07-17-006"></script>
+<script src="js/common/ui/header-menu.js?v=2026-12-08-history-001"></script>
+<script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
+<script src="js/pages/home/home.js?v=2026-12-08-event-image-fallback-001"></script>
 <script src="js/pages/info/info-page.js?v=2026-05-30-001"></script>
-<script src="js/common/pwa/install-ui.js?v=2026-07-17-003"></script>
+<script src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
 <script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
 </body>
 </html>

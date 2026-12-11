@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="625" viewBox="0 0 500 625">
+  <!-- 濃い外周の上に、落ち着いた金色の二重線を重ねる。 -->
+  <rect x="4" y="4" width="492" height="617" rx="4" fill="none" stroke="#242421" stroke-width="8"/>
+  <rect x="3" y="3" width="494" height="619" rx="5" fill="none" stroke="#c6bea3" stroke-width="2"/>
+  <rect x="8" y="8" width="484" height="609" rx="2" fill="none" stroke="#c6bea3" stroke-width="1"/>
+</svg>

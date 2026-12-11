@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="robots" content="noindex">
+    <meta name="theme-color" content="#f7f3fc">
+    <title>モスロギア｜アプリホーム</title>
+    <link rel="manifest" href="manifest.webmanifest?v=2026-12-09-app-home-001">
+    <link rel="icon" href="img/appicon_192.webp">
+    <link rel="apple-touch-icon" href="img/appicon_192.webp">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-09-app-home-site-ui-001">
+    <link rel="stylesheet" href="css/app-home-matches.css?v=2026-12-09-app-home-site-ui-001">
+    <style>
+        /* 起動時に外部のスタイルやカードデータを待たずに表示する。 */
+        :root { color-scheme: light; background: var(--site-nav-lavender, #f7f3fc); }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-block-size: 100vh;
+            min-block-size: 100svh;
+            display: grid;
+            place-items: center;
+            padding: max(14px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+                max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+            background: var(--site-nav-background);
+            color: var(--site-nav-ink);
+        }
+        /* 下部メニューは独立した行に置き、内容に重ねずに高さだけを確保する。 */
+        body.app-home.is-pwa-standalone {
+            block-size: 100vh;
+            block-size: 100dvh;
+            min-block-size: 0;
+            grid-template-rows: minmax(0, 1fr);
+            place-items: stretch;
+            padding: 0;
+            overflow: hidden;
+        }
+        .app-home-scroll {
+            display: grid;
+            justify-items: center;
+            align-content: start;
+            min-inline-size: 0;
+            gap: 10px;
+        }
+        body.app-home.is-pwa-standalone .app-home-scroll {
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            padding: max(12px, env(safe-area-inset-top)) env(safe-area-inset-right)
+                12px env(safe-area-inset-left);
+            scroll-padding-block: 8px;
+        }
+        /* 起動画面だけは中央にあるリンクを使い、下部メニューを重ねない。 */
+        body.app-home.is-pwa-standalone > .app-bottom-nav {
+            display: none;
+        }
+        /* 告知やページ移動とは分け、画面上端に細い一列で置く。 */
+        body.app-home.is-pwa-standalone .app-ad-mock--launcher {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            inline-size: min(calc(100% - 24px), 728px);
+            min-block-size: 46px;
+            margin: 0;
+            padding: 6px 10px;
+        }
+        .app-ad-mock--launcher .app-ad-mock__label {
+            position: static;
+            flex: none;
+        }
+        .app-home-content { inline-size: min(100%, 390px); display: grid; gap: 12px; }
+        .app-home-content > .app-launcher { inline-size: 100%; }
+        body.app-home.is-pwa-standalone .app-home-content { inline-size: 100%; }
+        body.app-home.is-pwa-standalone .app-home-content > .app-launcher { border-radius: 0; }
+        .app-launcher {
+            inline-size: min(100%, 390px);
+            background: #fff;
+            border: 1px solid var(--site-nav-gold-border);
+            border-radius: 12px;
+            padding: clamp(14px, 5vw, 22px);
+            box-shadow: 0 8px 24px rgb(25 16 45 / 8%);
+        }
+        .app-launcher__heading { display: flex; align-items: center; gap: 12px; margin-block-end: 14px; }
+        .app-launcher__icon { inline-size: 48px; block-size: 48px; border-radius: 12px; flex: none; }
+        h1 { margin: 0; font-size: 1.15rem; }
+        .app-launcher__heading p { margin: 3px 0 0; font-size: .82rem; color: var(--site-nav-muted); }
+        .app-launcher__banner {
+            margin-block-end: 10px;
+            padding: 2px 8px;
+            border-radius: 12px;
+        }
+        .app-launcher__banner .home-event-banner__text {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas: "eyebrow" "title" "action";
+            gap: 4px;
+            padding: 6px;
+        }
+        .app-launcher__banner .home-event-banner__text strong { font-size: .875rem; }
+        .app-launcher__banner .home-event-banner__text small { font-size: .7rem; }
+        .app-launcher__nav { display: grid; gap: 6px; }
+        .app-launcher__link {
+            display: grid;
+            grid-template-columns: 34px minmax(0, 1fr) 10px;
+            align-items: center;
+            gap: 9px;
+            min-block-size: 50px;
+            padding: 6px 13px 6px 8px;
+            border: 1px solid var(--site-nav-highlight);
+            border-radius: 8px;
+            background: var(--site-nav-lavender);
+            color: inherit;
+            text-decoration: none;
+        }
+        .app-launcher__link:is(:hover, :active) {
+            border-color: var(--site-nav-accent);
+            background: var(--site-nav-highlight);
+        }
+        .app-launcher__link:focus-visible { outline: 2px solid var(--site-nav-accent); outline-offset: 2px; }
+        .app-launcher__symbol {
+            display: grid;
+            place-items: center;
+            inline-size: 34px;
+            block-size: 34px;
+            border-radius: 9px;
+            color: var(--site-nav-accent);
+            background: var(--site-nav-highlight);
+        }
+        .app-launcher__symbol svg {
+            inline-size: 21px;
+            block-size: 21px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.7;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .app-launcher__symbol img {
+            inline-size: 25px;
+            block-size: 25px;
+            object-fit: contain;
+            transform: scale(1.35);
+        }
+        .app-launcher__symbol .app-bottom-nav-menu-icon { font: inherit; font-weight: 800; }
+        .app-launcher__auth {
+            display: inline-block;
+            margin-block-start: 5px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--site-nav-lavender);
+            color: var(--site-nav-ink);
+            font-size: .72rem;
+            font-weight: 700;
+        }
+        .app-launcher__auth[data-state="signed-in"] { background: #e1f4e7; color: #215434; }
+        .app-launcher__auth[data-state="expired"] { background: #fff1de; color: #7a4715; }
+        .app-launcher__label { display: grid; gap: 2px; line-height: 1.25; }
+        .app-launcher__label strong { font-size: .94rem; font-weight: 800; }
+        .app-launcher__label small { font-size: .75rem; color: var(--site-nav-muted); }
+        .app-launcher__arrow {
+            inline-size: 7px;
+            block-size: 7px;
+            border-block-start: 2px solid var(--site-nav-accent);
+            border-inline-end: 2px solid var(--site-nav-accent);
+            transform: rotate(45deg);
+        }
+        /* 縦が短いウィンドウでは余白を優先して詰め、収まらない分は画面全体でスクロールする。 */
+        @media (max-height: 820px) {
+            body.app-home.is-pwa-standalone .app-home-scroll {
+                align-content: start;
+                row-gap: 8px;
+                padding-block-start: max(8px, env(safe-area-inset-top));
+            }
+            body.app-home.is-pwa-standalone .app-ad-mock--launcher {
+                min-block-size: 36px;
+                padding-block: 4px;
+            }
+            .app-home.is-pwa-standalone .app-launcher {
+                padding: 12px;
+            }
+            .app-home.is-pwa-standalone .app-launcher__heading { gap: 9px; margin-block-end: 8px; }
+            .app-home.is-pwa-standalone .app-launcher__icon { inline-size: 38px; block-size: 38px; }
+            .app-home.is-pwa-standalone .app-launcher__banner { margin-block-end: 8px; }
+            .app-home.is-pwa-standalone .app-launcher__banner .home-event-banner__text { gap: 3px; padding-block: 4px; }
+            .app-home.is-pwa-standalone .app-launcher__nav { gap: 4px; }
+            .app-home.is-pwa-standalone .app-launcher__link { min-block-size: 44px; padding-block: 4px; }
+        }
+        @media (min-width: 480px) and (max-height: 820px) {
+            .app-home.is-pwa-standalone .app-launcher__nav {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .app-home.is-pwa-standalone .app-launcher__nav > :last-child:nth-child(odd) {
+                grid-column: 1 / -1;
+            }
+        }
+        /* 下部メニューを外して空いた高さは、起動ボタンの押しやすさに使う。 */
+        @media (min-height: 690px) {
+            .app-home.is-pwa-standalone .app-launcher__link {
+                min-block-size: clamp(52px, calc(19dvh - 76px), 80px);
+                grid-template-columns: 38px minmax(0, 1fr) 10px;
+                gap: 10px;
+                padding-block: 6px;
+            }
+            .app-home.is-pwa-standalone .app-launcher__symbol {
+                inline-size: 38px;
+                block-size: 38px;
+            }
+            .app-home.is-pwa-standalone .app-launcher__label strong { font-size: 1rem; }
+            .app-home.is-pwa-standalone .app-launcher__nav { gap: 7px; }
+        }
+    </style>
+</head>
+<body class="app-home">
+    <div class="app-home-scroll" id="app-home-scroll">
+    <aside class="app-ad-mock app-ad-mock--launcher" aria-label="仮広告">
+        <span class="app-ad-mock__label">広告</span>
+        <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
+    </aside>
+    <main class="app-home-content">
+      <section class="app-launcher" aria-labelledby="app-launcher-title">
+        <header class="app-launcher__heading">
+            <img class="app-launcher__icon" src="img/appicon_192.webp" width="48" height="48" alt="">
+            <div>
+                <h1 id="app-launcher-title">モスロギア</h1>
+                <p>開きたいページを選んでください</p>
+                <span id="app-launcher-auth" class="app-launcher__auth" role="status">ログイン確認中…</span>
+            </div>
+        </header>
+        <a class="home-event-banner home-event-banner--adjustment app-launcher__banner" href="cards.html?adjustment=2026-12-11" aria-label="12月11日実装の調整カードをカード図鑑で見る">
+            <div class="home-event-banner__text">
+                <span>12/11実装</span>
+                <strong>メソロギア超大型調整アップデート</strong>
+                <small>調整カードを見に行く👀</small>
+            </div>
+        </a>
+        <nav class="app-launcher__nav" aria-label="アプリのページ">
+            <a class="app-launcher__link" href="cards.html">
+                <span class="app-launcher__symbol" aria-hidden="true"><img src="img/header_icon_1.webp" width="25" height="25" decoding="async" alt=""></span>
+                <span class="app-launcher__label"><strong>図鑑</strong><small>カードを探す・所持率を見る</small></span>
+                <span class="app-launcher__arrow" aria-hidden="true"></span>
+            </a>
+            <a class="app-launcher__link" href="deckmaker.html">
+                <span class="app-launcher__symbol" aria-hidden="true"><img src="img/header_icon_2.webp" width="25" height="25" decoding="async" alt=""></span>
+                <span class="app-launcher__label"><strong>デッキ</strong><small>デッキを作る・分析する</small></span>
+                <span class="app-launcher__arrow" aria-hidden="true"></span>
+            </a>
+            <a class="app-launcher__link" href="deck-post.html">
+                <span class="app-launcher__symbol" aria-hidden="true"><img src="img/header_icon_3.webp" width="25" height="25" decoding="async" alt=""></span>
+                <span class="app-launcher__label"><strong>投稿</strong><small>みんなのデッキを見る</small></span>
+                <span class="app-launcher__arrow" aria-hidden="true"></span>
+            </a>
+            <a class="app-launcher__link" href="tier.html">
+                <span class="app-launcher__symbol" aria-hidden="true"><img src="img/header_icon_5.webp" width="25" height="25" decoding="async" alt=""></span>
+                <span class="app-launcher__label"><strong>ティア表</strong><small>対戦環境をチェック</small></span>
+                <span class="app-launcher__arrow" aria-hidden="true"></span>
+            </a>
+            <a class="app-launcher__link" href="info.html">
+                <span class="app-launcher__symbol" aria-hidden="true"><span class="app-bottom-nav-menu-icon">i</span></span>
+                <span class="app-launcher__label"><strong>情報</strong><small>お知らせや各ページへの案内</small></span>
+                <span class="app-launcher__arrow" aria-hidden="true"></span>
+            </a>
+        </nav>
+      </section>
+
+      <section class="app-launcher app-home-matches" aria-labelledby="app-home-matches-title">
+        <h2 id="app-home-matches-title">最近の戦績</h2>
+        <p id="app-home-match-status" class="app-home-matches__note" role="status">ログイン確認中…</p>
+        <p id="app-home-match-summary" class="app-home-matches__summary" hidden></p>
+        <ol id="app-home-match-history" class="app-home-matches__history" hidden></ol>
+        <button id="app-home-match-retry" type="button" hidden>再読み込み</button>
+        <a id="app-home-match-next" class="app-home-matches__next" href="match-results.html?from=app-home">
+            <strong id="app-home-match-next-label">戦績ページへ</strong>
+            <span class="app-home-matches__gesture" aria-hidden="true">上に引いて開く ↑</span>
+        </a>
+      </section>
+    </main>
+    </div>
+    <div id="app-home-match-pull" class="app-home-match-pull" role="status" aria-live="polite" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" class="app-home-match-pull__track"></circle>
+            <circle cx="12" cy="12" r="9" pathLength="100" class="app-home-match-pull__progress"></circle>
+        </svg>
+        <span id="app-home-match-pull-label"></span>
+    </div>
+    <script defer src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
+    <script defer src="js/common/account/auth-core.js?v=2026-12-09-app-home-auth-001"></script>
+    <script defer src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
+    <script defer src="js/common/account/account-match-results.js?v=2026-12-09-app-pull-to-matches-001"></script>
+    <script defer src="js/common/pwa/app-home-matches.js?v=2026-12-09-app-pull-to-matches-001"></script>
+    <script defer src="js/common/pwa/app-home.js?v=2026-12-09-app-pull-to-matches-001"></script>
+    <script defer src="js/common/pwa/cache-config.js?v=2026-12-09-app-home-001"></script>
+    <script defer src="js/common/pwa/register.js?v=2026-06-15-001"></script>
+</body>
+</html>

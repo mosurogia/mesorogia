@@ -139,7 +139,7 @@
         window.reflectLoginUI?.();
 
         if (this.token) {
-            await this.whoami(); // verified=true になる
+            return this.whoami();
         }
         },
 

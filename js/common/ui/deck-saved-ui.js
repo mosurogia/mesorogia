@@ -133,6 +133,74 @@
     return !!window.SavedDeckStore?.replaceAll?.(list, { key });
   }
 
+  // 保管庫で対象の名前だけを編集する。編集中のデッキには触れない。
+  function openSavedDeckRename_(button, container, opts) {
+    if (isSavedDeckInteractionLocked_()) {
+      showSavedDeckSyncLocked_();
+      return;
+    }
+    if (document.getElementById('saved-deck-rename-dialog')) return;
+    const store = window.SavedDeckStore;
+    const id = button.dataset.deckId;
+    const data = store?.getById?.(id, { key: opts.key });
+    if (!data) return;
+
+    const dialog = document.createElement('dialog');
+    dialog.id = 'saved-deck-rename-dialog';
+    dialog.className = 'saved-deck-rename-dialog';
+    dialog.setAttribute('aria-labelledby', 'saved-deck-rename-title');
+    dialog.innerHTML = `
+      <form>
+        <h2 id="saved-deck-rename-title">デッキ名を変更</h2>
+        <label for="saved-deck-rename-input">デッキ名</label>
+        <input id="saved-deck-rename-input" type="text" autocomplete="off" required maxlength="40" autofocus>
+        <p class="saved-deck-rename-status" role="alert"></p>
+        <div class="saved-deck-rename-actions">
+          <button type="button" data-rename-cancel>キャンセル</button>
+          <button type="submit">保存</button>
+        </div>
+      </form>`;
+    const input = dialog.querySelector('input');
+    const status = dialog.querySelector('[role="alert"]');
+    input.value = data.name;
+    input.addEventListener('input', () => { status.textContent = ''; });
+    dialog.querySelector('[data-rename-cancel]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      const currentButton = Array.from(container.querySelectorAll('[data-action="rename"]'))
+        .find(element => element.dataset.deckId === id);
+      currentButton?.focus({ preventScroll: true });
+    }, { once: true });
+    dialog.querySelector('form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      let result;
+      try {
+        result = store.rename(id, input.value, { key: opts.key, expectedName: data.name });
+      } catch (error) {
+        console.warn('[saved-deck] 名前の保存に失敗しました', error);
+      }
+      if (!result?.ok) {
+        const messages = {
+          empty_name: 'デッキ名を入力してください。',
+          too_long: 'デッキ名は40文字以内にしてください。',
+          duplicate: '同じ名前のデッキがあります。別の名前を入力してください。',
+          syncing: '同期が終わってから、もう一度お試しください。',
+          stale: '名前が更新されています。閉じてから開き直してください。',
+          not_found: '対象のデッキが見つかりません。'
+        };
+        status.textContent = messages[result?.reason] || '名前を保存できませんでした。';
+        input.focus();
+        return;
+      }
+      if (result.changed) renderSavedDeckList_(opts);
+      dialog.close();
+    });
+
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    input.select();
+  }
+
   function isSavedDeckInteractionLocked_() {
     const sync = window.AccountSavedDecksSync || window.AccountAppDataSync;
     if (!sync) return false;
@@ -524,6 +592,9 @@
           <div class="saved-deck-info">
             <div class="row saved-deck-title-row">
               <strong>${escapeHtml_(deckName)}</strong>
+              <button type="button" class="saved-deck-rename" data-action="rename" data-index="${index}" data-deck-id="${escapeHtml_(deckData?.id || '')}" aria-label="${escapeHtml_(deckName)}の名前を変更" title="名前を変更">
+                <img src="img/icons/rename-aa-pen.svg" width="20" height="20" alt="">
+              </button>
               <span class="saved-deck-number">No.${index + 1}</span>
             </div>
             ${savedDate ? `<div class="row"><small>${escapeHtml_(savedDate)}</small></div>` : ''}
@@ -714,6 +785,11 @@
       const action = btn.getAttribute('data-action');
       const index = +btn.getAttribute('data-index');
       if (!Number.isFinite(index)) return;
+
+      if (action === 'rename') {
+        openSavedDeckRename_(btn, container, { key, cap, containerId, counterId: opts.counterId });
+        return;
+      }
 
       if (action === 'load') {
         const data = window.SavedDeckStore.get(index, { key });

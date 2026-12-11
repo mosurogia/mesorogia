@@ -234,10 +234,6 @@
       showRegistrationError_('打点がまだ足りません。30以上になるようにリーサルプランを調整してください。');
       return false;
     }
-    if (composerStatus.total > 40) {
-      showRegistrationError_('打点が高すぎます。40以下になるようにリーサルプランを調整してください。');
-      return false;
-    }
     const candidates = window.getLethalPlannerPlanCandidates?.() || { values: [], total: composerStatus.total, variants: [] };
     const selectedVariants = candidates.variants.filter(variant => selectedCandidateKeys.has(variantKey_(variant)));
     if (!selectedVariants.length) {
@@ -332,7 +328,7 @@
     const list = document.getElementById('post-lethal-card-modal-list');
     if (!list) return;
     const candidates = window.getLethalPlannerPlanCandidates?.() || { values: [], variants: [] };
-    const isRegisterableDamage = candidates.total >= 30 && candidates.total <= 40;
+    const isRegisterableDamage = candidates.total >= 30;
     const candidatesHeader = document.querySelector?.('.post-lethal-modal-candidates');
     const toggle = document.getElementById('post-lethal-candidate-toggle');
     const registerButton = document.getElementById('lethal-planner-register');

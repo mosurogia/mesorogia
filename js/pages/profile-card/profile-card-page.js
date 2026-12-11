@@ -340,7 +340,7 @@
         savedAvatarBlob = avatarBlob;
         // 旧データは残し、復元できた内容だけ共通の保存先へコピーする。
         if (migrated) await accessDraft('write', nextOwner, readImageDraft());
-        if (missingAvatar) setStatus('持込アイコン画像の保存完了前に終了したため、画像を復元できませんでした。画像を選び直してください。', true);
+        if (missingAvatar) setStatus('持込アイコン画像を復元できませんでした。', true);
         message = missingCard ? '下書き：復元済み。見つからないカードは選び直してください。' : '下書き：この端末に保存済み';
       }
     } catch (_) {
@@ -967,7 +967,7 @@
 
   function openFavoriteCardModal() {
     if (typeof window.openCardPickModal !== 'function') {
-      setStatus('カード選択機能を読み込めませんでした。ページを再読み込みしてください。', true);
+      setStatus('カード選択機能を読み込めませんでした。', true);
       return;
     }
     window.openCardPickModal({
@@ -1030,7 +1030,7 @@
     if (cards.length > 0) {
       const defaultCard = cards.find((card) => String(card.cd) === DEFAULT_CARD_CD);
       setFavoriteCard(defaultCard || { cd: EMPTY_CARD_CD });
-      if (!defaultCard) setStatus('初期カードのアルテミスが見つかりませんでした。推しカードを選択してください。', true);
+      if (!defaultCard) setStatus('初期カードのアルテミスが見つかりませんでした。', true);
     } else {
       els.favoriteCardLabel.textContent = 'カードを読み込めませんでした';
       els.favoriteCard.disabled = true;
@@ -1280,7 +1280,7 @@
   async function exportCardImage() {
     if (draftLoading || generationJob || sharing) return;
     if (typeof html2canvas !== 'function') {
-      setStatus('画像生成機能を読み込めませんでした。ページを再読み込みしてください。', true);
+      setStatus('画像生成機能を読み込めませんでした。', true);
       return;
     }
     generationFailed = false;
@@ -1294,6 +1294,8 @@
     try {
       if (!els.xAccountPreview.hidden) await els.xAccountLogo.decode();
       // 背景装飾も通常の画像として読み込み、画像化前に準備完了を待つ。
+      // 壊れた持込画像を欠落したまま出力せず、入力を残してエラーにする。
+      await els.avatarPreview.decode();
       await document.getElementById('profile-card-emblem').decode();
       await document.fonts.ready;
       if (job.cancelled || job.signature !== getImageSignature()) return;
@@ -1336,7 +1338,7 @@
       if (!job.cancelled) {
         generationFailed = true;
         console.error('[profile-card] 画像生成失敗', error);
-        setStatus('画像の作成に失敗しました。入力内容は残っています。もう一度お試しください。', true);
+        setStatus('画像の作成に失敗しました。', true);
       }
     } finally {
       if (generationJob === job) generationJob = null;

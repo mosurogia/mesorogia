@@ -312,7 +312,7 @@
 }
 
 .lethal-planner.is-just-lethal .lethal-planner__result::after {
-    content: "リーサル";
+    content: "リーサル成立";
     background: color-mix(in srgb, var(--lethal-planner-complete) 12%, white);
     color: var(--lethal-planner-complete);
 }
@@ -627,7 +627,7 @@
     line-height: 1;
 }
 
-/* リーサル候補のβ報告 */
+/* リーサル候補の不具合報告 */
 .lethal-planner__beta-report {
     display: flex;
     align-items: center;

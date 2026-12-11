@@ -2,7 +2,7 @@
   'use strict';
 
   var CACHE_REPAIR_PREFIX = 'mesorogiaPwaCacheRepair';
-  var LEGACY_OFFLINE_CACHE_NAME = 'mesorogia-runtime-offline-cards';
+  var LEGACY_OFFLINE_CACHE_NAME = 'mosurogia-test-runtime-offline-cards';
 
   function getConfig_() {
     return window.MESOROGIA_PWA_CACHE_CONFIG || {};
@@ -13,7 +13,7 @@
   }
 
   function isMesorogiaCache_(cacheName) {
-    return String(cacheName || '').indexOf('mesorogia-') === 0;
+    return String(cacheName || '').indexOf('mosurogia-test-') === 0;
   }
 
   function isCurrentManagedCache_(cacheName) {
@@ -22,7 +22,7 @@
   }
 
   function isRuntimeCache_(cacheName) {
-    return String(cacheName || '').indexOf('mesorogia-runtime-') === 0 ||
+    return String(cacheName || '').indexOf('mosurogia-test-runtime-') === 0 ||
       cacheName === LEGACY_OFFLINE_CACHE_NAME;
   }
 
@@ -157,7 +157,7 @@
       if (window.caches && typeof window.caches.keys === 'function') {
         window.caches.keys().then(function (cacheNames) {
           cacheNames.forEach(function (cacheName) {
-            if (cacheName.indexOf('mesorogia-') === 0) {
+            if (cacheName.indexOf('mosurogia-test-') === 0) {
               window.caches.delete(cacheName);
             }
           });

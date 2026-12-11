@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta name="robots" content="noindex">
+    <!-- ===== 基本設定 ===== -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="img/mosurogia_favicon.ico">
+    <link rel="apple-touch-icon" href="img/appicon_1024.webp">
+    <meta name="theme-color" content="#111827">
+
+    <title>メソロギアの歩み｜モスロギア</title>
+    <meta name="description" content="神託のメソロギアの新カードとカード調整を時系列で振り返る年表です。">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-08-sidebar-tools-001">
+    <link rel="stylesheet" href="css/history.css?v=2026-12-09-history-tokens-001">
+    <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+</head>
+
+<body>
+<header class="main-header">
+    <div class="header-logo">
+        <a href="index.html" aria-label="ホームへ移動">
+            <img src="img/appicon_1024.webp" alt="神託のメソロギア ロゴ">
+            <span class="header-logo-title">モスロギア</span>
+        </a>
+    </div>
+    <nav class="header-nav">
+        <a href="cards.html">
+            <img src="img/header_icon_1.webp" alt="">
+            <span>図鑑</span>
+        </a>
+        <a href="deckmaker.html">
+            <img src="img/header_icon_2.webp" alt="">
+            <span>デッキメーカー</span>
+        </a>
+        <a href="deck-post.html">
+            <img src="img/header_icon_3.webp" alt="">
+            <span>デッキ投稿</span>
+        </a>
+        <a class="header-nav-tier" href="tier.html">
+            <img src="img/header_icon_5.webp" alt="">
+            <span>Tier表</span>
+        </a>
+    </nav>
+    <div class="header-actions">
+        <div class="header-dropdown header-explore-menu" data-header-dropdown>
+            <button type="button" class="header-menu-button header-menu-button--new" aria-haspopup="true" aria-expanded="false"
+                aria-controls="header-explore-menu">
+                <span aria-hidden="true">≡</span>
+                <span class="sr-only">探索・情報メニュー（新着：プロフィール）</span>
+            </button>
+            <div class="header-menu-panel" id="header-explore-menu" role="menu" hidden>
+                <a role="menuitem" href="index.html"><span>ホーム</span></a>
+                <a class="header-menu-tier-link" role="menuitem" href="tier.html"><span>Tier表</span></a>
+                <a role="menuitem" href="glossary.html"><span>用語集</span></a>
+                <button type="button" role="menuitem" data-header-app-action="install">アプリで開く</button>
+            </div>
+        </div>
+    </div>
+    <div class="header-account" data-header-auth></div>
+</header>
+
+<main class="history-page">
+    <header class="history-intro">
+        <div class="history-intro-copy">
+            <h1>メソロギアの歩み</h1>
+            <p>歴代パックの収録カードと、調整前後の違いを見比べられます。</p>
+        </div>
+        <div class="history-desktop-search" id="history-desktop-search"></div>
+    </header>
+    <div class="history-layout">
+        <aside class="history-index" id="history-index" aria-label="年表を探す" hidden>
+            <button class="history-index-toggle" type="button" aria-expanded="false" aria-controls="history-index-panel">
+                <span>絞り込み・年月</span>
+                <span id="history-filter-current">すべて</span>
+            </button>
+            <div class="history-index-panel" id="history-index-panel">
+                <h2 class="history-filter-title" id="history-filter-title">表示する項目</h2>
+                <div id="history-filters" class="history-filters" role="group" aria-labelledby="history-filter-title">
+                    <button type="button" data-history-filter="all" aria-pressed="true" aria-controls="history-timeline">すべて</button>
+                    <button type="button" data-history-filter="pack" aria-pressed="false" aria-controls="history-timeline">新カード</button>
+                    <button type="button" data-history-filter="adjustment" aria-pressed="false" aria-controls="history-timeline">カード調整</button>
+                </div>
+                <form id="history-search" class="history-search" role="search" aria-label="調整カード検索">
+                    <label for="history-search-input">調整カード名で探す</label>
+                    <input id="history-search-input" type="search" placeholder="カード名を入力" autocomplete="off" maxlength="80">
+                    <div class="history-search-actions">
+                        <button type="submit">検索</button>
+                        <button type="button" id="history-search-clear" hidden>クリア</button>
+                    </div>
+                    <p id="history-search-status" role="status"></p>
+                </form>
+                <nav id="history-index-links" class="history-index-links" aria-labelledby="history-index-title">
+                    <h2 id="history-index-title">年月から探す</h2>
+                </nav>
+            </div>
+        </aside>
+        <p id="history-filter-status" class="sr-only" role="status"></p>
+        <div id="history-timeline" class="history-timeline" aria-label="更新の年表">
+            <p role="status">年表を読み込み中…</p>
+        </div>
+    </div>
+</main>
+
+<dialog class="history-dialog" id="history-card-dialog" aria-labelledby="history-card-name">
+    <div class="history-dialog-head">
+        <div>
+            <p class="history-kicker" id="history-card-context"></p>
+            <h2 id="history-card-name"></h2>
+        </div>
+        <div class="history-dialog-tools">
+            <span id="history-export-actions" hidden>
+                <button class="btn ghost history-export-icon" id="history-export-button" type="button"
+                    aria-label="比較を画像化" title="比較を画像化">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"
+                        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <rect x="3" y="4" width="18" height="16" rx="2"/>
+                        <circle cx="8.5" cy="9" r="1.5"/>
+                        <path d="m4 17 5-4 3 2 4-5 5 5"/>
+                    </svg>
+                </button>
+            </span>
+            <button class="btn ghost history-close" type="button" aria-label="カード詳細を閉じる" autofocus>×</button>
+        </div>
+    </div>
+    <div id="history-card-detail"></div>
+    <p class="history-export-status" id="history-export-status" role="status"></p>
+</dialog>
+
+
+<div class="glossary-index-modal glossary-all-terms-modal" id="glossary-all-terms-modal" data-glossary-all-terms-modal hidden>
+    <button class="glossary-index-modal__backdrop" type="button" aria-label="用語を探す画面を閉じる"
+        data-glossary-all-terms-close></button>
+    <section class="glossary-index-modal__panel" role="dialog" aria-modal="true"
+        aria-labelledby="glossary-all-terms-modal-title">
+        <header class="glossary-index-modal__head">
+            <div>
+                <h2 id="glossary-all-terms-modal-title">用語を探す</h2>
+                <p>カテゴリごとの一覧から用語を選べます</p>
+            </div>
+            <button class="glossary-index-modal__close" type="button" aria-label="用語を探す画面を閉じる"
+                data-glossary-all-terms-close>×</button>
+        </header>
+        <nav class="glossary-category-list" data-glossary-category-list aria-label="カテゴリ別用語一覧"></nav>
+    </section>
+</div>
+
+<div class="glossary-index-modal glossary-filter-modal" id="glossary-filter-modal" data-glossary-filter-modal hidden>
+    <button class="glossary-index-modal__backdrop" type="button" aria-label="絞り込み画面を閉じる"
+        data-glossary-filter-close></button>
+    <section class="glossary-index-modal__panel" role="dialog" aria-modal="true"
+        aria-labelledby="glossary-filter-modal-title">
+        <header class="glossary-index-modal__head">
+            <div>
+                <h2 id="glossary-filter-modal-title">絞り込む</h2>
+                <p>新着・タグを組み合わせられます</p>
+            </div>
+            <button class="glossary-index-modal__close" type="button" aria-label="絞り込み画面を閉じる"
+                data-glossary-filter-close>×</button>
+        </header>
+        <div class="glossary-filter-panel">
+            <label class="glossary-filter-new">
+                <input type="checkbox" data-glossary-filter-new>
+                <span>新着のみ</span>
+                <small>直近7日間に追加・更新</small>
+            </label>
+            <fieldset class="glossary-filter-group">
+                <legend>タグ</legend>
+                <p>複数選ぶと、すべてのタグを持つ項目に絞ります。</p>
+                <div class="glossary-filter-options glossary-filter-options--tags" data-glossary-filter-tags></div>
+            </fieldset>
+        </div>
+        <footer class="glossary-filter-actions">
+            <button type="button" class="glossary-filter-reset" data-glossary-filter-reset>すべて解除</button>
+            <button type="button" class="glossary-filter-apply" data-glossary-filter-apply>検索</button>
+        </footer>
+    </section>
+</div>
+
+<footer class="site-footer" role="contentinfo">
+    <div class="footer-mini">
+        <div class="footer-mini-left">
+            <span class="footer-brand">モスロギア</span>
+            <span class="footer-sep">・</span>
+            <a class="footer-link" href="https://mythologiatheoracle.com/" target="_blank" rel="noopener noreferrer">
+                公式サイト
+            </a>
+            <span class="footer-sep">・</span>
+            <a class="footer-link footer-feedback"
+                href="https://docs.google.com/forms/d/e/【フォームID】/viewform?usp=pp_url&entry.123456789=用語集"
+                target="_blank" rel="noopener noreferrer">
+                フィードバック
+            </a>
+            <span class="footer-sep">・</span>
+            <a class="footer-link" href="https://forms.gle/qXwEivHAkVBqmZVt7" target="_blank" rel="noopener noreferrer">機能改善フォーム</a>
+        </div>
+        <details class="footer-details">
+            <summary class="footer-more">このサイトについて</summary>
+            <div class="footer-detail-body">
+                <p>
+                    <strong>モスロギア</strong> はアプリ『神託のメソロギア』の非公式ファンサイトです。<br>
+                    画像・データ等の著作権は各権利者に帰属します。
+                </p>
+                <p>
+                    一部画像素材は「ジュエルセイバーFREE」
+                    （<a href="https://www.jewel-s.jp/" target="_blank" rel="noopener">https://www.jewel-s.jp/</a>）
+                    を使用しています。
+                </p>
+                <p class="footer-contact">
+                    連絡先：<a href="https://x.com/192837465aruneo" target="_blank"
+                        rel="noopener noreferrer">@192837465aruneo</a>
+                </p>
+                <div class="footer-copy">© 2025 Mesorogia Cards</div>
+            </div>
+        </details>
+    </div>
+</footer>
+
+<!-- ===== ログイン / 新規登録 モーダル ===== -->
+<div class="account-modal" id="authLoginModal" style="display:none;">
+    <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="authLoginModalTitle">
+        <div class="account-modal-head">
+            <h3 id="authLoginModalTitle">ログイン / 新規登録</h3>
+            <button type="button" class="account-close" data-close="authLoginModal" aria-label="閉じる">×</button>
+        </div>
+        <div class="account-modal-body">
+            <div class="auth-stack">
+                <form id="auth-login-form" class="auth-login-form">
+                    <div class="poster-line" style="margin-top:6px;">
+                        <input id="auth-username" name="username" type="text" placeholder="ユーザー名" autocomplete="username"
+                            autocapitalize="none" autocorrect="off" spellcheck="false">
+                    </div>
+                    <div class="poster-line">
+                        <input id="auth-password" name="current-password" type="password" placeholder="パスワード"
+                            autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+                        <button type="button" id="auth-pass-toggle" class="btn ghost">表示</button>
+                    </div>
+                    <div class="poster-line">
+                        <input id="auth-password-confirm" name="new-password-confirm" type="password" placeholder="パスワード（確認用・新規登録時のみ）"
+                            autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false">
+                    </div>
+                    <div class="auth-buttons">
+                        <button class="btn primary" type="button" id="auth-signup-btn">新規登録</button>
+                        <button class="btn primary" type="submit" id="auth-login-btn-submit">ログイン</button>
+                    </div>
+                    <button type="button" class="auth-forgot-link" id="auth-forgot-password" aria-expanded="false" aria-controls="auth-forgot-guide">パスワードを忘れた場合</button>
+                    <div class="auth-forgot-guide" id="auth-forgot-guide" hidden>
+                        <p>ブラウザに保存されたパスワードをご確認ください。再設定について相談したい場合は、状況を添えて<a class="auth-forgot-contact" id="auth-forgot-contact" href="https://x.com/192837465aruneo" target="_blank" rel="noopener noreferrer">こちらにご連絡ください（Xへ）</a>。</p>
+                        <small class="auth-forgot-hint">パスワードそのものは送らないでください。</small>
+                    </div>
+                    <p id="auth-inline-status" class="auth-inline-status" aria-live="polite" style="margin:0; font-size:.9rem;"></p>
+                </form>
+                <div id="auth-logged-in" class="auth-logged-in" style="display:none;">
+                    <p style="margin:0;">ログイン中です。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form id="auth-login-save" method="get" action="" target="auth-login-save-frame" autocomplete="on"
+    style="position:absolute; left:-9999px; top:-9999px; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none;">
+    <input type="text" name="username" autocomplete="username">
+    <input type="password" name="password" autocomplete="current-password">
+</form>
+<iframe name="auth-login-save-frame" title="password-save-frame" style="display:none;"></iframe>
+
+<script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
+<script src="js/common/account/auth-core.js?v=2026-10-26-name-rules-001"></script>
+<script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
+<script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
+<script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
+<script src="js/common/pwa/cache-config.js?v=2026-12-08-profile-entry-icon-001"></script>
+<script src="js/common/account/account-data-manager.js?v=2026-05-14-001"></script>
+<script src="js/common/ui/header-menu.js?v=2026-12-08-history-001"></script>
+<script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
+<script src="js/common/core/card-core.js?v=2026-12-08-history-images-001"></script>
+<script src="js/common/core/card-sort.js?v=2026-11-19-group-management-013"></script>
+<script src="js/common/core/app-helpers.js?v=2026-10-25-004"></script>
+<script src="js/pages/history/history-page.js?v=2026-12-09-history-tokens-001"></script>
+<script src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
+<script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
+</body>
+</html>

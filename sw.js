@@ -1,4 +1,4 @@
-var SW_BUILD_VERSION = '2026-11-20-004';
+var SW_BUILD_VERSION = '2026-12-11-test-sync-001';
 importScripts('./js/common/pwa/cache-config.js?v=' + SW_BUILD_VERSION);
 
 var config = self.MESOROGIA_PWA_CACHE_CONFIG;
@@ -29,7 +29,7 @@ self.addEventListener('activate', function (event) {
       caches.keys().then(function (cacheNames) {
         return Promise.all(
           cacheNames.map(function (cacheName) {
-            if (cacheName.indexOf('mesorogia-') === 0) {
+            if (cacheName.indexOf('mosurogia-test-') === 0) {
               return caches.delete(cacheName);
             }
             return Promise.resolve();
@@ -46,10 +46,10 @@ self.addEventListener('activate', function (event) {
     caches.keys().then(function (cacheNames) {
       return Promise.all(
         cacheNames.map(function (cacheName) {
-          if (cacheName.indexOf('mesorogia-static-') === 0 && cacheName !== staticCacheName) {
+          if (cacheName.indexOf('mosurogia-test-static-') === 0 && cacheName !== staticCacheName) {
             return caches.delete(cacheName);
           }
-          if (cacheName.indexOf('mesorogia-runtime-') === 0 && cacheName !== runtimeCacheName) {
+          if (cacheName.indexOf('mosurogia-test-runtime-') === 0 && cacheName !== runtimeCacheName) {
             return caches.delete(cacheName);
           }
           return Promise.resolve();
@@ -138,7 +138,7 @@ function shouldUseNetworkFirstAsset(url) {
 }
 
 function isCardDataJson(url) {
-  return /\/public\/(?:cards_latest|cards_latest\.meta|cards_versions|packs|cv|environments|home-data)\.json$/.test(url.pathname);
+  return /\/public\/(?:cards_latest|cards_latest\.meta|cards_versions|card_image_versions|packs|cv|environments|home-data)\.json$/.test(url.pathname);
 }
 
 function isCardImage(url) {

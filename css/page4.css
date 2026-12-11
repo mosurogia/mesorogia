@@ -254,7 +254,7 @@
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25));
 }
 
-@media (max-width: 1023px) {
+@media (width < 1024px) {
     .btn-ghost {
         font-size: 1rem;
     }
@@ -857,7 +857,7 @@ body.is-pwa-standalone .list-footer--bottom {
 }
 
 /* スマホでの長押し画像メニュー＆選択を抑制 */
-@media (max-width: 1023px) {
+@media (width < 1024px) {
 
     .thumb-box,
     .thumb-box img {
@@ -908,7 +908,7 @@ body.is-pwa-standalone .list-footer--bottom {
     text-underline-offset: 2px;
     padding-right: 96px;/* 共有+いいね(または削除)分の逃げ */
 }
-@media (max-width: 1023px) {
+@media (width < 1024px) {
     .post-card-title {
         padding-right: 50px; /* 共有+いいね(または削除)分の逃げ - スマホはアイコン小さめなので */
     }
@@ -1041,7 +1041,7 @@ body.is-pwa-standalone .list-footer--bottom {
 /*---------- 2-2.スマホレイアウト----------*/
 
 /* スマホ版カード全体 */
-@media (max-width: 1023px) {
+@media (width < 1024px) {
     .post-card--pc {
         display: none;
     }
@@ -1146,7 +1146,7 @@ body.is-pwa-standalone .list-footer--bottom {
 /*=======================
   X.スマホ用 デッキホバー表示
 ========================*/
-@media (max-width: 1023px) {
+@media (width < 1024px) {
 
     /* デッキ簡易プレビュー用オーバーレイ */
     #post-deckpeek-overlay {
@@ -1504,6 +1504,61 @@ body.is-pwa-standalone .list-footer--bottom {
 /* タブ内容や詳細パネル用のベース（まだ中身はこれから） */
 .post-detail-inner {
     padding-bottom: 16px;
+}
+
+/* 仮広告はサイトのPC幅だけ。未選択時の案内の下に置く。 */
+.post-detail-ad-preview {
+    display: none;
+}
+
+@media (min-width: 1024px) and (display-mode: browser) {
+    body:not(.is-pwa-standalone) #postDetailPane > .post-detail-ad-preview {
+        display: grid;
+        place-items: center;
+        width: min(100%, 480px);
+        min-height: 90px;
+        margin: 16px auto 20px;
+        border: 1px dashed #aeb8c7;
+        border-radius: 8px;
+        background: var(--surface-muted, #f8fafc);
+        color: #475569;
+        font-size: .8rem;
+        box-sizing: border-box;
+    }
+}
+
+/* スマホのサイトではページ送りの後ろにだけ置き、右下の戻るボタンの帯を空ける。 */
+.post-list-mobile-ad-preview {
+    display: none;
+}
+
+@media (width < 1024px) and (display-mode: browser) {
+    body:not(.is-pwa-standalone) #post-app .post-list-mobile-ad-preview:not([hidden]) {
+        display: block;
+        box-sizing: border-box;
+        padding: 20px 68px 16px 12px;
+    }
+
+    .post-list-mobile-ad-preview-slot {
+        display: grid;
+        place-items: center;
+        width: min(100%, 300px);
+        height: 60px;
+        margin: 0 auto;
+        box-sizing: border-box;
+        border: 1px dashed #aeb8c7;
+        border-radius: 8px;
+        background: var(--surface-muted, #f8fafc);
+        color: #475569;
+        font-size: .8rem;
+    }
+}
+
+/* PCでも高さの短い画面では1枠までにする。 */
+@media (height < 620px) {
+    body:not(.is-pwa-standalone) #postDetailPane > .post-detail-ad-preview--extra {
+        display: none;
+    }
 }
 
 /* 右ペイン内：タブ＋デッキリストの2カラムレイアウト（PCのみ） */
@@ -2226,7 +2281,7 @@ body.is-pwa-standalone .list-footer--bottom {
 /* =========================
    タブレット：グラフを2列にして見やすく
 ========================= */
-@media (min-width: 600px) and (max-width: 1023px) {
+@media (min-width: 600px) and (width < 1024px) {
 
     /* グラフ2つを横並び */
     .post-detail-charts {
@@ -2674,7 +2729,7 @@ body.is-pwa-standalone .list-footer--bottom {
 }
 
 /* スマホ・タブレットでは従来どおり1カラムで使用 */
-@media (max-width: 1023px) {
+@media (width < 1024px) {
 
     /* 2カラムレイアウトは解除して、既存の .post-list レイアウトを使う */
     .post-main-layout {
@@ -4727,7 +4782,7 @@ body.is-pwa-standalone #cardDetailDrawer .carddetail-drawer-inner {
     }
 }
 
-@media (max-width:1023px) {
+@media (width < 1024px) {
     .post-card-note {
         grid-template-columns: 90px 1fr;
         gap: .25rem;

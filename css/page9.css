@@ -159,7 +159,7 @@
 /* デッキ投稿エラーと同じ上部固定・赤背景・閉じる操作の通知 */
 .profile-card-error { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99999; width: min(92vw, 520px); max-height: calc(100dvh - 28px); box-sizing: border-box; overflow-y: auto; padding: 10px 12px; border-radius: 12px; background: #b42318; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); }
 .profile-card-error p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
-.profile-card-error button { display: block; margin-left: auto; background: #fff; color: #333; }
+.profile-card-error button { display: block; min-height: 28px; margin-left: auto; padding: 4px 10px; border: none; border-radius: 6px; background: #fff; color: #333; cursor: pointer; font: inherit; font-size: .75rem; font-weight: 700; }
 .profile-card-error button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 .profile-card-preview-area { position: static; display: grid; gap: 8px; min-width: 0; }
@@ -342,7 +342,7 @@
 #profile-card-activity-values { display: flex; min-width: 0; align-items: flex-start; gap: 4px 12px; margin-top: 2px; line-height: 1.2; font-size: .86rem; }
 
 /* 活動欄を表示しても、長い名前・デッキ名の情報枠が重ならない間隔にする。 */
-.profile-card-canvas:has(.profile-card-canvas__activity:not([hidden])) .profile-card-canvas__facts { gap: 4px; padding: 8px 12px; }
+.profile-card-canvas:has(.profile-card-canvas__activity:not([hidden])) .profile-card-canvas__facts { gap: 4px; padding: 6px 12px; }
 
 /* 活動欄の高さを固定し、少ない情報でも配置を保つ。 */
 .profile-activity-options p { margin: 0; }
@@ -355,7 +355,7 @@
 .profile-card-canvas__identity > div:last-child { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; }
 .profile-card-canvas__identity-name-row { display: contents; }
 .profile-card-canvas__identity-name-row h3 { grid-column: 1 / -1; }
-.profile-card-canvas__identity-name-row .profile-card-canvas__x-account { grid-column: 2; grid-row: 2; max-width: 160px; justify-content: flex-end; margin-top: 5px; text-align: right; }
+.profile-card-canvas__identity-name-row .profile-card-canvas__x-account { grid-column: 2; grid-row: 2; max-width: 180px; justify-content: flex-end; margin-top: 5px; text-align: right; }
 #profile-started-at-preview { grid-column: 1; grid-row: 2; }
 
 /* 実績の判定や選択は追加せず、今後の表示に使う欄だけを設ける。 */
@@ -458,7 +458,7 @@
 #profile-layout-panel [hidden] { display: none; }
 
 /* 大きいお気に入り列でも最大入力を収めるため、この形式の情報欄だけを整える。 */
-.profile-card-canvas[data-profile-layout="cards"] .profile-card-canvas__facts { gap: 3px; padding: 6px 12px; }
+.profile-card-canvas[data-profile-layout="cards"] .profile-card-canvas__facts { gap: 3px; padding: 4px 12px; }
 .profile-card-canvas[data-profile-layout="cards"] .profile-card-canvas__facts p > strong { font-size: .9rem; line-height: 1.2; margin-top: 1px; }
 
 /* スマホも横一列とし、名前は意味のまとまりで二段に分ける。 */

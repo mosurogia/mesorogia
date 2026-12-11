@@ -489,7 +489,6 @@
   function syncAfterDeckUpdate_(deckCards) {
 
     updateCardDisabling();
-    window.DeckmakerFilter?.updateInvalidRaceGuide?.();
     window.updateMulliganAnalysisGuide?.();
     syncGeneratedDeckCode_();
     syncPostRaceFields_();
@@ -730,14 +729,17 @@
       cardEl.dataset.race = card.race || '';
 
       const img = document.createElement('img');
-      img.src = imgSrcOf(cd);
       img.alt = card.name || '';
-      img.onerror = () => {
-        if (img.dataset.fallbackApplied) return;
-        img.dataset.fallbackApplied = '1';
-        img.src = FALLBACK_IMG;
-      };
       cardEl.appendChild(img);
+      if (typeof window.setCardImageSrc === 'function') {
+        window.setCardImageSrc(img, card, { fallbackSrc: FALLBACK_IMG });
+      } else {
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = FALLBACK_IMG;
+        };
+        img.src = imgSrcOf(cd);
+      }
 
       const badge = document.createElement('div');
       badge.className = 'count-badge';
@@ -951,6 +953,9 @@
     window.writeDeckNameInput?.(restoreData.name || '');
     window.writePostNote?.(restoreData.note || '');
 
+    // IDのない旧下書きでは、今の入力を持ち越さない。
+    window.CampaignUI?.writeCampaignGameUserId_?.(restoreData.gameUserId);
+
     // 投稿者名
     try {
       const nameEl = document.getElementById('poster-name');
@@ -1033,6 +1038,7 @@
     window.writeDeckNameInput?.('');
     window.writeCardNotes?.([]);
     window.DeckmakerLethalPost?.reset?.();
+    window.CampaignUI?.writeCampaignGameUserId_?.('');
     setDeckState({}, { representativeCd: null });
     try { clearAutosave_(); } catch (_) {}
   }
@@ -1184,7 +1190,8 @@
     const noUserTags = !(Array.isArray(payload.userTags)  && payload.userTags.length);
 
     const noLethalPlans = !(Array.isArray(payload.lethalPlans) && payload.lethalPlans.length);
-    return deckEmpty && noName && noNote && noPoster && noM && noCardNotes && noSelTags && noUserTags && noLethalPlans;
+    const noGameUserId = !/^\d{16}$/.test(String(payload.gameUserId ?? ''));
+    return deckEmpty && noName && noNote && noPoster && noM && noCardNotes && noSelTags && noUserTags && noLethalPlans && noGameUserId;
   }
 
   // select-tags のフォールバック読み取り（readSelectedTags が無い時用）
@@ -1220,6 +1227,10 @@
       date: window.formatYmd?.(),
       savedAt: new Date().toISOString(),
     };
+
+    // 先頭の0を保ち、入力途中のIDは保存しない。
+    const gameUserId = window.CampaignUI?.readCampaignGameUserId_?.();
+    if (window.CampaignUI?.isValidGameUserId_?.(gameUserId)) payload.gameUserId = gameUserId;
 
     // userTags
     try {
@@ -1285,9 +1296,11 @@
       const rescue = readStorageJson_(RESCUE_KEY);
       if (rescue) archiveState_(rescue, true);
       const next = { ...buildAutosavePayload_(), note: '', cardNotes: [], selectTags: [], userTags: [], lethalPlans: [], shareCode: '' };
+      delete next.gameUserId;
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(next));
       localStorage.removeItem(LEGACY_AUTOSAVE_KEY);
       localStorage.removeItem(RESCUE_KEY);
+      window.CampaignUI?.writeCampaignGameUserId_?.('');
       if (__autosaveTimer) clearTimeout(__autosaveTimer);
       __autosaveTimer = 0;
       __autosaveDirty = false;
@@ -1359,8 +1372,8 @@
         try { prev = JSON.parse(prevRaw); } catch (_) {}
       }
 
-      // 空 → 非空を潰さない
-      if (isTrulyEmpty_(next) && prev && !isTrulyEmpty_(prev)) return;
+      // デッキや投稿文を空で上書きしない。IDだけを消した場合は保存する。
+      if (isTrulyEmpty_(next) && prev && !isTrulyEmpty_({ ...prev, gameUserId: '' })) return;
 
       // 完全一致なら保存不要
       if (prev && contentKey_(prev) === contentKey_(next)) {
@@ -1421,6 +1434,10 @@
         userTagAdd.__autosaveBound = true;
         userTagAdd.addEventListener('click', scheduleAutosave);
       }
+
+      // IDしか編集していない場合も自動保存する。
+      const gameUserId = document.getElementById('campaign-game-user-id');
+      gameUserId?.addEventListener('input', scheduleAutosave);
 
       // 解説
       const note = document.getElementById('post-note');
@@ -1600,6 +1617,7 @@
 
     window.writeDeckNameInput?.('');
     window.writePostNote?.('');
+    window.CampaignUI?.writeCampaignGameUserId_?.('');
     window.writeCardNotes?.([]);
     window.DeckmakerLethalPost?.reset?.();
     try { window.__dmWriteSelectedTags?.([]); } catch (_) {}

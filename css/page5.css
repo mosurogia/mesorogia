@@ -1,3 +1,24 @@
+/* 戦績ページの配色。勝敗と種族の色は識別に必要な箇所にだけ使う。 */
+:root {
+    --match-surface-muted: #f8f7fa;
+    --match-line: #dfdbe5;
+    --match-selection: var(--site-nav-lavender, #f7f3fc);
+    --match-selection-hover: var(--site-nav-highlight, #eae3f7);
+    --match-accent: var(--site-nav-accent, #514185);
+    --match-accent-strong: var(--site-nav-accent-strong, #3c2d68);
+    --match-win-ink: #24548a;
+    --match-lose-ink: #973d48;
+}
+
+#matchEntrySubmit {
+    background: var(--match-accent);
+    color: #fff;
+}
+
+#matchEntrySubmit:not(:disabled):hover {
+    background: var(--match-accent-strong);
+}
+
 .match-deck-card:focus-visible {
     outline: 2px solid rgba(37, 99, 235, .55);
     outline-offset: 2px;
@@ -17,9 +38,9 @@
     align-self: stretch;
     overflow: auto;
     padding: 12px;
-    border: 1px solid rgba(37, 99, 235, .16);
+    border: 1px solid var(--match-line);
     border-radius: 8px;
-    background: #eff6ff;
+    background: var(--match-surface-muted);
     container-type: inline-size;
     container-name: sidebar;
 }
@@ -54,20 +75,20 @@
 }
 
 #matchInputTab {
-    background: linear-gradient(180deg, #f8fff8 0%, #ecffec 100%);
+    background: var(--match-surface-muted);
 }
 
 #matchInputTab:not(.is-active) {
-    background: linear-gradient(180deg, #f3fbf3 0%, #e4f7e4 100%);
+    background: var(--match-surface-muted);
     color: #334155;
 }
 
 #settingsTab {
-    background: linear-gradient(180deg, #f8fbff 0%, #eaf3ff 100%);
+    background: var(--match-surface-muted);
 }
 
 #settingsTab:not(.is-active) {
-    background: linear-gradient(180deg, #f3f7fc 0%, #e1edf9 100%);
+    background: var(--match-surface-muted);
     color: #334155;
 }
 
@@ -76,25 +97,25 @@
 }
 
 #matchInputTab:hover {
-    background: linear-gradient(180deg, #f8fff8 0%, #ecffec 100%);
+    background: var(--match-selection);
 }
 
 #settingsTab:hover {
-    background: linear-gradient(180deg, #f8fbff 0%, #eaf3ff 100%);
+    background: var(--match-selection);
 }
 
 .match-results-tab.is-active {
-    border-bottom-color: #6a5acd;
-    color: #111827;
+    border-bottom-color: var(--match-accent);
+    color: var(--match-accent-strong);
     box-shadow: none;
 }
 
 #matchInputTab.is-active {
-    background: linear-gradient(180deg, #f8fff8 0%, #ecffec 100%);
+    background: var(--match-selection);
 }
 
 #settingsTab.is-active {
-    background: linear-gradient(180deg, #f8fbff 0%, #eaf3ff 100%);
+    background: var(--match-selection);
 }
 
 .match-tab-panel[hidden] {
@@ -160,16 +181,16 @@
     min-height: 28px;
     padding: 0 8px;
     border-radius: 999px;
-    background: #fee2e2;
-    color: #b91c1c;
+    background: #fbefef;
+    color: var(--match-lose-ink);
     font-size: 12px;
     font-weight: 900;
     line-height: 1;
 }
 
 .today-match-result.is-win {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: #edf4fc;
+    color: var(--match-win-ink);
 }
 
 .today-match-empty {
@@ -185,6 +206,16 @@
     line-height: 1.5;
 }
 
+.recent-match-error { margin-bottom: 8px; }
+.recent-match-error[hidden] { display: none; }
+.recent-match-error .btn {
+    justify-self: start;
+    min-height: 32px;
+    margin: 0;
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
 .match-page-header {
     display: flex;
     align-items: center;
@@ -192,8 +223,8 @@
     gap: 8px;
     min-width: 0;
     padding: 8px 10px;
-    border-bottom: 1px solid rgba(37, 99, 235, .14);
-    background: linear-gradient(180deg, #f8fbff 0%, #edf6ff 100%);
+    border-bottom: 1px solid var(--match-line);
+    background: var(--match-surface-muted);
 }
 
 .match-page-title {
@@ -219,9 +250,6 @@
     min-height: 28px;
     padding: .45rem .5rem;
     margin: 0;
-    background: linear-gradient(90deg, #ef4444, #f97316);
-    color: #fff;
-    border: none;
     border-radius: 8px;
     font-weight: 700;
     font-size: .7rem;
@@ -341,11 +369,11 @@
 }
 
 #matchInputPanel {
-    background: linear-gradient(180deg, #f8fff8 0%, #ecffec 100%);
+    background: var(--match-surface-muted);
 }
 
 #settingsPanel {
-    background: linear-gradient(180deg, #f8fbff 0%, #eaf3ff 100%);
+    background: var(--match-surface-muted);
 }
 
 .match-detail-section h3 {
@@ -394,16 +422,16 @@
     padding: 0 1.25rem;
     border: 0;
     border-radius: 999px;
-    background: linear-gradient(135deg, #2563eb, #7c3aed);
-    color: #fff;
+    background: var(--match-selection);
+    color: var(--match-accent-strong);
     font-size: 15px;
     font-weight: 900;
-    box-shadow: 0 8px 20px rgba(37, 99, 235, .28);
+    box-shadow: inset 0 0 0 1px var(--match-line);
 }
 
 .match-history-refresh:hover {
     transform: translateY(-1px);
-    background: linear-gradient(135deg, #1d4ed8, #6d28d9);
+    background: var(--match-selection-hover);
 }
 
 .match-history-rate-title {
@@ -589,7 +617,7 @@
     grid-column: 2;
     padding: 4px;
     border-radius: 8px;
-    background: rgba(15, 23, 42, .08);
+    background: var(--match-surface-muted);
 }
 
 .match-summary-chart-tools {
@@ -713,9 +741,9 @@
 }
 
 .match-summary-tournament-option input:checked + span {
-    border-color: #d97706;
-    background: #d97706;
-    color: #fff;
+    border-color: var(--match-accent);
+    background: var(--match-selection);
+    color: var(--match-accent-strong);
 }
 
 .match-summary-tournament-empty {
@@ -868,7 +896,7 @@
 }
 
 .match-summary-calendar-day.is-selected {
-    background: #2563eb;
+    background: var(--match-accent);
     color: #fff;
     box-shadow: none;
 }
@@ -891,7 +919,7 @@
     padding: 0 10px;
     border: 0;
     border-radius: 5px;
-    background: #1f7a4d;
+    background: var(--match-accent);
     color: #fff;
     font: inherit;
     font-size: 12px;
@@ -916,29 +944,30 @@
     padding: 0 9px;
     border: 0;
     border-radius: 5px;
-    background: #1f7a4d;
-    color: #fff;
+    background: var(--match-selection);
+    color: var(--match-accent-strong);
     font: inherit;
     font-size: 11px;
     font-weight: 900;
     line-height: 1;
-    box-shadow: 0 3px 8px rgba(31, 122, 77, .15);
+    box-shadow: inset 0 0 0 1px var(--match-line);
     cursor: pointer;
 }
 
 .match-summary-image-save {
-    background: #0f6b72;
-    box-shadow: 0 3px 8px rgba(15, 107, 114, .14);
+    background: var(--match-selection);
+    box-shadow: inset 0 0 0 1px var(--match-line);
 }
 
-.match-summary-tool-button:disabled {
+.match-summary-tool-button:disabled,
+.match-summary-image-save[aria-disabled="true"] {
     background: rgba(255, 255, 255, .62);
     color: #94a3b8;
     box-shadow: none;
     cursor: default;
 }
 
-.match-summary-tool-button:not(:disabled):hover {
+.match-summary-tool-button:not(:disabled):not([aria-disabled="true"]):hover {
     filter: brightness(.95);
 }
 
@@ -997,29 +1026,14 @@
 }
 
 .match-summary-chart-tab.is-active {
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, .18);
+    color: var(--match-accent-strong);
+    box-shadow: inset 0 0 0 1px var(--match-accent);
+    background: var(--match-selection);
 }
 
 .match-summary-chart-tab.is-active strong {
-    background: rgba(255, 255, 255, .9);
-    color: #111827;
-}
-
-.match-summary-chart-tab[data-match-summary-chart-tab="usage"].is-active {
-    background: #d97706;
-}
-
-.match-summary-chart-tab[data-match-summary-chart-tab="win"].is-active {
-    background: #dc2626;
-}
-
-.match-summary-chart-tab[data-match-summary-chart-tab="lose"].is-active {
-    background: #2563eb;
-}
-
-.match-summary-chart-tab[data-match-summary-chart-tab="rate"].is-active {
-    background: #0891b2;
+    background: #fff;
+    color: var(--match-accent-strong);
 }
 
 .match-summary-chart-tab:not(.is-active):hover {
@@ -1044,16 +1058,16 @@
     padding: 0 14px;
     border: 0;
     border-radius: 999px;
-    background: #2563eb;
-    color: #fff;
+    background: var(--match-selection);
+    color: var(--match-accent-strong);
     font-size: 13px;
     font-weight: 900;
-    box-shadow: 0 4px 12px rgba(37, 99, 235, .2);
+    box-shadow: inset 0 0 0 1px var(--match-line);
     cursor: pointer;
 }
 
 .match-summary-refresh-row .match-summary-refresh:hover {
-    background: #1d4ed8;
+    background: var(--match-selection-hover);
 }
 
 .match-summary-refresh-row .match-summary-refresh:focus-visible {
@@ -1129,8 +1143,8 @@
 }
 
 .match-summary-export-pick.is-selected {
-    border-color: #0891b2;
-    background: #0891b2;
+    border-color: var(--match-accent);
+    background: var(--match-accent);
 }
 
 .match-summary-export-pick.is-selected::after {
@@ -1395,8 +1409,7 @@
     padding: 10px;
     border: 1px solid var(--match-history-race-border, rgba(31, 41, 55, .12));
     border-radius: 8px;
-    background:
-        linear-gradient(90deg, var(--match-history-race-bg, #fff) 0%, #fff 78%);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--match-history-race-bg, #fff) 45%, #fff), #fff 55%);
 }
 
 .match-history-top,
@@ -1415,12 +1428,12 @@
 }
 
 .match-history-result {
-    color: #b91c1c;
+    color: var(--match-lose-ink);
     font-size: 15px;
 }
 
 .match-history-result.is-win {
-    color: #1d4ed8;
+    color: var(--match-win-ink);
 }
 
 .match-history-body-row {
@@ -1865,9 +1878,9 @@
     gap: 10px;
     margin-top: 6px;
     padding: 12px;
-    border: 2px solid rgba(34, 197, 94, .28);
+    border: 2px solid var(--match-line);
     border-radius: 14px;
-    background: rgba(255, 255, 255, .58);
+    background: #fff;
     box-shadow: 0 8px 22px rgba(15, 23, 42, .06);
     backdrop-filter: blur(6px);
 }
@@ -1878,7 +1891,7 @@
     gap: 6px;
     padding: 4px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, .08);
+    background: var(--match-surface-muted);
 }
 
 .match-workspace-tab {
@@ -1894,16 +1907,16 @@
 }
 
 .match-workspace-tab.is-active {
-    color: #fff;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, .18);
+    color: var(--match-accent-strong);
+    box-shadow: inset 0 0 0 1px var(--match-accent);
 }
 
 .match-workspace-tab.is-entry.is-active {
-    background: #16a34a;
+    background: var(--match-selection);
 }
 
 .match-workspace-tab.is-history.is-active {
-    background: #6366f1;
+    background: var(--match-selection);
 }
 
 .match-workspace-tab:not(.is-active):hover {
@@ -1920,6 +1933,20 @@
     display: none;
 }
 
+/* 矢印をデッキに重ねず、選択や横ドラッグの邪魔をしない。 */
+.match-entry-deck-rail {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    min-width: 0;
+}
+.match-entry-deck-rail > .match-entry-deck-choices {
+    grid-column: 2;
+    grid-row: 1;
+    scroll-padding-inline: 2px;
+}
+.match-entry-deck-arrow { display: none; }
+
 .match-entry-deck-choices {
     display: flex;
     gap: 8px;
@@ -1928,6 +1955,21 @@
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    user-select: none;
+}
+
+.match-entry-deck-choices::-webkit-scrollbar {
+    display: none;
+}
+
+.match-entry-deck-choices.is-dragging {
+    scroll-snap-type: none;
+}
+
+.match-entry-deck-choices.is-dragging,
+.match-entry-deck-choices.is-dragging * {
+    cursor: grabbing;
 }
 
 .match-entry-deck-choice {
@@ -2083,11 +2125,9 @@
 }
 
 .match-entry-deck-choice input:checked + .match-entry-deck-card {
-    border-color: var(--match-deck-race-color, rgba(37, 99, 235, .62));
-    background: #eff6ff;
-    box-shadow:
-        0 0 0 3px rgba(17, 24, 39, .14),
-        0 6px 18px rgba(15, 23, 42, .16);
+    border-color: var(--match-accent);
+    background: var(--match-selection);
+    box-shadow: 0 0 0 1px var(--match-accent);
 }
 
 .match-entry-deck-choice input:checked + .match-entry-deck-card .match-entry-deck-text {
@@ -2106,7 +2146,7 @@
     min-height: 20px;
     padding: 0 .38rem;
     border-radius: 999px;
-    background: #111827;
+    background: var(--match-accent);
     color: #fff;
     font-size: 10px;
     font-weight: 900;
@@ -2412,7 +2452,7 @@
 
 .match-opponent-race-tabs {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(108px, 1.25fr);
     gap: 4px;
     padding: 2px;
 }
@@ -2421,7 +2461,7 @@
     min-width: 0;
     min-height: 30px;
     padding: 0.25rem 0.28rem;
-    border: 1px solid var(--match-opponent-race-color, #cbd5e1);
+    border: 1px solid color-mix(in srgb, var(--match-opponent-race-color, #cbd5e1) 55%, var(--match-line));
     border-radius: 999px;
     background: #fff;
     color: #334155;
@@ -2434,35 +2474,38 @@
 }
 
 .match-opponent-race-tab.is-active {
-    background: color-mix(in srgb, var(--match-opponent-race-color, #0ea5e9) 22%, #fff);
+    background: color-mix(in srgb, var(--match-opponent-race-color, #0ea5e9) 13%, #fff);
     box-shadow: 0 0 0 2px rgba(17, 24, 39, .1);
     color: #111827;
 }
 
+.match-opponent-tier-icon {
+    flex: none;
+    object-fit: contain;
+    transform: scale(1.25);
+}
+
 .match-opponent-race-tab.match-opponent-tier-open {
-    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     min-height: 36px;
-    border-color: rgba(15, 23, 42, .18);
+    border-color: var(--match-line);
     border-radius: 8px;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, .84), rgba(255, 255, 255, .58)),
-        linear-gradient(90deg, #ef4444 0%, #f97316 24%, #facc15 50%, #4ade80 74%, #38bdf8 100%);
-    color: #111827;
-    font-size: 13px;
+    background: var(--match-selection);
+    color: var(--match-accent-strong);
+    font-size: 11px;
+    line-height: 1.2;
+    white-space: normal;
     letter-spacing: 0;
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .9),
-        0 2px 6px rgba(15, 23, 42, .12);
+    box-shadow: none;
 }
 
 .match-opponent-race-tab.match-opponent-tier-open:hover {
-    border-color: rgba(15, 23, 42, .26);
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, .72), rgba(255, 255, 255, .46)),
-        linear-gradient(90deg, #ef4444 0%, #f97316 24%, #facc15 50%, #4ade80 74%, #38bdf8 100%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .82),
-        0 3px 9px rgba(15, 23, 42, .16);
+    border-color: var(--match-accent);
+    background: var(--match-selection-hover);
+    box-shadow: none;
 }
 
 .match-opponent-race-tab.match-opponent-tier-open:active {
@@ -2476,7 +2519,7 @@
     display: grid;
     gap: 6px;
     padding: 6px;
-    border: 2px solid var(--match-opponent-race-color, #cbd5e1);
+    border: 2px solid color-mix(in srgb, var(--match-opponent-race-color, #cbd5e1) 28%, var(--match-line));
     border-radius: 8px;
     background: #fff;
 }
@@ -2496,6 +2539,8 @@
     font-size: 12px;
     font-weight: 900;
     cursor: pointer;
+    border: 1px solid var(--match-line);
+    color: var(--match-accent-strong);
 }
 
 .match-opponent-option {
@@ -2552,58 +2597,9 @@
 
 .match-opponent-add button {
     padding: 0 0.65rem;
-    border: 1px solid var(--match-opponent-race-color, #0ea5e9);
+    border: 1px solid var(--match-line);
     background: #fff;
-    color: #111827;
-}
-
-.match-opponent-tier-modal[hidden] {
-    display: none;
-}
-
-.match-opponent-tier-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 10030;
-    display: grid;
-    place-items: center;
-    padding: 18px;
-}
-
-.match-opponent-tier-backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(15, 23, 42, .45);
-}
-
-.match-opponent-tier-dialog {
-    position: relative;
-    box-sizing: border-box;
-    display: grid;
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    gap: 12px;
-    width: min(520px, calc(100vw - 36px));
-    max-height: min(680px, calc(100dvh - 44px));
-    margin: 12px 0;
-    padding: 14px;
-    overflow: hidden;
-    border-radius: 10px;
-    background: #fff;
-    box-shadow: 0 18px 44px rgba(15, 23, 42, .28);
-}
-
-.match-opponent-tier-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-}
-
-.match-opponent-tier-head h3 {
-    margin: 0;
-    color: #111827;
-    font-size: 16px;
-    font-weight: 900;
+    color: var(--match-accent-strong);
 }
 
 .match-opponent-tier-close {
@@ -2808,29 +2804,31 @@
 }
 
 .match-choice-button input:checked + span {
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, .2);
+    color: var(--match-accent-strong);
+    box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .match-choice-button input[value="win"]:checked + span {
-    border-color: #0ea5e9;
-    background: #0ea5e9;
+    border-color: var(--match-win-ink);
+    background: #edf4fc;
+    color: var(--match-win-ink);
 }
 
 .match-choice-button input[value="lose"]:checked + span {
-    border-color: #dc2626;
-    background: #dc2626;
+    border-color: var(--match-lose-ink);
+    background: #fbefef;
+    color: var(--match-lose-ink);
 }
 
 .match-choice-button input[value="self"]:checked + span {
-    border-color: #16a34a;
-    background: #16a34a;
+    border-color: var(--match-accent);
+    background: var(--match-selection);
 }
 
 .match-choice-button input[value="opponent"]:checked + span {
-    border-color: #f59e0b;
-    background: #f59e0b;
-    color: #111827;
+    border-color: var(--match-accent);
+    background: var(--match-selection);
+    color: var(--match-accent-strong);
 }
 
 .match-choice-button input:focus-visible + span {
@@ -3132,24 +3130,6 @@
         grid-template-columns: 1fr;
     }
 
-    .match-opponent-tier-modal {
-        place-items: start center;
-        padding: 8px;
-    }
-
-    .match-opponent-tier-dialog {
-        width: min(370px, calc(100vw - 16px));
-        max-height: calc(80dvh - 32px);
-        margin: auto 0;
-        gap: 8px;
-        padding: 10px;
-        border-radius: 9px;
-    }
-
-    .match-opponent-tier-head h3 {
-        font-size: 14px;
-    }
-
     .match-opponent-tier-close {
         width: 30px;
         height: 30px;
@@ -3301,5 +3281,550 @@
 
     .match-results-main {
         min-height: 0;
+    }
+}
+
+/* 仮広告は縦に余裕のあるアプリ画面で、対戦入力と戦績に共通表示する。 */
+body.is-pwa-standalone .app-ad-mock--match { display: none; }
+
+@media (max-width: 768px) {
+    #matchInputPanel { padding: 8px; }
+    #matchInputPanel .match-entry-deck-field { gap: 3px; }
+    #matchInputPanel .match-entry-deck-choices { gap: 5px; padding-block: 1px 3px; }
+    #matchInputPanel .match-entry-deck-choice { flex-basis: 128px; }
+    #matchInputPanel .match-entry-deck-card { min-height: 58px; }
+    #matchInputPanel .match-entry-deck-thumb { width: 42px; }
+    #matchInputPanel .match-entry-deck-choice input:checked + .match-entry-deck-card::after {
+        min-height: 15px;
+        top: 3px;
+        right: 3px;
+    }
+    #matchInputPanel .match-entry-deck-choice input:checked + .match-entry-deck-card .match-entry-deck-text {
+        padding-top: 13px;
+    }
+    #matchInputPanel .match-workspace { margin-top: 4px; gap: 7px; padding: 8px; }
+    #matchInputPanel .match-workspace-tabs { padding: 3px; }
+    #matchInputPanel .match-workspace-tab { min-height: 40px; }
+    #matchEntryForm { gap: 7px; }
+    #matchEntryForm .match-choice-button span { min-height: 44px; font-size: 13px; }
+
+    #matchEntryForm .match-entry-memo {
+        min-height: 44px;
+        padding-block: 8px;
+        font-size: 16px;
+    }
+
+    #matchEntryForm .match-entry-actions .btn { min-height: 44px; width: 100%; padding-block: 6px; }
+}
+
+/* 縦が短い端末では勝敗と優先権を一段にして、タップ領域は維持する。 */
+@media (max-width: 768px) and (max-height: 700px) {
+    #matchEntryForm .match-entry-choice-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    #matchEntryForm .match-entry-choice { grid-column: auto; }
+}
+
+@media (min-width: 320px) and (max-width: 768px) and (min-height: 760px) {
+    body.is-pwa-standalone #matchInputPanel:not([hidden]) .app-ad-mock--match {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        margin: 0 0 8px;
+        padding: 4px 8px;
+    }
+    .app-ad-mock--match .app-ad-mock__label { position: static; }
+}
+
+/* スマホでは候補だけをモーダルで表示する。 */
+.match-opponent-open {
+    align-items: center;
+    justify-content: space-between;
+    text-align: start;
+    gap: 8px;
+    min-height: 44px;
+    padding: 7px 9px;
+    border: 1px solid var(--match-line);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+}
+.match-opponent-open::after {
+    content: '';
+    flex: 0 0 7px;
+    height: 7px;
+    margin-inline-end: 3px;
+    border: solid var(--match-accent);
+    border-width: 2px 2px 0 0;
+    transform: rotate(45deg);
+}
+.match-opponent-open:focus-visible { outline: 2px solid var(--match-accent); outline-offset: -2px; }
+#matchOpponentOpen { display: none; }
+.match-edit-opponent-open { display: flex; }
+.match-opponent-dialog {
+    padding: 0;
+    box-sizing: border-box;
+    width: min(480px, calc(100% - 16px));
+    --match-opponent-dialog-limit: 550px;
+    /* 候補数で高さを変えても、見出しと種族ボタンの位置はずらさない。 */
+    inset-block-start: max(calc((100dvh - var(--match-opponent-dialog-limit)) / 2), calc(12px + env(safe-area-inset-top)));
+    inset-block-end: auto;
+    margin-block: 0;
+    max-height: min(var(--match-opponent-dialog-limit), calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    overflow: hidden;
+    border: 1px solid var(--match-line);
+    border-radius: 12px;
+    background: #fff;
+    color: #334155;
+}
+.match-opponent-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.match-opponent-dialog::backdrop { background: rgb(15 23 42 / 50%); }
+html:has(.match-opponent-dialog[open]) { overflow-y: hidden; }
+.match-opponent-dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--match-line);
+}
+.match-opponent-dialog-head h2 { margin: 0; font-size: 1rem; color: #241b37; }
+.match-opponent-dialog-head button { min-width: 40px; min-height: 40px; }
+.match-opponent-dialog-body {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    padding: 8px;
+    overflow: hidden;
+}
+.match-opponent-dialog-body .match-opponent-option { min-height: 42px; }
+.match-opponent-dialog-body .match-opponent-add input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    color: #111827;
+    font-size: 16px;
+}
+@media (max-width: 768px) {
+    #matchOpponentDesktopLabel, #matchOpponentField > .match-opponent-picker { display: none; }
+    #matchOpponentOpen { display: flex; }
+    .match-opponent-race-tab.match-opponent-tier-open { min-height: 30px; gap: 2px; }
+    .match-opponent-tier-icon { width: 17px; height: 17px; }
+}
+
+/* シェイド横のボタンは固定し、その下の候補欄を切り替える。 */
+[data-opponent-race-candidates][hidden],
+[data-opponent-tier-candidates][hidden] { display: none; }
+
+.match-opponent-race-tab.match-opponent-tier-open[aria-pressed="true"] {
+    border-color: var(--match-accent);
+    background: var(--match-selection-hover);
+    box-shadow: inset 0 0 0 1px var(--match-accent);
+}
+
+.match-opponent-tier-candidates {
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid var(--match-line);
+    border-radius: 8px;
+    background: #fff;
+}
+.match-opponent-dialog-body .match-opponent-tier-option { min-height: 42px; }
+
+/* 枠の高さを揃え、候補欄だけをスクロールさせる。 */
+.match-opponent-dialog-body .match-opponent-picker {
+    grid-template-rows: auto minmax(0, 1fr);
+}
+.match-opponent-dialog-body .match-opponent-race,
+.match-opponent-dialog-body .match-opponent-tier-candidates {
+    align-self: start;
+    box-sizing: border-box;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+}
+
+.match-opponent-tier-option {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: 4px;
+    overflow-wrap: anywhere;
+}
+.match-opponent-tier-art {
+    position: absolute;
+    z-index: -1;
+    inset: -10px -6px -10px auto;
+    width: min(75%, 170px);
+    height: calc(100% + 20px);
+    object-fit: cover;
+    object-position: center 20%;
+    opacity: .46;
+    mask-image: linear-gradient(to right, transparent, #000 72%);
+    pointer-events: none;
+}
+.match-opponent-tier-option:has(.match-opponent-tier-art) {
+    text-shadow: 0 0 3px #fff, 0 0 6px #fff, 0 0 8px #fff;
+}
+
+/* 大会名と解除ボタンを一体化し、入力欄と選択ボタンを一段に収める。 */
+.match-tournament-entry .match-tournament-add {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+.match-tournament-entry .match-tournament-add input {
+    min-width: 0;
+}
+.match-tournament-entry .match-tournament-add button {
+    min-height: 40px;
+    padding-inline: 10px;
+    white-space: nowrap;
+}
+.match-tournament-entry .match-tournament-name-list:empty,
+.match-tournament-entry .match-tournament-name-history:empty {
+    display: none;
+}
+.match-tournament-entry .match-tournament-name-chip {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 36px;
+    overflow: hidden;
+    border: 1px solid var(--match-line);
+    border-radius: 999px;
+    background: var(--match-selection);
+    color: #334155;
+}
+.match-tournament-entry .match-tournament-name-label {
+    min-width: 0;
+    min-height: 0;
+    padding-inline: 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.match-tournament-entry .match-tournament-name-remove {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+    border: 0;
+    border-inline-start: 1px solid var(--match-line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--match-lose-ink);
+}
+
+/* 通常戦と大会戦の切り替えは、対戦入力内で完結させる。 */
+.match-entry-mode {
+    display: flex;
+    gap: 4px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 2px;
+    border: 1px solid var(--match-line);
+    border-radius: 8px;
+    background: var(--match-surface-muted);
+}
+.match-entry-mode .match-choice-button span {
+    min-height: 34px;
+    padding-inline: 12px;
+}
+.match-entry-mode input:checked + span {
+    border-color: var(--match-accent);
+    background: var(--match-selection);
+    color: var(--match-accent-strong);
+}
+.match-tournament-entry {
+    padding: 8px;
+    border: 1px solid var(--match-line);
+    border-radius: 8px;
+    background: #fff;
+}
+.match-tournament-entry .match-tournament-body {
+    gap: 8px;
+    padding: 0;
+}
+
+.match-tournament-entry .match-tournament-opponent { font-size: 16px; }
+.match-tournament-entry .match-tournament-game { min-width: 0; }
+.match-tournament-entry .match-tournament-game .match-choice-button span { min-height: 36px; }
+.match-tournament-entry .match-tournament-format,
+.match-tournament-entry .match-tournament-game + .match-tournament-game { margin-top: 3px; }
+.match-tournament-entry .match-tournament-entry-score {
+    margin: 5px 0 0;
+    color: var(--match-accent-strong);
+    font-size: .875rem;
+    font-weight: 800;
+}
+#matchEntryForm [hidden], .match-history-edit-form [hidden] { display: none; }
+@media (max-width: 768px) {
+    #matchEntryForm .match-entry-mode .match-choice-button span { min-height: 34px; }
+    #matchEntryForm .match-tournament-entry .match-tournament-game .match-choice-button span { min-height: 36px; }
+}
+
+/* 大会戦の行数を減らし、通常戦の勝敗・優先権は従来の並びを保つ。 */
+.match-entry-mode-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    min-width: 0;
+}
+.match-entry-mode-row .match-entry-format {
+    flex: 0 0 auto;
+}
+.match-entry-format .match-choice-button span {
+    min-height: 34px;
+    padding-inline: 8px;
+}
+.match-tournament-entry .match-tournament-body { gap: 5px; }
+.match-tournament-entry .match-tournament-name-options {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 1px 2px;
+}
+.match-tournament-entry .match-tournament-name-options:has(.match-tournament-name-list:empty):has(.match-tournament-name-history:empty) {
+    display: none;
+}
+.match-tournament-entry .match-tournament-name-list,
+.match-tournament-entry .match-tournament-name-history {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+}
+.match-tournament-entry .match-tournament-name-chip { max-width: min(42vw, 260px); }
+.match-tournament-entry .match-tournament-name-label {
+    display: block;
+    align-content: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* ラウンドは幅に関係なく一覧を開いて直接選べる。 */
+.match-tournament-round-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.match-tournament-entry .match-tournament-round-select {
+    grid-column: 1;
+    min-width: 0;
+    min-height: 38px;
+    padding-block: 4px;
+    font-size: 16px;
+    cursor: pointer;
+}
+.match-tournament-round-row:has([data-match-bo3-score][hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+}
+.match-entry-notes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+}
+.match-entry-notes:has(.match-tournament-opponent:not([hidden])) {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+}
+#matchEntryForm .match-tournament-opponent,
+#matchEntryForm .match-entry-notes .match-entry-memo {
+    min-width: 0;
+    font-size: 16px;
+}
+.match-tournament-entry .match-tournament-entry-score {
+    margin: 0 0 0 6px;
+    font-size: .75rem;
+}
+.match-tournament-entry .match-tournament-games {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+}
+.match-tournament-entry .match-tournament-games:has(.match-tournament-game:nth-child(3):not([hidden])) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.match-tournament-entry .match-tournament-game .match-choice-buttons { gap: 3px; }
+.match-tournament-entry .match-tournament-game .match-choice-button span {
+    padding-inline: 1px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+.match-tournament-entry .match-tournament-game + .match-tournament-game { margin-top: 0; }
+@media (max-width: 768px) {
+    #matchEntryForm:has(#matchTournamentEntry:not([hidden])) .match-entry-choice-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+    }
+    #matchEntryForm:has(#matchTournamentEntry:not([hidden])) .match-entry-choice { grid-column: auto; }
+    #matchEntryForm .match-entry-format .match-choice-button span { min-height: 34px; }
+}
+
+/* 細い画面では勝敗を縦の各行に並べ、右端の選択肢も切らない。 */
+@media (max-width: 380px) {
+    .match-tournament-entry .match-tournament-games,
+    .match-tournament-entry .match-tournament-games:has(.match-tournament-game:nth-child(3):not([hidden])) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .match-tournament-entry .match-tournament-game legend {
+        float: inline-start;
+        min-width: 4em;
+        margin-inline-end: 6px;
+        line-height: 36px;
+    }
+}
+
+/* 履歴の編集にも対戦入力と同じ一段の切り替えを置く。 */
+.match-history-edit-form .match-entry-mode-row { grid-column: 1 / -1; }
+.match-history-edit-form .match-entry-notes > * {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border: 1px solid var(--match-line);
+    border-radius: 8px;
+    color: #111827;
+    background: #fff;
+    font: inherit;
+    font-size: 16px;
+}
+.match-history-edit-form .match-tournament-round-select {
+    width: 100%;
+    border: 1px solid var(--match-line);
+    border-radius: 8px;
+    padding-inline: 8px;
+    background: #fff;
+    color: #111827;
+}
+.match-history-edit-form .match-entry-choice-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.match-history-edit-form .match-entry-choice-row .match-entry-choice { grid-column: auto; }
+
+/* PCサイトでは横幅を使い、縦に長い候補は既存のモーダルに収める。 */
+@media (min-width: 769px) {
+    :where(html:not(.is-match-app) body:not(.is-pwa-standalone)) {
+        /* タブを切り替えても上部の見出しとデッキ列を動かさない。 */
+        #matchInputPanel {
+            padding: 8px 10px;
+        }
+
+        #matchInputPanel .match-entry-deck-field {
+            gap: 3px;
+        }
+
+        #matchInputPanel .match-entry-deck-card {
+            min-height: 62px;
+            padding-block: 4px;
+        }
+
+        .match-entry-deck-arrow:not([hidden]) {
+            display: grid;
+            place-items: center;
+            grid-row: 1;
+            width: 32px;
+            min-height: 44px;
+            padding: 0;
+            border: 1px solid var(--match-line);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--match-accent);
+            cursor: pointer;
+        }
+        .match-entry-deck-arrow[data-entry-deck-arrow="-1"] {
+            grid-column: 1;
+            margin-inline-end: 4px;
+        }
+        .match-entry-deck-arrow[data-entry-deck-arrow="1"] {
+            grid-column: 3;
+            margin-inline-start: 4px;
+        }
+        .match-entry-deck-arrow::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border: solid currentColor;
+            border-width: 2px 2px 0 0;
+            transform: translateX(-2px) rotate(45deg);
+        }
+        .match-entry-deck-arrow[data-entry-deck-arrow="-1"]::before {
+            transform: translateX(2px) rotate(-135deg);
+        }
+        .match-entry-deck-arrow[aria-disabled="true"] { opacity: .4; cursor: default; }
+        .match-entry-deck-arrow[aria-disabled="false"]:hover { background: var(--match-selection); }
+        .match-entry-deck-arrow:focus-visible { outline: 2px solid var(--match-accent); outline-offset: -2px; }
+
+        /* 縦に余裕があれば、戦績タブと同じ画像サイズにする。 */
+        #matchInputPanel .match-entry-deck-thumb {
+            width: clamp(42px, calc(32vh - 138px), 80px);
+        }
+
+        .match-opponent-dialog {
+            --match-opponent-dialog-limit: 640px;
+            width: min(780px, calc(100% - 32px));
+        }
+        .match-opponent-dialog-head { padding: 6px 14px; }
+        .match-opponent-dialog-body { padding: 10px 12px; }
+        .match-opponent-dialog-body .match-opponent-option,
+        .match-opponent-dialog-body .match-opponent-tier-option { min-height: 46px; }
+
+        #matchInputPanel .match-workspace {
+            gap: 8px;
+            padding: 8px 10px;
+        }
+
+        #matchInputPanel .match-workspace-tabs { padding: 3px; }
+        #matchInputPanel .match-workspace-tab { min-height: 34px; }
+
+        #matchEntryForm {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 6px 8px;
+            align-items: start;
+        }
+
+        #matchEntryForm .match-entry-mode-row {
+            grid-column: span 2;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        #matchOpponentField { grid-column: span 2; }
+        #matchOpponentDesktopLabel,
+        #matchOpponentField > .match-opponent-picker { display: none; }
+        #matchOpponentOpen { display: flex; }
+        #matchOpponentLabel {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #matchTournamentEntry .match-tournament-body {
+            grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+            align-items: start;
+            gap: 6px 10px;
+        }
+        #matchTournamentEntry .match-tournament-games,
+        #matchEntryForm .match-entry-choice-row { grid-column: 1 / -1; }
+        #matchEntryForm .match-entry-choice { grid-column: auto; }
+
+        #matchEntryForm .match-entry-notes { grid-column: span 3; }
+        #matchEntryForm .match-entry-memo {
+            min-height: 44px;
+            padding-block: 8px;
+        }
+        #matchEntryForm .match-entry-actions {
+            grid-column: span 1;
+            align-self: start;
+            margin-top: 0;
+        }
+        #matchEntrySubmit {
+            min-width: 0;
+            min-height: 44px;
+            padding-block: 6px;
+        }
     }
 }

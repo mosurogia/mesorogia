@@ -5,32 +5,30 @@
 (function () {
     'use strict';
 
-    // 用語集とプロフィールの閲覧記録を独立して保存する。
-    const GLOSSARY_SEEN_KEY = 'mesorogia:glossary:launch-seen';
+    // 自己紹介カードだけを新着対象にし、閲覧済みなら通知を消す。
     const PROFILE_SEEN_KEY = 'mesorogia:profile-card:launch-seen';
-    let glossarySeen = false;
     let profileSeen = false;
 
     function updateMenuNotice() {
         const pageName = window.location.pathname.split('/').pop();
-        glossarySeen = glossarySeen || pageName === 'glossary.html';
         profileSeen = profileSeen || pageName === 'profile-card.html';
         try {
-            glossarySeen = glossarySeen || window.localStorage.getItem(GLOSSARY_SEEN_KEY) === '1';
             profileSeen = profileSeen || window.localStorage.getItem(PROFILE_SEEN_KEY) === '1';
-            if (pageName === 'glossary.html') window.localStorage.setItem(GLOSSARY_SEEN_KEY, '1');
             if (pageName === 'profile-card.html') window.localStorage.setItem(PROFILE_SEEN_KEY, '1');
         } catch (_) {
             // 保存が制限されている場合は、このページ内の閲覧状態を使う。
         }
-        // 用語集専用の表示は従来どおり用語集だけに連動させる。
-        document.documentElement.classList.toggle('has-glossary-news', !glossarySeen);
-        document.documentElement.classList.toggle('has-header-menu-news', !glossarySeen || !profileSeen);
+        // ヘッダーと情報タブの通知を、自己紹介カードの閲覧状態へ揃える。
+        document.documentElement.classList.toggle('has-info-news', !profileSeen);
+        document.documentElement.classList.toggle('has-header-menu-news', !profileSeen);
         const unreadNames = [];
-        if (!glossarySeen) unreadNames.push('用語集');
         if (!profileSeen) unreadNames.push('プロフィール');
         const label = document.querySelector('.header-menu-button--new .sr-only');
-        if (label) label.textContent = unreadNames.length
+        if (label?.closest('.header-menu-button--sidebar')) {
+            label.textContent = unreadNames.length
+                ? `メニュー・アカウント（新着：${unreadNames.join('、')}）`
+                : 'メニュー・アカウント';
+        } else if (label) label.textContent = unreadNames.length
             ? `探索・情報メニュー（新着：${unreadNames.join('、')}）`
             : '探索・情報メニュー';
     }
@@ -38,7 +36,7 @@
     updateMenuNotice();
     window.addEventListener('pageshow', updateMenuNotice);
     window.addEventListener('storage', (event) => {
-        if (event.key === GLOSSARY_SEEN_KEY || event.key === PROFILE_SEEN_KEY || event.key === null) updateMenuNotice();
+        if (event.key === PROFILE_SEEN_KEY || event.key === null) updateMenuNotice();
     });
 
     function getMenu(root) {
@@ -151,10 +149,241 @@
         });
     }
 
+    // 主要ページはヘッダーに加え、サイドバーからも開けるようにする。
+    function addSidebarMainLinks(panel) {
+        const home = panel.querySelector('a[href="index.html"]');
+        if (!home) return;
+
+        const pageName = window.location.pathname.split('/').pop();
+        const pages = [
+            ['cards.html', '図鑑', 'cards.html#checker', '所持データ', 'owned-data'],
+            ['deckmaker.html', 'デッキメーカー', 'deckmaker.html#saved-deck', '保存デッキ', 'saved-deck'],
+            ['deck-post.html', 'デッキ投稿', 'deck-post.html#mine', 'マイ投稿', 'mine-posts']
+        ];
+        const links = document.createDocumentFragment();
+        pages.forEach(([href, name, subHref, subName, action]) => {
+            const link = document.createElement('a');
+            link.href = href;
+            link.textContent = name;
+            if (pageName === href) link.setAttribute('aria-current', 'page');
+
+            const subLink = document.createElement('a');
+            subLink.href = subHref;
+            subLink.textContent = subName;
+            subLink.className = 'header-sidebar-subpage';
+            subLink.dataset.headerAction = action;
+            subLink.hidden = true;
+            links.append(link, subLink);
+        });
+        home.after(links);
+
+        const history = document.createElement('a');
+        history.href = 'history.html';
+        history.textContent = 'メソロギアの歩み';
+        if (pageName === 'history.html') history.setAttribute('aria-current', 'page');
+        const glossary = panel.querySelector('a[href="glossary.html"]');
+        if (glossary) glossary.after(history);
+        else panel.append(history);
+
+        const matchResults = document.createElement('a');
+        matchResults.href = 'match-results.html';
+        matchResults.textContent = '戦績';
+        if (pageName === 'match-results.html') matchResults.setAttribute('aria-current', 'page');
+        const badge = document.createElement('span');
+        badge.className = 'header-menu-badge header-sidebar-login-badge';
+        badge.textContent = 'ログイン必須';
+        matchResults.append(badge);
+        const profile = Array.from(panel.querySelectorAll('a')).find((link) =>
+            new URL(link.href).pathname.endsWith('/profile-card.html'));
+        if (profile) profile.after(matchResults);
+        else panel.append(matchResults);
+    }
+
+    // 既存のページ用アイコンを使い、未整備の項目だけ共通の線画を添える。
+    function addSidebarPageIcons(panel) {
+        const imageByPage = {
+            'cards.html': 'header_icon_1.webp',
+            'deckmaker.html': 'header_icon_2.webp',
+            'deck-post.html': 'header_icon_3.webp',
+            'match-results.html': 'header_icon_4.webp',
+            'tier.html': 'header_icon_5.webp',
+            'glossary.html': 'header_icon_6.webp',
+            'profile-card.html': 'header_icon_7.webp',
+            install: 'appicon_192.webp'
+        };
+        const shapeByItem = {
+            'index.html': 'M3 11 12 4l9 7M5 10v10h5v-5h4v5h5V10',
+            'history.html': 'M4 6h16M4 12h16M4 18h16M7 4v4m8 2v4m-5 2v4',
+            feedback: 'M4 4h16v12H9l-5 4zM8 8h8m-8 4h5',
+            subpage: 'M6 5v8a2 2 0 0 0 2 2h10m-3-3 3 3-3 3',
+            planned: 'M4 6h3c4 0 6 12 10 12h3m-3-3 3 3-3 3M4 18h3c4 0 6-12 10-12h3m-3-3 3 3-3 3',
+            page: 'M6 3h8l4 4v14H6zM9 12h6m-6 4h6'
+        };
+
+        panel.querySelectorAll(':scope > a, :scope > button').forEach((item) => {
+            const key = item.classList.contains('header-sidebar-subpage') ? 'subpage'
+                : item.hasAttribute('data-header-disabled-link') ? 'planned'
+                : item.hasAttribute('data-header-feedback') ? 'feedback'
+                : item.getAttribute('data-header-app-action') || new URL(item.href, document.baseURI).pathname.split('/').pop();
+            const badge = item.querySelector('.header-menu-badge');
+            const label = document.createElement('span');
+            label.className = 'header-sidebar-page-label';
+            Array.from(item.childNodes).forEach((node) => {
+                if (node !== badge) label.append(node);
+            });
+            const icon = document.createElement('span');
+            icon.className = 'header-sidebar-page-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            if (imageByPage[key]) {
+                const img = document.createElement('img');
+                img.src = `img/${imageByPage[key]}`;
+                img.alt = '';
+                icon.append(img);
+            } else {
+                const ns = 'http://www.w3.org/2000/svg';
+                const svg = document.createElementNS(ns, 'svg');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('fill', 'none');
+                svg.setAttribute('stroke', 'currentColor');
+                svg.setAttribute('stroke-width', '1.75');
+                svg.setAttribute('stroke-linecap', 'round');
+                svg.setAttribute('stroke-linejoin', 'round');
+                const path = document.createElementNS(ns, 'path');
+                path.setAttribute('d', shapeByItem[key] || shapeByItem.page);
+                svg.append(path);
+                icon.append(svg);
+            }
+            item.replaceChildren(icon, label, ...(badge ? [badge] : []));
+        });
+    }
+
+    // ページ移動ではない導線を一覧の下に分ける。
+    function buildSidebarTools(panel) {
+        const tools = document.createElement('nav');
+        tools.className = 'header-menu-panel header-sidebar-tools';
+        tools.setAttribute('aria-label', 'アプリとご意見');
+
+        const install = panel.querySelector('[data-header-app-action="install"]') || document.createElement('button');
+        install.type = 'button';
+        install.dataset.headerAppAction = 'install';
+        install.textContent = 'アプリ版の案内';
+        tools.append(install);
+
+        const feedbackSource = document.querySelector('.footer-link[href="https://forms.gle/qXwEivHAkVBqmZVt7"]');
+        if (feedbackSource) {
+            const feedback = document.createElement('a');
+            feedback.href = feedbackSource.href;
+            feedback.target = '_blank';
+            feedback.rel = 'noopener noreferrer';
+            feedback.dataset.headerFeedback = '';
+            feedback.textContent = 'ご意見・ご要望';
+            tools.append(feedback);
+        }
+
+        addSidebarPageIcons(tools);
+        return tools;
+    }
+
+    // 既存のリンクと認証欄を移し、ページごとの内容は変更しない。
+    function mountSidebar() {
+        const root = document.querySelector('.main-header .header-explore-menu');
+        const nav = getMenu(root);
+        const trigger = getButton(root);
+        if (!nav || !trigger || typeof HTMLDialogElement === 'undefined' ||
+            typeof HTMLDialogElement.prototype.showModal !== 'function') return;
+
+        const dialog = document.createElement('dialog');
+        dialog.id = 'header-sidebar';
+        dialog.className = 'header-sidebar';
+        dialog.setAttribute('aria-label', 'サイトメニュー');
+        dialog.innerHTML = `
+            <div class="header-sidebar-heading">
+                <button type="button" class="header-sidebar-close" aria-label="メニューを閉じる" autofocus>×</button>
+            </div>
+        `;
+
+        const links = document.createElement('nav');
+        links.setAttribute('aria-label', 'ページ一覧');
+        nav.removeAttribute('role');
+        nav.querySelectorAll('[role="menuitem"]').forEach((item) => item.removeAttribute('role'));
+        addSidebarMainLinks(nav);
+        const sidebarTools = buildSidebarTools(nav);
+        addSidebarPageIcons(nav);
+        links.append(nav);
+        const account = trigger.closest('.main-header').querySelector('[data-header-auth]');
+        if (account) {
+            const section = document.createElement('section');
+            section.className = 'header-sidebar-account';
+            section.setAttribute('aria-labelledby', 'header-sidebar-account-name');
+            section.append(account);
+            dialog.append(section);
+        }
+        dialog.append(links, sidebarTools);
+        document.body.append(dialog);
+        nav.hidden = false;
+
+        if (account) {
+            trigger.classList.add('header-menu-button--sidebar');
+            trigger.insertAdjacentHTML('afterbegin', `
+                <span class="header-sidebar-account-mark" aria-hidden="true">
+                    <svg class="header-sidebar-account-icon" width="14" height="14" viewBox="0 0 24 24"
+                         fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                         focusable="false">
+                        <circle cx="12" cy="7" r="4"/>
+                        <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+                    </svg>
+                    <span class="header-sidebar-account-check">✓</span>
+                </span>
+            `);
+            const statusLabel = document.createElement('span');
+            statusLabel.className = 'sr-only header-sidebar-auth-state';
+            trigger.append(statusLabel);
+            updateMenuNotice();
+        }
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', dialog.id);
+        function closeSidebar() {
+            if (!dialog.open) return;
+            dialog.close();
+            document.documentElement.classList.remove('is-header-sidebar-open');
+            trigger.setAttribute('aria-expanded', 'false');
+            trigger.focus();
+        }
+
+        trigger.addEventListener('click', (event) => {
+            event.preventDefault();
+            if (dialog.open) return closeSidebar();
+            dialog.showModal();
+            document.documentElement.classList.add('is-header-sidebar-open');
+            trigger.setAttribute('aria-expanded', 'true');
+        });
+
+        dialog.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            closeSidebar();
+        });
+
+        // 既存の認証・アプリ起動処理より先に閉じ、モーダルを重ねない。
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                const rect = dialog.getBoundingClientRect();
+                if (event.clientX < rect.left || event.clientX >= rect.right ||
+                    event.clientY < rect.top || event.clientY >= rect.bottom) closeSidebar();
+                return;
+            }
+            if (event.target.closest('[data-header-disabled-link], [data-header-action="logout"]')) return;
+            if (event.target.closest('.header-sidebar-close, a[href], [data-header-action], [data-header-app-action]')) {
+                closeSidebar();
+            }
+        }, true);
+        window.addEventListener('pagehide', closeSidebar);
+    }
+
     function bindEvents() {
         document.querySelectorAll('.header-explore-menu .header-menu-button').forEach((button) => button.classList.add('header-menu-button--new'));
         updateMenuNotice();
         addProfileLinks();
+        mountSidebar();
         bindHeaderLogoTitle();
 
         document.addEventListener('click', (event) => {

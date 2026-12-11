@@ -83,14 +83,21 @@
    * 2) data-keywords
    * 3) 各datasetの連結
    */
+  const cardHaystackCache = new WeakMap();
   function buildHaystackFromCardEl_(cardEl) {
     const ds = cardEl?.dataset || {};
-
-    const searchText = normalizeJapaneseKeyword(ds.searchText || '');
-    if (searchText) return searchText;
-
-    const keywords = normalizeJapaneseKeyword(ds.keywords || '');
-    if (keywords) return keywords;
+    // 一覧のカードに設定済みの検索文字列は、値が変わるまでは正規化を繰り返さない。
+    const rawSearchText = ds.searchText || '';
+    const rawKeywords = ds.keywords || '';
+    if (rawSearchText || rawKeywords) {
+      const cached = cardHaystackCache.get(cardEl);
+      if (cached?.rawSearchText === rawSearchText && cached.rawKeywords === rawKeywords) return cached.value;
+      const value = normalizeJapaneseKeyword(rawSearchText) || normalizeJapaneseKeyword(rawKeywords);
+      if (value) {
+        cardHaystackCache.set(cardEl, { rawSearchText, rawKeywords, value });
+        return value;
+      }
+    }
 
     return normalizeJapaneseKeyword([
       ds.name,
@@ -115,10 +122,10 @@
   /**
    * トークンAND一致
    */
-    function matchesTokens_(haystack, tokens) {
+    function matchesTokens_(haystack, tokens, normalized = false) {
     if (!Array.isArray(tokens) || !tokens.length) return true;
 
-    const hs = normalizeJapaneseKeyword(haystack);
+    const hs = normalized ? haystack : normalizeJapaneseKeyword(haystack);
     return tokens.every(token => hs.includes(token)); // ←ここ
     }
 

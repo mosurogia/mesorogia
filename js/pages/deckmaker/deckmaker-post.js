@@ -2622,15 +2622,17 @@
     const isActive = !!(camp && (camp.isActive === true || String(camp.isActive) === 'true') && String(camp.campaignId || ''));
     payload.joinCampaign = joinCampaign;
     payload.campaignId = (joinCampaign && isActive) ? String(camp.campaignId || '') : '';
-    payload.gameUserId = normalizeGameUserId_(payload.gameUserId);
-
     const rules = (() => {
+      if (camp?.rules && typeof camp.rules === 'object') return camp.rules;
       const raw = camp?.rulesJSON;
       if (!raw) return {};
       if (typeof raw === 'object') return raw || {};
       try { return JSON.parse(String(raw)) || {}; } catch (_) { return {}; }
     })();
-    if (joinCampaign && isActive && rules.requireGameUserId && !/^\d{16}$/.test(payload.gameUserId)){
+    // 通常投稿やID不要のキャンペーンには、復元したIDを送らない。
+    const needsGameUserId = joinCampaign && isActive && !!rules.requireGameUserId;
+    payload.gameUserId = needsGameUserId ? normalizeGameUserId_(payload.gameUserId) : '';
+    if (needsGameUserId && !/^\d{16}$/.test(payload.gameUserId)){
       showPostToast('ゲーム内ユーザーIDは16桁で入力してください', 'danger', true);
       resetPostButton_();
       return false;

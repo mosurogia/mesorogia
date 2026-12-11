@@ -213,6 +213,32 @@
         return list.find(d => d.id === deckId) || null;
         },
 
+        // 名前だけを更新し、デッキID・カード・保存日・コードを維持する。
+        rename(id, value, opts = {}) {
+        const key = opts.key || DEFAULT_KEY;
+        const locked = _guardEdit(key, opts);
+        if (locked) return locked;
+
+        const list = _loadAll(key);
+        const index = list.findIndex(d => d.id === id);
+        if (index < 0) return { ok: false, reason: 'not_found' };
+        const current = list[index];
+        const name = String(value ?? '').trim();
+        if (!name) return { ok: false, reason: 'empty_name' };
+        if (opts.expectedName !== undefined && opts.expectedName !== current.name) {
+            return { ok: false, reason: 'stale' };
+        }
+        if (name === current.name) return { ok: true, changed: false };
+        if (name.length > 40) return { ok: false, reason: 'too_long' };
+        if (list.some((d, i) => i !== index && d.name === name)) {
+            return { ok: false, reason: 'duplicate' };
+        }
+
+        list[index] = { ...current, name };
+        _saveAll(list, key);
+        return { ok: true, changed: true };
+        },
+
         remove(index, opts = {}) {
         const key = opts.key || DEFAULT_KEY;
         const locked = _guardEdit(key, opts);

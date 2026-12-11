@@ -722,6 +722,36 @@
   /**
    * 一覧カード群を描画
    */
+  // 本広告はまだ配信せず、確認用の仮枠をローカルと指定のテストURLに限定する。
+  function isLocalPostAdPreview_() {
+    const isLocal = /^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(window.location.hostname);
+    const isTestPreview = window.location.hostname === 'mosurogia.github.io'
+      && window.location.pathname === '/mesorogia/deck-post.html'
+      && new URLSearchParams(window.location.search).get('ad-preview') === '1';
+    return isLocal || isTestPreview;
+  }
+
+  // PCでは通常一覧の未選択時だけ、案内の下で仮広告を試す。
+  function getUnselectedAdPreviewPane_() {
+    if (!isLocalPostAdPreview_() ||
+        !window.matchMedia('(min-width: 1024px) and (display-mode: browser)').matches ||
+        navigator.standalone === true || document.body.classList.contains('is-pwa-standalone')) return null;
+    const pane = document.getElementById('postDetailPane');
+    return pane?.querySelector(':scope > .post-detail-empty') ? pane : null;
+  }
+
+  function renderUnselectedAdPreview_() {
+    const pane = getUnselectedAdPreviewPane_();
+    if (!pane || pane.querySelector('.post-detail-ad-preview')) return;
+    const preview = document.createElement('aside');
+    preview.className = 'post-detail-ad-preview';
+    preview.textContent = '広告枠（プレビュー）';
+    // 高さに余裕がある場合だけ、同じ位置に2枠目を表示する。
+    const extra = preview.cloneNode(true);
+    extra.classList.add('post-detail-ad-preview--extra');
+    pane.append(preview, extra);
+  }
+
   function renderPostListInto(targetId, items, opts = {}) {
     const box = document.getElementById(targetId);
     if (!box) return;
@@ -740,6 +770,12 @@
     }
 
     box.appendChild(frag);
+    if (targetId === 'postList') {
+      const showAdPreview = isLocalPostAdPreview_() && !opts.skipAdPreview && !!box.querySelector('.post-card');
+      const mobilePreview = document.getElementById('postListMobileAdPreview');
+      if (mobilePreview) mobilePreview.hidden = !showAdPreview;
+      if (showAdPreview) renderUnselectedAdPreview_();
+    }
     updateQuickFilterButtonsReadyState_();
   }
 
@@ -1244,7 +1280,7 @@
    * 1枚カードレンダリング（PC/SP切り替え）
    */
   function oneCard(item, opts = {}) {
-    const isSp = window.matchMedia('(max-width: 1023px)').matches;
+    const isSp = window.matchMedia('(width < 1024px)').matches;
     const spOpts = {
       ...opts,
       deferDetail: opts.deferDetail ?? ((opts.mode || 'list') === 'list'),
@@ -1253,7 +1289,7 @@
   }
 
   function scheduleVisibleSpDetailWarmup_() {
-    if (!window.matchMedia('(max-width: 1023px)').matches) return;
+    if (!window.matchMedia('(width < 1024px)').matches) return;
 
     const cards = Array.from(document.querySelectorAll('#postList .post-card--sp'))
       .filter((card) => card.querySelector('.post-detail[data-lazy-detail="1"]'))
@@ -1389,6 +1425,9 @@
    * 一覧ステータスメッセージ表示
    */
   function showListStatusMessage(type, text, details = null) {
+    document.querySelectorAll('#postDetailPane > .post-detail-ad-preview').forEach((slot) => slot.remove());
+    const mobilePreview = document.getElementById('postListMobileAdPreview');
+    if (mobilePreview) mobilePreview.hidden = true;
     const listEl = document.getElementById('postList');
     if (!listEl) return;
 
@@ -2083,11 +2122,8 @@ document.addEventListener('click', async (e) => {
   function showFirstCardAfterDetailPrefetch_(controller, firstPostId) {
     if (controller?.stopped || !window.matchMedia('(min-width: 1024px)').matches) return;
     if (document.querySelector('#postList .post-card.is-active')) return;
-    // 仮広告を試すときだけ、未選択の詳細パネルを維持する。
-    if (document.body.classList.contains('test-post-ad')
-      && window.matchMedia('(display-mode: browser)').matches
-      && !document.body.classList.contains('is-pwa-standalone')
-      && document.querySelector('#postDetailPane .post-detail-empty')) return;
+    // 仮枠の確認中は、未選択の案内を自動選択で消さない。詳細の先読みは続ける。
+    if (getUnselectedAdPreviewPane_()?.querySelector('.post-detail-ad-preview')) return;
 
     const safePostId = window.CSS?.escape
       ? CSS.escape(firstPostId)
@@ -2526,7 +2562,7 @@ document.addEventListener('click', async (e) => {
       : [item];
 
     listEl.replaceChildren();
-    renderPostListInto('postList', pageItems, { mode: 'list' });
+    renderPostListInto('postList', pageItems, { mode: 'list', skipAdPreview: true });
     const firstCard = listEl.querySelector('.post-card');
     if (firstCard && typeof detail().showDetailPaneForArticle === 'function') {
       detail().showDetailPaneForArticle(firstCard, { skipFetch: true });

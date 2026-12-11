@@ -1,0 +1,114 @@
+/* アプリホーム：最近の戦績 */
+.app-home-matches [hidden] { display: none !important; }
+
+.app-home-matches h2,
+.app-home-matches h3 { margin: 0; font-size: 1rem; }
+
+.app-home-matches a { color: var(--site-nav-accent); font-size: .85rem; font-weight: 700; }
+.app-home-matches a:focus-visible,
+.app-home-matches button:focus-visible,
+.app-home-matches select:focus-visible { outline: 2px solid var(--site-nav-accent); outline-offset: 2px; }
+
+.app-home-matches__note { margin: 8px 0; color: var(--site-nav-muted); font-size: .8rem; }
+.app-home-matches__note:empty { display: none; }
+.app-home-matches__summary { margin: 10px 0 8px; color: var(--site-nav-accent); font-weight: 700; }
+
+.app-home-matches__history {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.app-home-matches__history li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--site-nav-lavender);
+    font-size: .82rem;
+}
+
+.app-home-matches__history li > span { overflow-wrap: anywhere; }
+.app-home-matches__history time { color: var(--site-nav-muted); white-space: nowrap; font-size: .75rem; }
+.app-home-matches__win { color: #1d4ed8; }
+.app-home-matches__loss { color: #b91c1c; }
+
+.app-home-matches button {
+    min-height: 42px;
+    padding: 5px 12px;
+    border: 1px solid var(--site-nav-accent);
+    border-radius: 8px;
+    background: var(--site-nav-accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.app-home-matches .app-home-matches__next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px 12px;
+    min-block-size: 46px;
+    margin-block-start: 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--site-nav-highlight);
+    border-radius: 8px;
+    background: var(--site-nav-lavender);
+    text-decoration: none;
+}
+
+.app-home-matches .app-home-matches__next:is(:hover, :active) {
+    border-color: var(--site-nav-accent);
+    background: var(--site-nav-highlight);
+}
+
+.app-home-matches__gesture { display: none; color: var(--site-nav-muted); font-size: .76rem; font-weight: 500; }
+@media (any-pointer: coarse) {
+    .app-home-matches[data-swipe-ready] .app-home-matches__gesture { display: inline; }
+}
+
+/* 上向きの引っ張り操作。通常のスクロールとは独立した表示にする。 */
+.app-home-match-pull {
+    position: fixed;
+    z-index: 20;
+    inset-inline: 0;
+    inset-block-end: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+    inline-size: fit-content;
+    max-inline-size: calc(100% - 24px);
+    min-block-size: 42px;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--site-nav-gold-border);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--site-nav-accent-strong);
+    box-shadow: 0 4px 16px rgb(25 16 45 / 15%);
+    pointer-events: none;
+    font-size: .82rem;
+    font-weight: 750;
+}
+
+.app-home-match-pull[hidden] { display: none; }
+.app-home-match-pull svg { flex: none; fill: none; stroke-width: 2.5; transform: rotate(-90deg); }
+.app-home-match-pull__track { stroke: var(--site-nav-highlight); }
+.app-home-match-pull__progress {
+    stroke: var(--site-nav-accent);
+    stroke-linecap: round;
+    stroke-dasharray: var(--pull-progress, 0) 100;
+}
+.app-home-match-pull[data-state="ready"] { background: var(--site-nav-highlight); border-color: var(--site-nav-accent); }
+.app-home-match-pull[data-state="opening"] .app-home-match-pull__progress { stroke-dasharray: 27 100; }
+@media (prefers-reduced-motion: no-preference) {
+    .app-home-match-pull[data-state="opening"] svg { animation: app-home-match-pull-spin .7s linear infinite; }
+}
+@keyframes app-home-match-pull-spin { to { transform: rotate(270deg); } }

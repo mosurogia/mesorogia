@@ -18,7 +18,7 @@
   'use strict';
 
   const BASE = 'js/pages/cards/';
-  const ASSET_VERSION = '2026-11-19-group-management-013';
+  const ASSET_VERSION = '2026-12-08-group-actions-001';
 
   const BASE_FILES = [
     'cards-list.js',
@@ -252,6 +252,15 @@
   };
 
   // 1) まずベースだけ
+  const preloads = document.createDocumentFragment();
+  for (const file of BASE_FILES) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.href = BASE + file + '?v=' + ASSET_VERSION;
+    preloads.appendChild(link);
+  }
+  document.head.appendChild(preloads);
   loadSeq(BASE_FILES, 0, () => {
     fireReady_();
 

@@ -13,6 +13,7 @@
   let matchesLoaded_ = false;
   let matchesDirty_ = false;
   let matchesLoading_ = false;
+  let matchesLoadFailed_ = false;
   let editingMatchId_ = '';
   let activeSummaryChartTab_ = 'usage';
   let summaryChartExpanded_ = false;
@@ -42,13 +43,11 @@
   const ENVIRONMENTS_JSON_URL_ = './public/environments.json';
   const TIER_API_URL_ = 'https://script.google.com/macros/s/AKfycbww_gGboqJK5g5Fw3wLXSQO0uGw9Zx8pRG9F9falVfb_aVkwb_KcVmr6sK2RpjOw8mS3Q/exec';
   const TIER_CACHE_KEY_ = 'tier-list-cache-v1';
-  const TODAY_MATCHES_KEY_BASE_ = 'matchResultsTodayMatches';
-  const TODAY_MATCH_KEEP_MS_ = 24 * 60 * 60 * 1000;
+  const RECENT_MATCH_LIMIT_ = 10;
   const TOURNAMENT_NAME_MAX_COUNT_ = 8;
   const TOURNAMENT_NAME_HISTORY_KEY_ = 'matchResultsTournamentNames';
   const TOURNAMENT_NAME_HISTORY_MAX_ = 24;
   const TOURNAMENT_GAME_LABELS_ = ['1試合目', '2試合目', '3試合目'];
-  let todayMatches_ = [];
 
   function escapeHtml_(value) {
     if (typeof window.escapeHtml_ === 'function') return window.escapeHtml_(value);
@@ -675,6 +674,8 @@
     if (input) input.value = String(name || '').trim();
     renderOpponentLabel_();
     renderOpponentPicker_();
+    const dialog = document.getElementById('matchOpponentDialog');
+    if (dialog?.open) dialog.close();
   }
 
   function renderEditOpponentLabel_(form) {
@@ -690,10 +691,11 @@
 
   function renderOpponentLabel_() {
     const input = document.getElementById('matchOpponentDeck');
-    const label = document.getElementById('matchOpponentLabel');
-    if (!label) return;
     const value = String(input?.value || '').trim();
-    renderFieldLabelValue_(label, '対戦デッキ：', value || '未選択', !value);
+    for (const id of ['matchOpponentLabel', 'matchOpponentDesktopLabel']) {
+      const label = document.getElementById(id);
+      if (label) renderFieldLabelValue_(label, '対戦デッキ：', value || '未選択', !value);
+    }
   }
 
   function addCustomOpponentDeck_(race, name) {
@@ -710,7 +712,8 @@
   }
 
   function getTierDeckTypesFromData_(data) {
-    const latestEnvironment = Array.isArray(data?.environments) ? data.environments[0] : null;
+    const environments = Array.isArray(data?.environments) ? data.environments : [];
+    const latestEnvironment = environments[0];
     const allItems = Array.isArray(data?.items) ? data.items : [];
     const sources = Array.isArray(latestEnvironment?.items) && latestEnvironment.items.length
       ? latestEnvironment.items
@@ -731,6 +734,10 @@
           name,
           tier: String(item?.tier || '未分類').trim().toUpperCase() || '未分類',
           race: getTierItemRace_(item) || raceByDeckName.get(name) || '',
+          images: name ? window.TierImageSources?.get({
+            imageFile: item?.imageFile,
+            environmentId: item?.environmentId || latestEnvironment?.environmentId,
+          }, name, environments) || [] : [],
         };
       })
       .filter(item => {
@@ -824,7 +831,7 @@
               const race = item.race || fallbackRace;
               const selectRace = item.race || (fallbackRace === 'その他' ? '' : fallbackRace);
               return `
-                <button type="button" class="match-opponent-tier-option" data-opponent-tier-deck="${escapeHtml_(item.name)}" data-opponent-tier-race="${escapeHtml_(selectRace)}"${getOpponentRaceStyle_(race)}>
+                <button type="button" class="match-opponent-tier-option" data-opponent-tier-images="${escapeHtml_(JSON.stringify(item.images))}" data-opponent-tier-deck="${escapeHtml_(item.name)}" data-opponent-tier-race="${escapeHtml_(selectRace)}"${getOpponentRaceStyle_(race)}>
                   ${escapeHtml_(item.name)}
                 </button>
               `;
@@ -834,68 +841,80 @@
       `).join('');
   }
 
-  function ensureOpponentTierModal_() {
-    let modal = document.getElementById('matchOpponentTierModal');
-    if (modal) return modal;
+  // サイトのティア表と同じ画像候補を使い、画像がなくてもデッキ名だけで選べる。
+  function renderOpponentTierBody_(body, decks) {
+    body.innerHTML = renderTierDeckTypeSections_(decks);
+    body.querySelectorAll('.match-opponent-tier-option').forEach(button => {
+      const sources = JSON.parse(button.dataset.opponentTierImages || '[]');
+      delete button.dataset.opponentTierImages;
+      if (!sources.length) return;
 
-    modal = document.createElement('div');
-    modal.id = 'matchOpponentTierModal';
-    modal.className = 'match-opponent-tier-modal';
-    modal.hidden = true;
-    modal.innerHTML = `
-      <div class="match-opponent-tier-backdrop" data-opponent-tier-close></div>
-      <div class="match-opponent-tier-dialog" role="dialog" aria-modal="true" aria-labelledby="matchOpponentTierTitle">
-        <div class="match-opponent-tier-head">
-          <h3 id="matchOpponentTierTitle">ティア表から追加</h3>
-          <button type="button" class="match-opponent-tier-close" data-opponent-tier-close aria-label="閉じる">×</button>
-        </div>
-        <div class="match-opponent-tier-body"></div>
-        <p class="match-opponent-tier-credit">Tier表作成：神託のメソロギアDiscordコミュニティ「クラナンダ」</p>
-      </div>
-    `;
-    document.body.appendChild(modal);
-    return modal;
+      const art = document.createElement('img');
+      art.className = 'match-opponent-tier-art';
+      art.alt = '';
+      art.decoding = 'async';
+      art.loading = 'lazy';
+      // 読み込めるまで非表示にすると遅延読み込みが始まらないため、透明で待つ。
+      art.style.visibility = 'hidden';
+      const next = () => {
+        const source = sources.shift();
+        if (!source) {
+          art.remove();
+          return;
+        }
+        art.src = source.split('/').map(encodeURIComponent).join('/');
+      };
+      art.addEventListener('load', () => { art.style.visibility = ''; }, { once: true });
+      art.addEventListener('error', next);
+      button.prepend(art);
+      next();
+    });
   }
 
-  async function openOpponentTierModal_(race) {
-    const raceName = String(race || activeOpponentRace_ || '').trim();
-    const modal = ensureOpponentTierModal_();
-    const body = modal.querySelector('.match-opponent-tier-body');
-    const cachedDeckTypes = readTierDeckTypes_();
-
-    modal.dataset.opponentTierRace = raceName;
-    body.innerHTML = cachedDeckTypes.length
-      ? renderTierDeckTypeSections_(cachedDeckTypes)
-      : `
-        <div class="match-opponent-tier-empty">
-          ティア表データを取得中です...
-        </div>
-      `;
-    modal.hidden = false;
-
-    const latestDeckTypes = await loadTierDeckTypes_();
-    const deckTypes = latestDeckTypes.length ? latestDeckTypes : cachedDeckTypes;
-    body.innerHTML = deckTypes.length
-      ? renderTierDeckTypeSections_(deckTypes)
-      : `
-        <div class="match-opponent-tier-empty">
-          ティア表データを取得できませんでした。ティア表ページを開いてからもう一度試してください。
-        </div>
-      `;
+  function setOpponentTierPanel_(show, root = document.getElementById('matchOpponentPicker')) {
+    const button = root?.querySelector('[data-opponent-tier-open]');
+    const normal = root?.querySelector('[data-opponent-race-candidates]');
+    const tier = root?.querySelector('[data-opponent-tier-candidates]');
+    if (!button || !normal || !tier) return null;
+    button.setAttribute('aria-pressed', String(show));
+    normal.hidden = show;
+    tier.hidden = !show;
+    return tier;
   }
 
-  function closeOpponentTierModal_() {
-    const modal = document.getElementById('matchOpponentTierModal');
-    if (!modal) return;
-    modal.hidden = true;
+  // 候補欄だけを切り替え、対戦デッキのモーダルは重ねない。
+  async function toggleOpponentTierPanel_(button) {
+    const shown = button.getAttribute('aria-pressed') === 'true';
+    const root = button.closest('.match-opponent-picker');
+    const panel = setOpponentTierPanel_(!shown, root);
+    if (!panel || shown) return;
+    const body = panel.querySelector('.match-opponent-tier-body');
+    if (body.dataset.loaded === 'true' || body.dataset.loading === 'true') return;
+    body.dataset.loading = 'true';
+    const cached = readTierDeckTypes_();
+    if (cached.length) renderOpponentTierBody_(body, cached);
+    else body.innerHTML = '<div class="match-opponent-tier-empty">ティア表データを取得中です…</div>';
+
+    const latest = await loadTierDeckTypes_();
+    if (!body.isConnected) return;
+    body.dataset.loading = 'false';
+    const decks = latest.length ? latest : cached;
+    body.dataset.loaded = String(decks.length > 0);
+    // キャッシュ表示中に選択肢へフォーカスが移った場合は差し替えない。
+    if (body.contains(document.activeElement)) return;
+    if (decks.length) {
+      // 同じキャッシュを表示済みなら画像を張り直さない。
+      if (decks !== cached) renderOpponentTierBody_(body, decks);
+    } else {
+      body.innerHTML = '<div class="match-opponent-tier-empty">ティア表データを取得できませんでした。いったん種族の候補に戻ってから、もう一度お試しください。</div>';
+    }
   }
 
   function selectOpponentTierDeck_(name, race) {
-    const modal = document.getElementById('matchOpponentTierModal');
-    const raceName = String(race || modal?.dataset?.opponentTierRace || activeOpponentRace_ || '').trim();
+    const raceName = String(race || activeOpponentRace_ || '').trim();
     addCustomOpponentDeck_(raceName, name);
-    closeOpponentTierModal_();
   }
+
 
   function deleteCustomOpponentDeck_(race, name) {
     const raceName = String(race || '').trim();
@@ -957,9 +976,9 @@
     root.innerHTML = `
       <div class="match-opponent-race-tabs" role="tablist" aria-label="対戦デッキの種族">
         ${raceTabs}
-        <button type="button" class="match-opponent-race-tab match-opponent-tier-open" data-opponent-tier-open="${escapeHtml_(race)}">ティア表から選ぶ</button>
+        <button type="button" class="match-opponent-race-tab match-opponent-tier-open" data-opponent-tier-open aria-pressed="false" aria-controls="matchOpponentTierCandidates"><img class="match-opponent-tier-icon" src="img/header_icon_5.webp" alt="" width="24" height="24" decoding="async"><span>ティア表から選ぶ</span></button>
       </div>
-      <section class="match-opponent-race"${getOpponentRaceStyle_(race)}>
+      <section class="match-opponent-race" id="matchOpponentRaceCandidates" data-opponent-race-candidates${getOpponentRaceStyle_(race)}>
         <div class="match-opponent-options">
           ${optionButtons}
           ${customButtons}
@@ -968,6 +987,10 @@
           <input type="text" data-opponent-add-input="${escapeHtml_(race)}" placeholder="${escapeHtml_(race)}のデッキ名を追加" maxlength="40" autocomplete="off">
           <button type="button" data-opponent-add="${escapeHtml_(race)}">追加</button>
         </div>
+      </section>
+      <section class="match-opponent-tier-candidates" id="matchOpponentTierCandidates" data-opponent-tier-candidates aria-label="ティア表の候補" hidden>
+        <div class="match-opponent-tier-body" aria-live="polite"></div>
+        <p class="match-opponent-tier-credit">Tier表作成：神託のメソロギアDiscordコミュニティ「クラナンダ」</p>
       </section>
     `;
   }
@@ -993,7 +1016,8 @@
     if (input) input.value = String(name || '').trim();
 
     renderEditOpponentLabel_(form);
-    renderEditOpponentPicker_(form);
+    const dialog = form.querySelector('[data-edit-opponent-dialog]');
+    if (dialog?.open) dialog.close();
   }
 
   function addEditCustomOpponentDeck_(form, race, name) {
@@ -1079,8 +1103,9 @@
     root.innerHTML = `
       <div class="match-opponent-race-tabs" role="tablist" aria-label="対戦デッキの種族">
         ${raceTabs}
+        <button type="button" class="match-opponent-race-tab match-opponent-tier-open" data-opponent-tier-open aria-pressed="false"><img class="match-opponent-tier-icon" src="img/header_icon_5.webp" alt="" width="24" height="24" decoding="async"><span>ティア表から選ぶ</span></button>
       </div>
-      <section class="match-opponent-race"${getOpponentRaceStyle_(race)}>
+      <section class="match-opponent-race" data-opponent-race-candidates${getOpponentRaceStyle_(race)}>
         <div class="match-opponent-options">
           ${optionButtons}
           ${customButtons}
@@ -1089,6 +1114,10 @@
           <input type="text" data-edit-opponent-add-input="${escapeHtml_(race)}" placeholder="${escapeHtml_(race)}のデッキ名を追加" maxlength="40" autocomplete="off">
           <button type="button" data-edit-opponent-add="${escapeHtml_(race)}">追加</button>
         </div>
+      </section>
+      <section class="match-opponent-tier-candidates" data-opponent-tier-candidates aria-label="ティア表の候補" hidden>
+        <div class="match-opponent-tier-body" aria-live="polite"></div>
+        <p class="match-opponent-tier-credit">Tier表作成：神託のメソロギアDiscordコミュニティ「クラナンダ」</p>
       </section>
     `;
   }
@@ -1192,91 +1221,61 @@
     return String(value || '').toLowerCase() === 'win' ? '勝ち' : '負け';
   }
 
-  function getTodayMatchesStorageKey_() {
-    const user = window.Auth?.user || {};
-    const userId = String(user.userId || user.username || user.gameUserId || '').trim();
-    return userId ? `${TODAY_MATCHES_KEY_BASE_}:${userId}` : TODAY_MATCHES_KEY_BASE_;
+  function getHistoryAccountKey_() {
+    if (!isLoggedIn_()) return '';
+    const auth = window.Auth;
+    return String(auth.user.userId || auth.user.username || auth.user.gameUserId || auth.token).trim();
   }
 
-  function normalizeTodayMatch_(item) {
-    const savedAt = Number(item?.savedAt || 0);
-    const deckName = String(item?.deckName || '').trim();
-    const opponentDeck = String(item?.opponentDeck || '').trim();
-    const result = String(item?.result || '').trim().toLowerCase();
-    if (!savedAt || !deckName || !opponentDeck || !['win', 'lose'].includes(result)) return null;
-
-    return {
-      savedAt,
-      deckName,
-      opponentDeck,
-      result,
-    };
+  function refreshRecentMatches_(afterSave = false) {
+    const root = document.getElementById('recentMatchList');
+    // 左欄を表示しない端末では、履歴の取得方法を変えない。
+    if (!root?.getClientRects().length || !isLoggedIn_()) return;
+    if (!afterSave && matchesLoaded_ && !matchesDirty_) return;
+    return loadMatches_({ replacePending: afterSave });
   }
 
-  function readStoredTodayMatches_() {
-    const expiresAt = Date.now() - TODAY_MATCH_KEEP_MS_;
-    try {
-      const parsed = JSON.parse(localStorage.getItem(getTodayMatchesStorageKey_()) || '[]');
-      if (!Array.isArray(parsed)) return [];
-      return parsed
-        .map(normalizeTodayMatch_)
-        .filter(item => item && item.savedAt >= expiresAt);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeStoredTodayMatches_() {
-    const expiresAt = Date.now() - TODAY_MATCH_KEEP_MS_;
-    const stored = todayMatches_.filter(item => item.savedAt >= expiresAt);
-    try {
-      localStorage.setItem(getTodayMatchesStorageKey_(), JSON.stringify(stored));
-    } catch (_) {}
-  }
-
-  function renderTodayMatches_() {
-    const root = document.getElementById('todayMatchList');
+  function renderRecentMatches_() {
+    const root = document.getElementById('recentMatchList');
     if (!root) return;
 
-    if (!todayMatches_.length) {
-      root.innerHTML = `
-        <div class="today-match-empty">
-          <span>ここで登録した対戦を一時表示します。</span>
-          <span>再読込後は直近24時間以内の戦績だけ表示されます。</span>
-        </div>
-      `;
+    const failed = isLoggedIn_() && matchesLoadFailed_ && !matchesLoading_;
+    const error = document.getElementById('recentMatchError');
+    if (error) error.hidden = !failed;
+    if (failed && !cachedMatches_.length) {
+      root.innerHTML = '';
       return;
     }
 
-    root.innerHTML = todayMatches_.map(item => {
+    const decks = new Map(getDecks_().map(deck => [String(deck?.id || ''), deck?.name]));
+    const recent = sortMatchRowsByTime_(cachedMatches_).slice(0, RECENT_MATCH_LIMIT_);
+    let message = '';
+    if (!isLoggedIn_()) message = 'ログインすると直近10戦を表示します。';
+    else if (!recent.length) {
+      if (matchesLoading_) message = '戦績を読み込み中…';
+      else if (matchesLoaded_) message = 'まだ戦績がありません。';
+      else message = '直近の戦績を表示します。';
+    }
+    if (message) {
+      root.innerHTML = `<div class="today-match-empty">${escapeHtml_(message)}</div>`;
+      return;
+    }
+
+    root.innerHTML = recent.map(({ item }) => {
+      const deckName = decks.get(getMatchDeckId_(item)) || item.deckName || 'デッキ名不明';
+      const opponent = item.opponentDeck || item.opponent || '対面未入力';
       const result = String(item.result || '').toLowerCase();
       return `
         <article class="today-match-item">
           <div class="today-match-decks">
-            <span class="today-match-own">${escapeHtml_(item.deckName)}</span>
+            <span class="today-match-own" title="${escapeHtml_(deckName)}">${escapeHtml_(deckName)}</span>
             <span class="today-match-vs">vs</span>
-            <span class="today-match-opponent">${escapeHtml_(item.opponentDeck)}</span>
+            <span class="today-match-opponent" title="${escapeHtml_(opponent)}">${escapeHtml_(opponent)}</span>
           </div>
           <strong class="today-match-result is-${escapeHtml_(result)}">${escapeHtml_(resultLabel_(result))}</strong>
         </article>
       `;
     }).join('');
-  }
-
-  function addTodayMatch_(payload) {
-    const deck = getActiveDeck_();
-    const deckName = String(deck?.name || '').trim() || 'デッキ';
-    const item = normalizeTodayMatch_({
-      savedAt: Date.now(),
-      deckName,
-      opponentDeck: payload?.opponentDeck,
-      result: payload?.result,
-    });
-    if (!item) return;
-
-    todayMatches_.unshift(item);
-    writeStoredTodayMatches_();
-    renderTodayMatches_();
   }
 
   function priorityLabel_(value) {
@@ -1641,6 +1640,102 @@
     renderCurrentMatches_();
   }
 
+  // タッチは標準のスワイプを使い、マウスで横に動かしたときだけ選択を抑止する。
+  function initEntryDeckDrag_() {
+    const root = document.getElementById('matchEntryDeckChoices');
+    if (!root) return;
+
+    let pointer = null;
+    let suppressClick = false;
+    const finish = event => {
+      if (pointer?.id !== event.pointerId) return;
+      pointer = null;
+      root.classList.remove('is-dragging');
+    };
+
+    root.addEventListener('pointerdown', event => {
+      suppressClick = false;
+      if (event.pointerType !== 'mouse' || event.button !== 0 || root.scrollWidth <= root.clientWidth + 1) return;
+      pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, left: root.scrollLeft };
+    });
+    window.addEventListener('pointermove', event => {
+      if (pointer?.id !== event.pointerId) return;
+      if (!(event.buttons & 1)) {
+        finish(event);
+        return;
+      }
+
+      const dx = event.clientX - pointer.x;
+      if (!suppressClick) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(event.clientY - pointer.y)) return;
+        suppressClick = true;
+        root.setPointerCapture(event.pointerId);
+        root.classList.add('is-dragging');
+      }
+      event.preventDefault();
+      root.scrollLeft = pointer.left - dx;
+    }, { passive: false });
+
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', finish);
+    root.addEventListener('lostpointercapture', finish);
+    root.addEventListener('dragstart', event => {
+      if (pointer) event.preventDefault();
+    });
+    root.addEventListener('click', event => {
+      if (!suppressClick || event.detail === 0) return;
+      suppressClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+  }
+
+  // 両端のボタンは横に入り切らない場合だけ表示する。
+  function initEntryDeckArrows_() {
+    const root = document.getElementById('matchEntryDeckChoices');
+    const rail = root?.closest('.match-entry-deck-rail');
+    const left = rail?.querySelector('[data-entry-deck-arrow="-1"]');
+    const right = rail?.querySelector('[data-entry-deck-arrow="1"]');
+    if (!left || !right) return;
+
+    const desktop = matchMedia('(min-width: 769px)');
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+      const isSite = !document.documentElement.classList.contains('is-match-app')
+        && !document.body.classList.contains('is-pwa-standalone');
+      const visible = desktop.matches && isSite && rail.clientWidth > 0
+        && root.scrollWidth > rail.clientWidth + 1;
+      left.hidden = right.hidden = !visible;
+      // スナップ位置とスクロール端の数pxの差を吸収する。
+      const edgeTolerance = 3;
+      left.setAttribute('aria-disabled', String(!visible || root.scrollLeft <= edgeTolerance));
+      right.setAttribute('aria-disabled', String(!visible || root.scrollLeft + root.clientWidth >= root.scrollWidth - edgeTolerance));
+    };
+
+    const move = (button, direction) => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      const firstCard = root.querySelector('.match-entry-deck-choice');
+      if (!firstCard) return;
+      const gap = parseFloat(getComputedStyle(root).columnGap) || 0;
+      root.scrollBy({
+        left: direction * (firstCard.getBoundingClientRect().width + gap),
+        behavior: reducedMotion.matches ? 'instant' : 'smooth',
+      });
+      update();
+    };
+
+    left.addEventListener('click', () => move(left, -1));
+    right.addEventListener('click', () => move(right, 1));
+    root.addEventListener('scroll', update, { passive: true });
+    root.addEventListener('scrollend', update, { passive: true });
+    desktop.addEventListener('change', update);
+    const resize = new ResizeObserver(update);
+    resize.observe(rail);
+    resize.observe(root);
+    new MutationObserver(update).observe(root, { childList: true });
+    update();
+  }
+
   function renderEntryDeckChoices_() {
     const root = document.getElementById('matchEntryDeckChoices');
     if (!root) return;
@@ -1896,7 +1991,7 @@
     if (!isLoggedIn_()) return 'ログイン後に画像保存できます。';
     if (matchesLoading_) return '戦績を読み込み中です。';
     if (!matchesLoaded_) return '先に戦績を取得してください。';
-    if (activeScope_ !== 'deck') return '画像保存はデッキ別戦績で利用できます。';
+    if (activeScope_ !== 'deck') return 'デッキ別戦績に切り替えると画像保存できます。';
     if (!getActiveDeck_()) return '画像保存するデッキを選択してください。';
     if (!getVisibleMatches_().length) return '画像保存できる戦績がありません。';
     return '';
@@ -1907,7 +2002,6 @@
     const disabledReason = getMatchImageUnavailableTitle_();
     const enabled = !disabledReason;
     buttons.forEach(button => {
-      button.disabled = !enabled;
       button.setAttribute('aria-disabled', enabled ? 'false' : 'true');
       button.title = enabled ? 'デッキリストと戦績を画像保存します。' : disabledReason;
       button.setAttribute('aria-label', button.title);
@@ -1920,7 +2014,7 @@
     const title = getHistoryRefreshTitle_();
     const disabledAttr = canRefresh ? ' aria-disabled="false"' : ' disabled aria-disabled="true"';
     const imageDisabledReason = getMatchImageUnavailableTitle_();
-    const imageDisabledAttr = imageDisabledReason ? ' disabled aria-disabled="true"' : ' aria-disabled="false"';
+    const imageDisabledAttr = imageDisabledReason ? ' aria-disabled="true"' : ' aria-disabled="false"';
     const imageTitle = imageDisabledReason || 'デッキリストと戦績を画像保存します。';
     const filterLabel = getSummaryDateFilterLabel_();
     const tournamentLabel = getSummaryTournamentFilterLabel_();
@@ -2278,7 +2372,7 @@
   async function exportMatchSummaryImage_() {
     const disabledReason = getMatchImageUnavailableTitle_();
     if (disabledReason) {
-      alert(disabledReason);
+      showMatchEntryToast_(disabledReason);
       return;
     }
     if (window.__isExportingMatchImg) return;
@@ -2642,14 +2736,6 @@
     document.querySelectorAll('form').forEach(form => renderTournamentNameHistory_(form));
   }
 
-  function renderTournamentRoundCheckboxesHtml_(rounds) {
-    const selected = new Set((Array.isArray(rounds) ? rounds : []).map(round => String(round || '').trim()));
-    const roundOptions = ['R1', 'R2', 'R3', 'R4', 'R5', 'TOP16', 'TOP8', '準々決勝', '準決勝', '決勝', 'その他'];
-    return roundOptions.map(round => (
-      `<label><input type="checkbox" name="tournamentRound" value="${escapeHtml_(round)}"${selected.has(round) ? ' checked' : ''}><span>${escapeHtml_(round)}</span></label>`
-    )).join('');
-  }
-
   function renderTournamentGameFieldsHtml_(tournament) {
     const format = String(tournament?.format || 'BO1').toUpperCase() === 'BO3' ? 'bo3' : 'bo1';
     const count = format === 'bo3' ? 3 : 1;
@@ -2678,52 +2764,41 @@
     }).join('');
   }
 
-  function renderTournamentPanelHtml_(tournament, opts = {}) {
-    const data = getFullTournament_(tournament) || { names: [], rounds: [], opponent: '', format: 'BO1', games: [] };
-    const format = data.format === 'BO3' ? 'bo3' : 'bo1';
-    const className = ['match-tournament-panel', 'match-entry-wide', opts.className || ''].filter(Boolean).join(' ');
+  function renderTournamentPanelHtml_(tournament) {
+    const data = getFullTournament_(tournament) || { names: [], rounds: [], games: [] };
+    const segments = [
+      ['予選', ['R1', 'R2', 'R3', 'R4', 'R5']],
+      ['決勝トーナメント', ['TOP16', 'TOP8', '準々決勝', '準決勝', '決勝']],
+    ];
+    const knownRounds = [...segments.flatMap(([, rounds]) => rounds), 'その他'];
+    const legacyRounds = data.rounds.length > 1 || data.rounds.some(round => !knownRounds.includes(round));
+    const selected = legacyRounds ? '__legacy__' : data.rounds[0] || '';
+    const option = value => `<option value="${escapeHtml_(value)}"${selected === value ? ' selected' : ''}>${escapeHtml_(value)}</option>`;
     return `
-      <details class="${className}" data-match-tournament-panel${opts.open ? ' open' : ''}>
-        <summary>大会情報（任意）</summary>
+      <section class="match-tournament-entry match-history-edit-wide" data-match-tournament-panel hidden aria-label="大会情報">
         <div class="match-tournament-body">
-          <label class="match-tournament-field">
-            <span>大会名</span>
+          <div class="match-tournament-field">
             <div class="match-tournament-add">
-              <input type="text" maxlength="40" placeholder="大会名" data-tournament-name-input>
-              <button type="button" data-tournament-name-add>+追加</button>
+              <input type="text" maxlength="40" placeholder="大会名を入力" aria-label="大会名" data-tournament-name-input>
+              <button type="button" data-tournament-name-add>選択</button>
             </div>
-            <div class="match-tournament-name-list" data-tournament-name-list aria-live="polite">
-              ${renderTournamentNameChipsHtml_(data.names)}
+            <div class="match-tournament-name-options">
+              <div class="match-tournament-name-list" data-tournament-name-list aria-live="polite">${renderTournamentNameChipsHtml_(data.names)}</div>
+              <div class="match-tournament-name-history" data-tournament-name-history>${renderTournamentNameHistoryHtml_(data.names)}</div>
             </div>
-            <div class="match-tournament-name-history" data-tournament-name-history>
-              ${renderTournamentNameHistoryHtml_(data.names)}
-            </div>
-          </label>
-
-          <fieldset class="match-tournament-field">
-            <legend>ラウンド</legend>
-            <div class="match-tournament-rounds">
-              ${renderTournamentRoundCheckboxesHtml_(data.rounds)}
-            </div>
-          </fieldset>
-
-          <label class="match-tournament-field">
-            <span>対戦相手</span>
-            <input type="text" name="tournamentOpponent" maxlength="40" placeholder="対戦相手" value="${escapeHtml_(data.opponent)}">
-          </label>
-
-          <fieldset class="match-tournament-field">
-            <legend>勝敗詳細</legend>
-            <div class="match-tournament-format">
-              <label><input type="radio" name="tournamentFormat" value="bo1"${format === 'bo1' ? ' checked' : ''}><span>BO1</span></label>
-              <label><input type="radio" name="tournamentFormat" value="bo3"${format === 'bo3' ? ' checked' : ''}><span>BO3</span></label>
-            </div>
-            <div class="match-tournament-games" data-tournament-games>
-              ${renderTournamentGameFieldsHtml_(data)}
-            </div>
-          </fieldset>
+          </div>
+          <div class="match-tournament-round-row">
+            <select name="tournamentRound" class="match-tournament-round-select" aria-label="ラウンド">
+              <option value="">ラウンドを選択</option>
+              ${legacyRounds ? `<option value="__legacy__" data-legacy-rounds="${escapeHtml_(JSON.stringify(data.rounds))}" selected>${escapeHtml_(data.rounds.join('・'))}（登録済み）</option>` : ''}
+              ${segments.map(([label, rounds]) => `<optgroup label="${label}">${rounds.map(option).join('')}</optgroup>`).join('')}
+              ${option('その他')}
+            </select>
+            <span class="match-tournament-entry-score" data-match-bo3-score aria-live="polite" hidden></span>
+          </div>
+          <div class="match-tournament-games" data-tournament-games hidden>${renderTournamentGameFieldsHtml_(data)}</div>
         </div>
-      </details>
+      </section>
     `;
   }
 
@@ -2758,50 +2833,77 @@
     const opponent = item.opponentDeck || item.opponent || '';
     const memo = item.memo || '';
     const tournament = getFullTournament_(item);
+    const bo3 = tournament?.format === 'BO3';
 
     return `
       <form class="match-history-edit-form" data-match-edit-form="${escapeHtml_(matchId)}">
 
-        <fieldset class="match-entry-choice">
-          <legend>勝敗</legend>
-          <div class="match-choice-buttons">
-            <label class="match-choice-button">
-              <input type="radio" name="result" value="win" required${result === 'win' ? ' checked' : ''}>
-              <span>勝ち</span>
-            </label>
-            <label class="match-choice-button">
-              <input type="radio" name="result" value="lose" required${result === 'lose' ? ' checked' : ''}>
-              <span>負け</span>
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset class="match-entry-choice">
-          <legend>優先権（任意）</legend>
-          <div class="match-choice-buttons">
-            <label class="match-choice-button">
-              <input type="radio" name="priority" value="self"${priority === 'self' ? ' checked' : ''}>
-              <span>先攻</span>
-            </label>
-            <label class="match-choice-button">
-              <input type="radio" name="priority" value="opponent"${priority === 'opponent' ? ' checked' : ''}>
-              <span>後攻</span>
-            </label>
-          </div>
-        </fieldset>
+        <div class="match-entry-mode-row match-history-edit-wide">
+          <fieldset class="match-entry-mode">
+            <legend class="sr-only">対戦モード</legend>
+            <label class="match-choice-button"><input type="radio" name="entryMode" value="normal"${!tournament ? ' checked' : ''}><span>通常戦</span></label>
+            <label class="match-choice-button"><input type="radio" name="entryMode" value="tournament"${tournament ? ' checked' : ''}><span>大会戦</span></label>
+          </fieldset>
+          <fieldset class="match-entry-mode match-entry-format" data-match-entry-format hidden>
+            <legend class="sr-only">対戦形式</legend>
+            <label class="match-choice-button"><input type="radio" name="tournamentFormat" value="bo1"${!bo3 ? ' checked' : ''}><span>BO1</span></label>
+            <label class="match-choice-button"><input type="radio" name="tournamentFormat" value="bo3"${bo3 ? ' checked' : ''}><span>BO3</span></label>
+          </fieldset>
+        </div>
 
         <input type="hidden" name="opponentDeck" value="${escapeHtml_(opponent)}" required>
-        <fieldset class="match-entry-choice">
-          <legend data-edit-opponent-label>対戦デッキ：${escapeHtml_(opponent || '未選択')}</legend>
-          <div class="match-opponent-picker" data-edit-opponent-picker></div>
-        </fieldset>
+        <button type="button" class="match-opponent-open match-edit-opponent-open match-history-edit-wide"
+          data-edit-opponent-open aria-haspopup="dialog" aria-controls="matchEditOpponentDialog">
+          <span class="match-entry-field-label" data-edit-opponent-label>対戦デッキ：${escapeHtml_(opponent || '未選択')}</span>
+        </button>
+        <dialog id="matchEditOpponentDialog" class="match-opponent-dialog" data-edit-opponent-dialog aria-labelledby="matchEditOpponentDialogTitle">
+          <div class="match-opponent-dialog-head">
+            <h2 id="matchEditOpponentDialogTitle">対戦デッキを選択</h2>
+            <button type="button" class="match-opponent-tier-close" data-match-opponent-close aria-label="閉じる" autofocus>×</button>
+          </div>
+          <div class="match-opponent-dialog-body">
+            <div class="match-opponent-picker" data-edit-opponent-picker></div>
+          </div>
+        </dialog>
 
-        <label class="match-history-edit-field match-history-edit-wide">
-          <span>メモ</span>
-          <textarea name="memo" rows="3" maxlength="200">${escapeHtml_(memo)}</textarea>
-        </label>
+        ${renderTournamentPanelHtml_(tournament)}
 
-        ${renderTournamentPanelHtml_(tournament, { open: !!tournament, className: 'match-history-edit-wide' })}
+        <div class="match-entry-choice-row match-history-edit-wide" data-match-standard-choices>
+          <fieldset class="match-entry-choice">
+            <legend>勝敗</legend>
+            <div class="match-choice-buttons">
+              <label class="match-choice-button">
+                <input type="radio" name="result" value="win" required${result === 'win' ? ' checked' : ''}>
+                <span>勝ち</span>
+              </label>
+              <label class="match-choice-button">
+                <input type="radio" name="result" value="lose" required${result === 'lose' ? ' checked' : ''}>
+                <span>負け</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="match-entry-choice">
+            <legend>優先権（任意）</legend>
+            <div class="match-choice-buttons">
+              <label class="match-choice-button">
+                <input type="radio" name="priority" value="self"${priority === 'self' ? ' checked' : ''}>
+                <span>先攻</span>
+              </label>
+              <label class="match-choice-button">
+                <input type="radio" name="priority" value="opponent"${priority === 'opponent' ? ' checked' : ''}>
+                <span>後攻</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="match-entry-notes match-history-edit-wide">
+          <input type="text" class="match-tournament-opponent" name="tournamentOpponent" maxlength="40"
+            aria-label="対戦相手（任意）" placeholder="対戦相手（任意）" value="${escapeHtml_(tournament?.opponent || '')}" hidden>
+          <textarea class="match-entry-memo" name="memo" rows="1" maxlength="200"
+            aria-label="試合メモ（任意）" placeholder="試合メモ（任意）">${escapeHtml_(memo)}</textarea>
+        </div>
 
         <div class="match-history-edit-actions">
           <button type="button" class="btn ghost match-history-cancel" data-match-edit-cancel="${escapeHtml_(matchId)}">キャンセル</button>
@@ -2809,6 +2911,33 @@
         </div>
       </form>
     `;
+  }
+
+  function getMatchHistoryTime_(match) {
+    // 対戦日時を優先し、旧データは日付や登録日時で補う。
+    for (const raw of [match.playedAt, match.date, match.createdAt]) {
+      const value = String(raw ?? '').trim();
+      if (!value) continue;
+      // 入力欄が保存するスラッシュ区切りも、端末のローカル日時として扱う。
+      const local = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(value);
+      const dateTime = local
+        ? `${local[1]}-${pad2_(local[2])}-${pad2_(local[3])}T${pad2_(local[4] || '0')}:${local[5] || '00'}:${local[6] || '00'}`
+        : value;
+      const time = Date.parse(dateTime);
+      if (Number.isFinite(time)) return time;
+    }
+    return -Infinity;
+  }
+
+  // 左欄と履歴はともに対戦日時順。集計用の配列は変更しない。
+  function sortMatchRowsByTime_(matches) {
+    return matches
+      .map(item => ({ item, time: getMatchHistoryTime_(item), id: getMatchId_(item) }))
+      .sort((a, b) => {
+        if (a.time !== b.time) return b.time - a.time;
+        // 同時刻は更新日時ではなく記録IDで順序を固定する。
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+      });
   }
 
   function renderMatchRows_(matches) {
@@ -2819,10 +2948,11 @@
       return;
     }
 
+    const historyRows = sortMatchRowsByTime_(matches);
+
     body.innerHTML = `
       <div class="match-history-list">
-        ${matches.map(item => {
-          const matchId = getMatchId_(item);
+        ${historyRows.map(({ item, id: matchId }) => {
           const playedAt = item.playedAt || item.date || item.createdAt || '';
           const opponent = item.opponentDeck || item.opponent || '対面未入力';
           const opponentRace = getOpponentRaceByDeck_(opponent);
@@ -2890,7 +3020,8 @@
     `;
     body.querySelectorAll('[data-match-edit-form]').forEach(form => {
       renderEditOpponentLabel_(form);
-      renderEditOpponentPicker_(form);
+      initEditOpponentDialog_(form);
+      updateTournamentEntryMode_(form);
     });
   }
 
@@ -2901,24 +3032,27 @@
     updateHistoryActions_();
   }
 
-  async function loadMatches_() {
+  async function loadMatches_({ replacePending = false } = {}) {
     if (!isLoggedIn_()) {
       renderEmptyHistory_('ログイン後に戦績を表示できます。');
       updateHistoryActions_();
       return;
     }
 
-    if (matchesLoading_) return;
+    if (matchesLoading_ && !replacePending) return;
 
     updateScopeTitle_();
     updateEntryState_();
     matchesLoading_ = true;
+    matchesLoadFailed_ = false;
     setHistoryLoading_();
+    renderRecentMatches_();
 
     const requestId = ++loadMatchesRequestId_;
     try {
       const listRes = await window.AccountMatchResults?.list?.({ limit: 1000 });
       if (requestId !== loadMatchesRequestId_) return;
+      if (!listRes?.ok) throw new Error(listRes?.error || '戦績を読み込めませんでした。');
       cachedMatches_ = normalizeMatches_(listRes);
       rememberTournamentNames_(cachedMatches_.flatMap(match => getFullTournament_(match)?.names || []));
       if (editingMatchId_ && !cachedMatches_.some(item => getMatchId_(item) === editingMatchId_)) editingMatchId_ = '';
@@ -2929,16 +3063,19 @@
       renderCurrentMatches_();
     } catch (e) {
       if (requestId !== loadMatchesRequestId_) return;
+      matchesLoadFailed_ = true;
       renderEmptyHistory_('戦績を読み込めませんでした。');
     } finally {
       if (requestId === loadMatchesRequestId_) {
         matchesLoading_ = false;
+        if (matchesLoadFailed_) renderRecentMatches_();
         updateHistoryActions_();
       }
     }
   }
 
   function renderCurrentMatches_() {
+    renderRecentMatches_();
     updateScopeTitle_();
     updateEntryState_();
 
@@ -2987,7 +3124,7 @@
 
     const resultInputs = Array.from(form.querySelectorAll('input[name="result"]'));
     resultInputs.forEach(input => input.setCustomValidity(''));
-    if (!form.elements.result?.value) {
+    if (!isTournamentBo3_(form) && !form.elements.result?.value) {
       resultInputs[0]?.setCustomValidity('勝敗の項目を選択してください。');
     }
     if (!String(form.elements.deckId?.value || '').trim()) {
@@ -3058,6 +3195,12 @@
     if (!value) return;
     const names = getTournamentNames_(form);
     rememberTournamentNames_(value);
+    if (form?.elements?.entryMode) {
+      // 入力または履歴から選んだ大会で、現在の1件を置き換える。
+      renderTournamentNames_(form, [value]);
+      renderAllTournamentNameHistories_();
+      return;
+    }
     if (names.includes(value)) {
       renderTournamentNameHistory_(form);
       return;
@@ -3113,15 +3256,18 @@
 
   function readTournamentFromForm_(form) {
     const panel = getTournamentPanel_(form);
-    if (!panel) return null;
+    if (!panel || !isTournamentEntry_(form)) return null;
 
     const names = getTournamentNames_(form);
-    const rounds = Array.from(panel.querySelectorAll('input[name="tournamentRound"]:checked'))
-      .map(input => String(input.value || '').trim())
-      .filter(Boolean);
+    const selectedRound = form.elements.tournamentRound?.selectedOptions[0];
+    const rounds = selectedRound?.dataset.legacyRounds
+      ? JSON.parse(selectedRound.dataset.legacyRounds)
+      : [String(selectedRound?.value || '').trim()].filter(Boolean);
     const opponent = String(form.elements.tournamentOpponent?.value || '').trim();
     const format = String(form.elements.tournamentFormat?.value || '').trim().toUpperCase();
-    const games = readTournamentGames_(form);
+    const games = format === 'BO1'
+      ? (form.elements.result?.value ? [{ game: 1, label: TOURNAMENT_GAME_LABELS_[0], result: form.elements.result.value }] : [])
+      : readTournamentGames_(form);
     const hasValue = names.length || rounds.length || opponent || games.length;
     if (!hasValue) return null;
 
@@ -3134,6 +3280,62 @@
     };
   }
 
+  function isTournamentEntry_(form) {
+    return form?.elements?.entryMode?.value === 'tournament';
+  }
+
+  function isTournamentBo3_(form) {
+    return isTournamentEntry_(form) && getTournamentGameCount_(form) === 3;
+  }
+
+  function getBo3EntryResult_(games) {
+    if (![1, 2].every(no => games.some(game => game.game === no))) return '';
+    for (const result of ['win', 'lose']) {
+      if (games.filter(game => game.result === result).length >= 2) return result;
+    }
+    return '';
+  }
+
+  function updateTournamentEntryMode_(form) {
+    const panel = getTournamentPanel_(form);
+    if (!panel || !form.elements.entryMode) return;
+    const tournamentMode = isTournamentEntry_(form);
+    const bo3 = isTournamentBo3_(form);
+    panel.hidden = !tournamentMode;
+    form.querySelector('[data-match-entry-format]').hidden = !tournamentMode;
+    form.elements.tournamentOpponent.hidden = !tournamentMode;
+    form.querySelector('[data-match-standard-choices]').hidden = bo3;
+    form.querySelectorAll('input[name="result"]').forEach(input => {
+      input.required = !bo3;
+      input.setCustomValidity('');
+    });
+    panel.querySelector('[data-match-bo3-score]').hidden = !bo3;
+    panel.querySelector('[data-tournament-games]').hidden = !bo3;
+    if (!bo3) return;
+
+    const games = readTournamentGames_(form);
+    const first = games.find(game => game.game === 1);
+    const second = games.find(game => game.game === 2);
+    // 第3戦は1勝1敗になってから表示する。
+    const third = panel.querySelectorAll('.match-tournament-game')[2];
+    if (third) {
+      third.hidden = !first || !second || first.result === second.result;
+      if (third.hidden) third.querySelectorAll('input').forEach(input => { input.checked = false; });
+    }
+    const effectiveGames = readTournamentGames_(form);
+    const wins = effectiveGames.filter(game => game.result === 'win').length;
+    const losses = effectiveGames.filter(game => game.result === 'lose').length;
+    panel.querySelector('[data-match-bo3-score]').textContent =
+      wins + '勝' + losses + '敗' + (getBo3EntryResult_(effectiveGames)
+        ? '（確定）' : (effectiveGames.length < 2 ? ' · 1勝1敗で第3戦' : ''));
+  }
+
+  function getEntryMatchResult_(form) {
+    return isTournamentBo3_(form)
+      ? getBo3EntryResult_(readTournamentGames_(form))
+      : form.elements.result?.value || '';
+  }
+
   function getTournamentDraftState_(form) {
     const panel = getTournamentPanel_(form);
     if (!panel) return { hasValue: false, isComplete: false, tournament: null };
@@ -3143,7 +3345,9 @@
 
     const hasName = tournament.names.length > 0;
     const hasRound = tournament.rounds.length > 0;
-    const hasGameResult = tournament.games.length >= getTournamentGameCount_(form);
+    const hasGameResult = tournament.format === 'BO3'
+      ? !!getBo3EntryResult_(tournament.games)
+      : tournament.games.length === 1;
     return {
       hasValue: true,
       isComplete: hasName && hasRound && hasGameResult,
@@ -3171,74 +3375,6 @@
     const gameResult = getTournamentGameMatchResult_(tournament);
     if (!gameResult || gameResult === result) return '';
     return '全体の勝敗と大会の勝敗詳細が一致していません';
-  }
-
-  function ensureTournamentConfirmModal_() {
-    let modal = document.getElementById('matchTournamentConfirmModal');
-    if (modal) return modal;
-
-    modal = document.createElement('div');
-    modal.id = 'matchTournamentConfirmModal';
-    modal.className = 'match-tournament-confirm-modal';
-    modal.hidden = true;
-    modal.innerHTML = `
-      <div class="match-tournament-confirm-backdrop" data-tournament-confirm-cancel></div>
-      <div class="match-tournament-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="matchTournamentConfirmTitle">
-        <h3 id="matchTournamentConfirmTitle">大会情報が入力途中です</h3>
-        <p>大会情報を保存するには、大会名・ラウンド・勝敗詳細を入力してください。</p>
-        <div class="match-tournament-confirm-actions">
-          <button type="button" class="btn ghost" data-tournament-confirm-cancel>編集しなおす</button>
-          <button type="button" class="btn primary" data-tournament-confirm-discard>大会情報なしで登録</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(modal);
-    return modal;
-  }
-
-  function confirmIncompleteTournament_(actionLabel) {
-    return new Promise(resolve => {
-      const modal = ensureTournamentConfirmModal_();
-      const discardButton = modal.querySelector('[data-tournament-confirm-discard]');
-      const cancelButton = modal.querySelector('[data-tournament-confirm-cancel]');
-      const close = result => {
-        modal.hidden = true;
-        modal.removeEventListener('click', onClick);
-        modal.removeEventListener('keydown', onKeydown);
-        resolve(result);
-      };
-      const onClick = event => {
-        if (event.target.closest('[data-tournament-confirm-discard]')) {
-          close(true);
-          return;
-        }
-        if (event.target.closest('[data-tournament-confirm-cancel]')) {
-          close(false);
-        }
-      };
-      const onKeydown = event => {
-        if (event.key === 'Escape') close(false);
-      };
-
-      if (discardButton) discardButton.textContent = `大会情報なしで${actionLabel}`;
-      modal.addEventListener('click', onClick);
-      modal.addEventListener('keydown', onKeydown);
-      modal.hidden = false;
-      requestAnimationFrame(() => {
-        cancelButton?.focus?.();
-      });
-    });
-  }
-
-  async function resolveTournamentForSubmit_(form, actionLabel) {
-    const draft = getTournamentDraftState_(form);
-    if (!draft.hasValue) return { ok: true, tournament: null };
-    if (draft.isComplete) return { ok: true, tournament: draft.tournament };
-
-    getTournamentPanel_(form)?.setAttribute('open', '');
-    const shouldDiscard = await confirmIncompleteTournament_(actionLabel);
-    if (shouldDiscard) return { ok: true, tournament: null };
-    return { ok: false, tournament: null };
   }
 
   function normalizeTournamentText_(value) {
@@ -3329,6 +3465,8 @@
     renderTournamentNames_(form, []);
     const nameInput = panel.querySelector('[data-tournament-name-input]');
     if (nameInput) nameInput.value = '';
+    const roundSelect = panel.querySelector('select[name="tournamentRound"]');
+    if (roundSelect) roundSelect.value = '';
     panel.querySelectorAll('input[name="tournamentRound"]').forEach(input => {
       input.checked = false;
     });
@@ -3358,37 +3496,53 @@
       return;
     }
     if (!form.elements.opponentDeck.value) {
-      const label = document.getElementById('matchOpponentLabel');
-      renderFieldLabelValue_(label, '対戦デッキ：', '未選択（選択してください）', true);
+      for (const id of ['matchOpponentLabel', 'matchOpponentDesktopLabel']) {
+        renderFieldLabelValue_(document.getElementById(id), '対戦デッキ：', '未選択（選択してください）', true);
+      }
       showMatchEntryToast_('対戦デッキを選択してください');
       return;
     }
     const resultInputs = Array.from(form.querySelectorAll('input[name="result"]'));
     resultInputs.forEach(input => input.setCustomValidity(''));
-    if (!form.elements.result?.value) {
+    const entryResult = getEntryMatchResult_(form);
+    if (!entryResult) {
+      if (isTournamentBo3_(form)) {
+        showMatchEntryToast_('BO3はどちらかが2勝するまで勝敗を入力してください。');
+        return;
+      }
       const resultInput = resultInputs[0];
       resultInput?.setCustomValidity('勝敗の項目を選択してください。');
       resultInput?.reportValidity();
       return;
     }
 
-    const tournamentResult = await resolveTournamentForSubmit_(form, '登録');
-    if (!tournamentResult.ok) return;
+    if (isTournamentEntry_(form)) {
+      const nameInput = form.querySelector('[data-tournament-name-input]');
+      const pendingName = nameInput?.value.trim();
+      if (pendingName) {
+        addTournamentName_(form, pendingName);
+        nameInput.value = '';
+      }
+    }
+    const draft = getTournamentDraftState_(form);
+    if (isTournamentEntry_(form) && !draft.isComplete) {
+      showMatchEntryToast_('大会名とラウンドを選択してください。');
+      return;
+    }
 
     const payload = {
       deckId,
       playedAt: form.elements.playedAt.value,
-      result: form.elements.result.value,
+      result: entryResult,
       opponentDeck: form.elements.opponentDeck.value,
       rating: '',
-      priority: form.elements.priority?.value || '',
+      priority: isTournamentBo3_(form) ? '' : (form.elements.priority?.value || ''),
       memo: form.elements.memo.value,
-      tournament: tournamentResult.tournament,
+      tournament: draft.tournament,
     };
 
     const tournamentMismatchMessage = getTournamentResultMismatchMessage_(form, payload.tournament, payload.result);
     if (tournamentMismatchMessage) {
-      getTournamentPanel_(form)?.setAttribute('open', '');
       showMatchEntryToast_(tournamentMismatchMessage);
       return;
     }
@@ -3403,8 +3557,7 @@
 
     try {
       if (await isDuplicateTournamentEntry_(payload)) {
-        getTournamentPanel_(form)?.setAttribute('open', '');
-        showMatchEntryToast_('同じ大会・同じラウンドの戦績はすでに登録されています');
+        showMatchEntryToast_('同じ大会・同じラウンドの戦績はすでに登録されています。');
         return;
       }
 
@@ -3414,7 +3567,6 @@
         return;
       }
 
-      addTodayMatch_(payload);
       form.elements.opponentDeck.value = '';
       renderOpponentLabel_();
       renderOpponentPicker_();
@@ -3423,10 +3575,12 @@
       });
       form.elements.memo.value = '';
       resetTournamentForm_(form);
+      updateTournamentEntryMode_(form);
       form.elements.playedAt.value = formatNow_();
       activeScope_ = deckId ? 'deck' : 'overall';
       matchesDirty_ = true;
       renderCurrentMatches_();
+      void refreshRecentMatches_(true);
       showMatchEntryToast_('戦績を登録しました');
     } catch (e) {
       window.alert?.(e?.message || '登録に失敗しました。');
@@ -3449,28 +3603,43 @@
 
     const opponentDeck = String(form.elements.opponentDeck?.value || '').trim();
     if (!opponentDeck) {
-      form.elements.opponentDeck?.reportValidity?.();
+      showMatchEntryToast_('対戦デッキを選択してください。');
+      form.querySelector('[data-edit-opponent-open]')?.focus({ preventScroll: true });
       return;
     }
 
-    const tournamentResult = await resolveTournamentForSubmit_(form, '保存');
-    if (!tournamentResult.ok) return;
+    const result = getEntryMatchResult_(form);
+    if (!result) {
+      showMatchEntryToast_('勝敗を入力してください。BO3はどちらかが2勝すると確定します。');
+      return;
+    }
+    if (isTournamentEntry_(form)) {
+      const nameInput = form.querySelector('[data-tournament-name-input]');
+      if (nameInput?.value.trim()) {
+        addTournamentName_(form, nameInput.value);
+        nameInput.value = '';
+      }
+    }
+    const draft = getTournamentDraftState_(form);
+    if (isTournamentEntry_(form) && !draft.isComplete) {
+      showMatchEntryToast_('大会名とラウンドを選択してください。');
+      return;
+    }
 
     const payload = {
       matchId,
       deckId: getMatchDeckId_(original),
       playedAt: original.playedAt || original.date || original.createdAt || '',
-      result: form.elements.result?.value || '',
+      result,
       opponentDeck,
       rating: original.rating || '',
-      priority: form.elements.priority?.value || '',
+      priority: isTournamentBo3_(form) ? '' : (form.elements.priority?.value || ''),
       memo: form.elements.memo?.value || '',
-      tournament: tournamentResult.tournament,
+      tournament: draft.tournament,
     };
 
     const tournamentMismatchMessage = getTournamentResultMismatchMessage_(form, payload.tournament, payload.result);
     if (tournamentMismatchMessage) {
-      getTournamentPanel_(form)?.setAttribute('open', '');
       showMatchEntryToast_(tournamentMismatchMessage);
       return;
     }
@@ -3489,7 +3658,6 @@
         original?.tournament || original?.tournamentInfo || original?.tournamentJson || original?.tournamentJSON
       );
       if (tournamentChanged && await isDuplicateTournamentEntry_(payload, matchId)) {
-        getTournamentPanel_(form)?.setAttribute('open', '');
         showMatchEntryToast_('同じ大会・同じラウンドの戦績はすでに登録されています');
         return;
       }
@@ -3823,12 +3991,18 @@
 
       const opponentTierOpen = event.target.closest('[data-opponent-tier-open]');
       if (opponentTierOpen) {
-        openOpponentTierModal_(opponentTierOpen.dataset.opponentTierOpen);
+        toggleOpponentTierPanel_(opponentTierOpen);
         return;
       }
 
       const opponentTierDeck = event.target.closest('[data-opponent-tier-deck]');
       if (opponentTierDeck) {
+        const editForm = opponentTierDeck.closest('[data-match-edit-form]');
+        if (editForm) {
+          if (opponentTierDeck.dataset.opponentTierRace) editForm.dataset.editOpponentRace = opponentTierDeck.dataset.opponentTierRace;
+          setEditOpponentDeck_(editForm, opponentTierDeck.dataset.opponentTierDeck);
+          return;
+        }
         selectOpponentTierDeck_(
           opponentTierDeck.dataset.opponentTierDeck,
           opponentTierDeck.dataset.opponentTierRace
@@ -3836,10 +4010,6 @@
         return;
       }
 
-      if (event.target.closest('[data-opponent-tier-close]')) {
-        closeOpponentTierModal_();
-        return;
-      }
 
       const inputToggle = event.target.closest('[data-match-input-toggle]');
       if (inputToggle) {
@@ -3848,6 +4018,14 @@
         box.classList.toggle('is-collapsed', collapsed);
         inputToggle.textContent = collapsed ? '▲' : '▼';
         inputToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        return;
+      }
+
+      if (event.target.closest('#recentMatchRetry')) {
+        if (!isLoggedIn_() || !matchesLoadFailed_ || matchesLoading_) return;
+        // ボタンが隠れたあとも、キーボードの操作位置を左欄に残す。
+        document.getElementById('recentMatchListTitle')?.focus({ preventScroll: true });
+        void loadMatches_();
         return;
       }
 
@@ -4033,7 +4211,14 @@
     document.addEventListener('change', event => {
       const tournamentFormat = event.target.closest('input[name="tournamentFormat"]');
       if (tournamentFormat) {
-        renderTournamentGames_(tournamentFormat.closest('form'));
+        const form = tournamentFormat.closest('form');
+        renderTournamentGames_(form);
+        updateTournamentEntryMode_(form);
+        return;
+      }
+
+      if (event.target.matches('input[name="entryMode"], [data-tournament-games] input') && event.target.form?.elements.entryMode) {
+        updateTournamentEntryMode_(event.target.form);
         return;
       }
 
@@ -4101,8 +4286,14 @@
       }
 
       if (event.key === 'Escape') {
+        // 対戦デッキのモーダルを閉じ、入力画面に戻す。
+        const top = document.querySelector('#matchOpponentDialog[open]');
+        if (top) {
+          event.preventDefault();
+          top.close();
+          return;
+        }
         closeSummaryDeckSelectModal_();
-        closeOpponentTierModal_();
       }
 
       const deckPeek = event.target.closest('[data-match-deck-peek-index], [data-match-summary-deck-peek-index]');
@@ -4152,41 +4343,106 @@
 
   function chainReflectLoginUI_() {
     const prev = window.reflectLoginUI;
+    let historyAccount = getHistoryAccountKey_();
     window.reflectLoginUI = function reflectLoginUIWithMatchResults() {
       if (typeof prev === 'function') prev.apply(this, arguments);
-      if (!isLoggedIn_()) {
+      const nextAccount = getHistoryAccountKey_();
+      if (nextAccount !== historyAccount || !nextAccount) {
+        historyAccount = nextAccount;
+        loadMatchesRequestId_++;
+        matchesLoadFailed_ = false;
         cachedMatches_ = [];
         matchesLoaded_ = false;
         matchesDirty_ = false;
         matchesLoading_ = false;
         editingMatchId_ = '';
       }
-      todayMatches_ = readStoredTodayMatches_();
-      writeStoredTodayMatches_();
-      renderTodayMatches_();
       renderDecks_();
+      renderRecentMatches_();
+      void refreshRecentMatches_();
       renderHeaderAuth_();
       if (isInputTabActive_()) renderCurrentMatches_();
       scheduleLoginRequiredPrompt_();
     };
   }
 
+  function bindOpponentDialogClose_(dialog, button, afterClose) {
+    dialog.querySelector('[data-match-opponent-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      afterClose?.();
+      if (button.offsetWidth) button.focus({ preventScroll: true });
+    });
+  }
+
+  function initEditOpponentDialog_(form) {
+    const button = form.querySelector('[data-edit-opponent-open]');
+    const dialog = form.querySelector('[data-edit-opponent-dialog]');
+    if (!button || !dialog) return;
+
+    button.addEventListener('click', () => {
+      if (dialog.open) return;
+      renderEditOpponentPicker_(form);
+      button.focus({ preventScroll: true });
+      dialog.showModal();
+    });
+    bindOpponentDialogClose_(dialog, button);
+  }
+
+  // スマホでは既存の候補をモーダル内へ移し、フォームを押し下げない。
+  function initOpponentDialog_() {
+    const dialog = document.getElementById('matchOpponentDialog');
+    const field = document.getElementById('matchOpponentField');
+    const picker = document.getElementById('matchOpponentPicker');
+    const button = document.getElementById('matchOpponentOpen');
+    if (!dialog || !field || !picker || !button) return;
+
+    button.addEventListener('click', () => {
+      if (dialog.open || !isLoggedIn_()) return;
+      const body = dialog.querySelector('.match-opponent-dialog-body');
+      body.append(picker);
+      dialog.showModal();
+      body.scrollTop = 0;
+    });
+    bindOpponentDialogClose_(dialog, button, () => {
+      field.append(picker);
+      setOpponentTierPanel_(false);
+    });
+    matchMedia('(max-width: 768px)').addEventListener('change', () => {
+      // 横幅を変えて対戦デッキ選択がページ内表示に戻った場合だけ閉じる。
+      if (dialog.open && !button.getClientRects().length) dialog.close();
+    });
+  }
+
   function init_() {
+    initOpponentDialog_();
+
+    initEntryDeckDrag_();
+    initEntryDeckArrows_();
     chainReflectLoginUI_();
     bindEvents_();
     renderOpponentLabel_();
     renderOpponentPicker_();
-    todayMatches_ = readStoredTodayMatches_();
-    writeStoredTodayMatches_();
-    renderTodayMatches_();
     const playedAt = document.getElementById('matchEntryPlayedAt');
     if (playedAt) playedAt.value = formatNow_();
-    renderTournamentGames_(document.getElementById('matchEntryForm'));
-    renderTournamentNameHistory_(document.getElementById('matchEntryForm'));
+    const entryForm = document.getElementById('matchEntryForm');
+    renderTournamentGames_(entryForm);
+    renderTournamentNameHistory_(entryForm);
+    updateTournamentEntryMode_(entryForm);
     ensureHistoryActions_();
     renderDecks_();
     renderHeaderAuth_();
     renderCurrentMatches_();
+    void refreshRecentMatches_();
+    matchMedia('(min-width: 701px)').addEventListener('change', event => {
+      if (event.matches) void refreshRecentMatches_();
+    });
     loadSummaryEnvironmentCatalog_().then(() => {
       if (isHistoryViewActive_()) renderCurrentMatches_();
     });
@@ -4206,6 +4462,8 @@
     if (isInputTabActive_()) renderCurrentMatches_();
   });
   window.addEventListener('account-match-results:reset', () => {
+    loadMatchesRequestId_++;
+    matchesLoadFailed_ = false;
     cachedMatches_ = [];
     matchesLoaded_ = true;
     matchesDirty_ = false;

@@ -8,7 +8,6 @@
   // リーサルプラン仮組
   // =========================
   const LETHAL_PLANNER_TARGET = 30;
-  const LETHAL_PLANNER_REPEAT_TARGET = 40;
   const LETHAL_PLANNER_MAX_REPEAT_COUNT = 15;
   const LETHAL_PLANNER_DEFAULT_REPEAT_COUNT = 3;
   const lethalPlannerSelections = [];
@@ -643,9 +642,9 @@
     for (let usedCount = 1; usedCount <= group.count; usedCount += 1) {
       const nextByKey = new Map();
       for (const state of frontier) {
+        if (state.total >= LETHAL_PLANNER_TARGET && hasValidLethalPlannerAutoBuffs_(state.items)) continue;
         for (const source of group.sources) {
           const total = state.total + source.value;
-          if (total > LETHAL_PLANNER_REPEAT_TARGET) continue;
           const items = [...state.items, source];
           const key = items
             .map(item => item.sourceVariantKey || `${item.sourceKey}:${item.display || item.value}`)
@@ -771,8 +770,9 @@
       for (const states of statesByTotal.values()) {
         for (const state of states) {
           for (const variant of variants) {
+            // 成立したプランには追加せず、必要打点を超える一撃も候補に残す。
+            if (variant.items.length && state.total >= LETHAL_PLANNER_TARGET && hasValidLethalPlannerAutoBuffs_(state.items)) continue;
             const total = state.total + variant.total;
-            if (total > LETHAL_PLANNER_REPEAT_TARGET) continue;
             if (!nextByTotal.has(total)) nextByTotal.set(total, []);
             nextByTotal.get(total).push({
               total,
@@ -787,9 +787,16 @@
     }
 
     const plans = [];
-    for (let total = LETHAL_PLANNER_TARGET; total <= LETHAL_PLANNER_REPEAT_TARGET; total += 1) {
-      for (const state of statesByTotal.get(total) || []) {
-        if (hasValidLethalPlannerAutoBuffs_(state.items)) plans.push(state);
+    for (const [total, states] of statesByTotal) {
+      if (total < LETHAL_PLANNER_TARGET) continue;
+      for (const state of states) {
+        if (!hasValidLethalPlannerAutoBuffs_(state.items)) continue;
+        // グループの探索順にかかわらず、不要な追加打点を含む候補を除く。
+        const hasRedundantStep = state.items.some((item, index) =>
+          total - item.value >= LETHAL_PLANNER_TARGET &&
+          hasValidLethalPlannerAutoBuffs_(state.items.filter((_, itemIndex) => itemIndex !== index))
+        );
+        if (!hasRedundantStep) plans.push(state);
       }
     }
     return deduplicateLethalPlannerAutoPlans_(plans)
@@ -1162,7 +1169,7 @@
       if (lethalPlannerAutoSearched) {
         const empty = document.createElement('span');
         empty.className = 'lethal-planner__auto-empty';
-        empty.textContent = '30〜35点の候補が見つかりませんでした';
+        empty.textContent = '30点以上の候補が見つかりませんでした';
         results.appendChild(empty);
         appendLethalAutoSelectedCardsButton_(results);
       }
@@ -1642,11 +1649,9 @@
     expressionEl.appendChild(help);
 
     const isComplete = total >= LETHAL_PLANNER_TARGET;
-    const isJustLethal = total >= LETHAL_PLANNER_TARGET && total <= LETHAL_PLANNER_REPEAT_TARGET;
-    const isOverLethal = total > LETHAL_PLANNER_REPEAT_TARGET;
     root.classList.toggle('is-complete', isComplete);
-    root.classList.toggle('is-just-lethal', isJustLethal);
-    root.classList.toggle('is-over-lethal', isOverLethal);
+    root.classList.toggle('is-just-lethal', isComplete);
+    root.classList.remove('is-over-lethal');
 
     groupsEl.innerHTML = '';
     let candidateCount = 0;

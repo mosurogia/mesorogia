@@ -2,6 +2,7 @@
 <html lang="ja">
 
 <head>
+    <meta name="robots" content="noindex">
     <!-- ===== 基本設定 ===== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -31,10 +32,10 @@
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
     <!-- ===== CSS ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-10-11-001">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-08-sidebar-tools-001">
     <link rel="stylesheet" href="css/common-page124.css?v=2026-09-07-002">
     <link rel="stylesheet" href="css/common-page24.css?v=2026-05-05-006">
-    <link rel="stylesheet" href="css/page5.css?v=2026-07-12-016">
+    <link rel="stylesheet" href="css/page5.css?v=2026-12-09-match-recent-retry-001">
     <!-- ===== 構造化データ ===== -->
     <script type="application/ld+json">
     {
@@ -84,6 +85,19 @@
       ]
     }
     </script>
+<!-- アプリ表示ではサイト用ヘッダーを初回描画から隠す。 -->
+<script>
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+        document.documentElement.classList.add('is-match-app');
+    }
+</script>
+<style>
+    html.is-match-app body > .main-header,
+    html.is-match-app body > .home-event-banner,
+    html.is-match-app body > .pwa-header-banner {
+        display: none !important;
+    }
+</style>
 </head>
 
 <body>
@@ -120,7 +134,7 @@
             <button type="button" class="header-menu-button header-menu-button--new" aria-haspopup="true" aria-expanded="false"
                 aria-controls="header-explore-menu">
                 <span aria-hidden="true">≡</span>
-                <span class="sr-only">探索・情報メニュー（新着：用語集）</span>
+                <span class="sr-only">探索・情報メニュー（新着：プロフィール）</span>
             </button>
             <div class="header-menu-panel" id="header-explore-menu" role="menu" hidden>
                 <a role="menuitem" href="index.html">
@@ -130,11 +144,7 @@
                     <span>Tier表</span>
                 </a>
                 <a role="menuitem" href="glossary.html">
-                    <span>用語集</span><span class="header-menu-badge">NEW</span>
-                </a>
-                <a role="menuitem" href="#" aria-disabled="true" data-header-disabled-link>
-                    <span>ランダムデッキ</span>
-                    <span class="header-menu-badge">今後予定</span>
+                    <span>用語集</span>
                 </a>
                 <button type="button" role="menuitem" data-header-app-action="install">アプリで開く</button>
             </div>
@@ -145,9 +155,13 @@
 
 <main class="match-results-shell">
     <div class="match-results-layout">
-        <aside class="match-results-aside" aria-labelledby="todayMatchListTitle">
-            <h2 id="todayMatchListTitle" class="match-section-title">今日の戦績</h2>
-            <div id="todayMatchList" class="today-match-list" aria-live="polite"></div>
+        <aside class="match-results-aside" aria-labelledby="recentMatchListTitle">
+            <h2 id="recentMatchListTitle" class="match-section-title" tabindex="-1">直近10戦</h2>
+            <div id="recentMatchError" class="today-match-empty recent-match-error" hidden>
+                <span role="status">戦績を読み込めませんでした。</span>
+                <button type="button" id="recentMatchRetry" class="btn ghost" aria-controls="recentMatchList">再試行</button>
+            </div>
+            <div id="recentMatchList" class="today-match-list" aria-live="polite"></div>
         </aside>
 
         <div class="match-results-main">
@@ -160,7 +174,7 @@
                     <button class="cards-auth-btn" type="button" data-open="authLoginModal" data-auth-entry="signup">
                         新規登録
                     </button>
-                    <button id="match-account-settings-btn" class="btn danger match-account-settings-btn" type="button"
+                    <button id="match-account-settings-btn" class="btn danger account-settings-action match-account-settings-btn" type="button"
                         data-open="accountDataModal" data-account-scope="matchResults">
                         アカウント設定
                     </button>
@@ -174,9 +188,19 @@
 
             <section class="match-detail-section match-tab-panel is-active" id="matchInputPanel" role="tabpanel"
                 aria-labelledby="matchInputTab" data-match-panel="input">
+                <aside class="app-ad-mock app-ad-mock--match" aria-label="仮広告">
+                    <span class="app-ad-mock__label">広告</span>
+                    <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
+                </aside>
                 <div class="match-entry-deck-field">
                     <span id="matchEntryDeckLabel" class="match-entry-field-label">現在のデッキ：未選択</span>
-                    <div id="matchEntryDeckChoices" class="match-entry-deck-choices" role="radiogroup" aria-label="現在のデッキ"></div>
+                    <div class="match-entry-deck-rail">
+                        <button type="button" class="match-entry-deck-arrow" data-entry-deck-arrow="-1"
+                            aria-label="デッキ一覧を左へ" aria-controls="matchEntryDeckChoices" aria-disabled="true" hidden></button>
+                        <div id="matchEntryDeckChoices" class="match-entry-deck-choices" role="radiogroup" aria-label="現在のデッキ"></div>
+                        <button type="button" class="match-entry-deck-arrow" data-entry-deck-arrow="1"
+                            aria-label="デッキ一覧を右へ" aria-controls="matchEntryDeckChoices" aria-disabled="true" hidden></button>
+                    </div>
                 </div>
 
                 <div class="match-workspace">
@@ -192,13 +216,79 @@
                         <input type="hidden" name="deckId" id="matchEntryDeckId">
                         <input type="hidden" name="playedAt" id="matchEntryPlayedAt">
 
-                        <div class="match-opponent-field">
-                            <span id="matchOpponentLabel" class="match-entry-field-label">対戦デッキ：未選択</span>
+                        <div class="match-entry-mode-row">
+                            <fieldset class="match-entry-mode">
+                                <legend class="sr-only">対戦モード</legend>
+                                <label class="match-choice-button">
+                                    <input type="radio" name="entryMode" value="normal" checked><span>通常戦</span>
+                                </label>
+                                <label class="match-choice-button">
+                                    <input type="radio" name="entryMode" value="tournament" aria-controls="matchTournamentEntry"><span>大会戦</span>
+                                </label>
+                            </fieldset>
+                            <fieldset class="match-entry-mode match-entry-format" data-match-entry-format hidden>
+                                <legend class="sr-only">対戦形式</legend>
+                                <label class="match-choice-button">
+                                    <input type="radio" name="tournamentFormat" value="bo1" checked><span>BO1</span>
+                                </label>
+                                <label class="match-choice-button">
+                                    <input type="radio" name="tournamentFormat" value="bo3"><span>BO3</span>
+                                </label>
+                            </fieldset>
+                        </div>
+
+                        <div class="match-opponent-field" id="matchOpponentField">
+                            <span id="matchOpponentDesktopLabel" class="match-entry-field-label">対戦デッキ：未選択</span>
+                            <button type="button" id="matchOpponentOpen" class="match-opponent-open" aria-haspopup="dialog" aria-controls="matchOpponentDialog">
+                                <span id="matchOpponentLabel" class="match-entry-field-label">対戦デッキ：未選択</span>
+                            </button>
                             <input type="hidden" name="opponentDeck" id="matchOpponentDeck">
                             <div id="matchOpponentPicker" class="match-opponent-picker"></div>
                         </div>
 
-                        <div class="match-entry-choice-row">
+                        <section id="matchTournamentEntry" class="match-tournament-entry match-entry-wide" data-match-tournament-panel hidden aria-label="大会情報">
+                            <div class="match-tournament-body">
+                                <div class="match-tournament-field">
+                                    <label class="sr-only" for="matchTournamentNameInput">大会名</label>
+                                    <div class="match-tournament-add">
+                                        <input type="text" id="matchTournamentNameInput" maxlength="40"
+                                            placeholder="大会名を入力" data-tournament-name-input>
+                                        <button type="button" data-tournament-name-add>選択</button>
+                                    </div>
+                                    <div class="match-tournament-name-options">
+                                        <div class="match-tournament-name-list" data-tournament-name-list aria-live="polite"></div>
+                                        <div class="match-tournament-name-history" data-tournament-name-history></div>
+                                    </div>
+                                </div>
+
+                                <div class="match-tournament-round-row">
+                                    <label for="matchEntryTournamentRound" class="sr-only">ラウンド</label>
+                                    <select id="matchEntryTournamentRound" name="tournamentRound" class="match-tournament-round-select">
+                                        <option value="">ラウンドを選択</option>
+                                        <optgroup label="予選">
+                                            <option value="R1">R1</option>
+                                            <option value="R2">R2</option>
+                                            <option value="R3">R3</option>
+                                            <option value="R4">R4</option>
+                                            <option value="R5">R5</option>
+                                        </optgroup>
+                                        <optgroup label="決勝トーナメント">
+                                            <option value="TOP16">TOP16</option>
+                                            <option value="TOP8">TOP8</option>
+                                            <option value="準々決勝">準々決勝</option>
+                                            <option value="準決勝">準決勝</option>
+                                            <option value="決勝">決勝</option>
+                                        </optgroup>
+                                        <option value="その他">その他</option>
+                                    </select>
+                                    <span class="match-tournament-entry-score" data-match-bo3-score aria-live="polite" hidden></span>
+                                </div>
+
+                                <div class="match-tournament-games" data-tournament-games hidden></div>
+                            </div>
+                        </section>
+
+                        <div class="match-entry-choice-row" data-match-standard-choices>
                             <fieldset class="match-entry-choice">
                                 <legend>勝敗</legend>
                                 <div class="match-choice-buttons">
@@ -228,56 +318,12 @@
                             </fieldset>
                         </div>
 
-                        <label class="match-entry-wide">
-                            <span>メモ（任意）</span>
-                            <textarea name="memo" rows="2" maxlength="200" placeholder="試合メモ"></textarea>
-                        </label>
-
-                        <details class="match-tournament-panel match-entry-wide" data-match-tournament-panel>
-                            <summary>大会情報（任意）</summary>
-                            <div class="match-tournament-body">
-                                <label class="match-tournament-field">
-                                    <span>大会名</span>
-                                    <div class="match-tournament-add">
-                                        <input type="text" maxlength="40" placeholder="大会名" data-tournament-name-input>
-                                        <button type="button" data-tournament-name-add>+追加</button>
-                                    </div>
-                                    <div class="match-tournament-name-list" data-tournament-name-list aria-live="polite"></div>
-                                    <div class="match-tournament-name-history" data-tournament-name-history></div>
-                                </label>
-
-                                <fieldset class="match-tournament-field">
-                                    <legend>ラウンド</legend>
-                                    <div class="match-tournament-rounds">
-                                        <label><input type="checkbox" name="tournamentRound" value="R1"><span>R1</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="R2"><span>R2</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="R3"><span>R3</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="R4"><span>R4</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="R5"><span>R5</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="TOP16"><span>TOP16</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="TOP8"><span>TOP8</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="準々決勝"><span>準々決勝</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="準決勝"><span>準決勝</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="決勝"><span>決勝</span></label>
-                                        <label><input type="checkbox" name="tournamentRound" value="その他"><span>その他</span></label>
-                                    </div>
-                                </fieldset>
-
-                                <label class="match-tournament-field">
-                                    <span>対戦相手</span>
-                                    <input type="text" name="tournamentOpponent" maxlength="40" placeholder="対戦相手">
-                                </label>
-
-                                <fieldset class="match-tournament-field">
-                                    <legend>勝敗詳細</legend>
-                                    <div class="match-tournament-format">
-                                        <label><input type="radio" name="tournamentFormat" value="bo1" checked><span>BO1</span></label>
-                                        <label><input type="radio" name="tournamentFormat" value="bo3"><span>BO3</span></label>
-                                    </div>
-                                    <div class="match-tournament-games" data-tournament-games></div>
-                                </fieldset>
-                            </div>
-                        </details>
+                        <div class="match-entry-wide match-entry-notes">
+                            <input type="text" class="match-tournament-opponent" name="tournamentOpponent" maxlength="40"
+                                aria-label="対戦相手（任意）" placeholder="対戦相手（任意）" hidden>
+                            <textarea class="match-entry-memo" name="memo" rows="1" maxlength="200"
+                                aria-label="試合メモ（任意）" placeholder="試合メモ（任意）"></textarea>
+                        </div>
 
                         <div class="match-entry-actions">
                             <button type="submit" class="btn primary" id="matchEntrySubmit">登録</button>
@@ -352,7 +398,7 @@
                                         </div>
                                         <div class="match-summary-chart-tool-actions">
                                             <button type="button" class="match-summary-tool-button match-summary-refresh" id="matchHistoryRefresh" disabled aria-disabled="true">戦績取得</button>
-                                            <button type="button" class="match-summary-tool-button match-summary-image-save" disabled aria-disabled="true">画像保存</button>
+                                            <button type="button" class="match-summary-tool-button match-summary-image-save" aria-disabled="true">画像保存</button>
                                         </div>
                                     </div>
                                     <div class="match-summary-chart-tab-list" role="tablist" aria-label="対面デッキタイプグラフの表示切り替え">
@@ -430,6 +476,14 @@
 </footer>
 
 <!-- ▼ ログイン / 新規登録 モーダル -->
+<dialog id="matchOpponentDialog" class="match-opponent-dialog" aria-labelledby="matchOpponentDialogTitle">
+    <div class="match-opponent-dialog-head">
+        <h2 id="matchOpponentDialogTitle">対戦デッキを選択</h2>
+        <button type="button" class="match-opponent-tier-close" data-match-opponent-close aria-label="閉じる" autofocus>×</button>
+    </div>
+    <div class="match-opponent-dialog-body"></div>
+</dialog>
+
 <div class="account-modal" id="authLoginModal" style="display:none;">
     <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="authLoginModalTitle">
         <div class="account-modal-head">
@@ -492,7 +546,7 @@
 
 <!-- スクリプト群 -->
 <script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
-<script src="js/common/core/card-core.js?v=2026-11-01-row-display-order-001"></script>
+<script src="js/common/core/card-core.js?v=2026-12-08-card-images-001"></script>
 <script src="js/common/core/app-helpers.js?v=2026-10-25-004"></script>
 <script src="js/common/core/card-sort.js?v=2026-11-01-row-display-order-001"></script>
 <script src="js/common/storage/deck-saved-store.js?v=2026-05-05-006"></script>
@@ -500,15 +554,16 @@
 <script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
 <script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
 <script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
-<script src="js/common/pwa/cache-config.js?v=2026-09-07-005"></script>
+<script src="js/common/pwa/cache-config.js?v=2026-12-08-profile-entry-icon-001"></script>
 <script src="js/common/pwa/offline-cards.js?v=2026-05-06-003"></script>
 <script src="js/common/account/account-data-manager.js?v=2026-05-14-001"></script>
 <script src="js/common/account/account-match-results.js?v=2026-07-12-008"></script>
 <script src="js/common/deck/image-export.js?v=2026-07-10-001"></script>
-<script src="js/common/ui/header-menu.js?v=2026-10-11-003"></script>
-<script src="js/common/account/header-auth.js?v=2026-10-11-001"></script>
-<script src="js/pages/match-results/match-results.js?v=2026-07-12-016"></script>
-<script src="js/common/pwa/install-ui.js?v=2026-07-17-003"></script>
+<script src="js/common/ui/header-menu.js?v=2026-12-08-history-001"></script>
+<script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
+<script src="js/common/deck/tier-image-sources.js?v=2026-12-09-001"></script>
+<script src="js/pages/match-results/match-results.js?v=2026-12-09-match-recent-retry-001"></script>
+<script src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
 <script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
 </body>
 </html>

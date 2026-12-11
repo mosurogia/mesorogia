@@ -300,6 +300,14 @@
     return value;
   }
 
+  // 復元・リセット時に、入力欄と参加条件をまとめて更新する。
+  function writeCampaignGameUserId_(value){
+    const input = document.getElementById('campaign-game-user-id');
+    if (!input) return;
+    input.value = isValidGameUserId_(value) ? value : '';
+    bindCampaignGameUserIdInput_();
+  }
+
   let campaignGameUserIdInputBound_ = false;
   let onCampaignGameUserIdChanged_ = null;
 
@@ -855,6 +863,7 @@
     openCampaignConfirmModal,
     onClickPostButton,
     readCampaignGameUserId_,
+    writeCampaignGameUserId_,
     isValidGameUserId_,
     checkDeckConditions_,
   };

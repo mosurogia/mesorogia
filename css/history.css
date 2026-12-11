@@ -1,0 +1,477 @@
+.history-page {
+    --history-ink: #172341;
+    --history-muted: #475673;
+    --history-line: #d8e0ed;
+    --history-accent: #4159a0;
+    width: min(100% - 32px, 960px);
+    margin: 20px auto 56px;
+    color: var(--history-ink);
+}
+/* 自己紹介カードと同じ、見出しと説明の下に線を引く形式。 */
+.history-intro {
+    padding: 0 2px 14px;
+    border-bottom: 2px solid var(--history-accent);
+}
+.history-intro h1 { margin: 0; font-size: clamp(1.35rem, 2.5vw, 1.85rem); }
+.history-intro p { margin: 6px 0 0; color: var(--history-muted); font-size: .88rem; line-height: 1.5; }
+.history-kicker { margin: 0 0 4px; color: #485985; font-size: .8rem; font-weight: 700; }
+.history-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+}
+.history-filters button {
+    min-height: 44px;
+    padding: 5px 3px;
+    border: 1px solid var(--history-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--history-ink);
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.history-filters button:hover { background: #eef2ff; }
+.history-filters button[aria-pressed="true"] {
+    border-color: var(--history-accent);
+    background: var(--history-accent);
+    color: #fff;
+}
+.history-filters button:focus-visible,
+.history-index-toggle:focus-visible {
+    outline: 2px solid var(--history-accent);
+    outline-offset: 2px;
+}
+.history-timeline { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-block-start: 14px; }
+.history-index {
+    position: sticky;
+    top: var(--history-header-offset, 0px);
+    z-index: var(--layer-page-sticky, 100);
+    margin-block-start: 14px;
+    background: #fff;
+    border: 1px solid var(--history-line);
+    border-radius: 12px;
+}
+.history-index-toggle {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    gap: 8px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+.history-index-toggle::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg);
+}
+.history-index-toggle[aria-expanded="true"]::after { transform: rotate(225deg); }
+#history-filter-current {
+    margin-inline-start: auto;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: #eef2ff;
+    color: var(--history-accent);
+    font-size: .79rem;
+    white-space: nowrap;
+}
+.history-index-panel { padding: 12px; }
+.history-index-links { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--history-line); }
+.history-index h2 { margin: 0 0 8px; font-size: .95rem; }
+@media (max-width: 1024px) {
+    .history-index-toggle[aria-expanded="false"] + .history-index-panel { display: none; }
+    .history-index-panel { max-height: 45vh; max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain; }
+}
+.history-search {
+    display: grid;
+    gap: 6px;
+    margin-block-start: 12px;
+    padding-block-start: 12px;
+    border-top: 1px solid var(--history-line);
+}
+.history-desktop-search:empty { display: none; }
+@media (min-width: 1025px) {
+    .history-intro {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+    }
+    .history-desktop-search { flex: 0 0 clamp(300px, 28vw, 410px); }
+    .history-desktop-search .history-search {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    .history-desktop-search label,
+    .history-desktop-search #history-search-status { grid-column: 1 / -1; }
+    .history-desktop-search .history-search-actions { flex-wrap: nowrap; }
+    .history-desktop-search .history-search-actions button { min-height: 40px; }
+}
+.history-search label { font-size: .85rem; font-weight: 700; }
+.history-search input {
+    min-width: 0;
+    min-height: 40px;
+    padding: 4px 8px;
+    border: 1px solid var(--history-line);
+    border-radius: 6px;
+    color: var(--history-ink);
+    background: #fff;
+    font: inherit;
+}
+.history-search-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.history-search-actions button,
+.history-search-results button {
+    min-height: 36px;
+    padding: 4px 8px;
+    border: 1px solid var(--history-line);
+    border-radius: 6px;
+    color: var(--history-accent);
+    background: #fff;
+    font: inherit;
+    font-size: .85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+.history-search-actions button[type="submit"] { background: var(--history-accent); color: #fff; }
+.history-search :focus-visible,
+.history-search-results button:focus-visible { outline: 2px solid var(--history-accent); outline-offset: 2px; }
+.history-search p { margin: 0; color: var(--history-muted); font-size: .8rem; }
+.history-search p:empty { display: none; }
+.history-search-results:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.history-search-results button { overflow-wrap: anywhere; text-align: start; }
+.history-entry.is-search-result > .history-adjustment-preview { display: none; }
+.history-index-year { margin-top: 10px; }
+.history-index-year h3 { margin: 0 0 4px; color: var(--history-muted); font-size: .83rem; }
+.history-index-months {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.history-index-months a {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 36px;
+    padding-inline: 7px;
+    border-radius: 7px;
+    background: #eef2ff;
+    color: #2c428a;
+    font-size: .86rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+.history-index-months a:hover { background: #dfe7fc; }
+.history-entry[id] { scroll-margin-top: calc(var(--history-header-offset, 0px) + 54px); }
+@media (min-width: 1025px) {
+    .history-page:has(.history-index:not([hidden])) { width: calc(100% - 32px); }
+    .history-layout:has(.history-index:not([hidden])) {
+        display: grid;
+        grid-template-columns: 164px minmax(0, 1fr);
+        gap: 18px;
+        align-items: start;
+        margin-block-start: 18px;
+    }
+    .history-layout:has(.history-index:not([hidden])) .history-timeline { margin-block-start: 0; }
+    .history-index {
+        top: calc(var(--history-header-offset, 0px) + 10px);
+        margin-block-start: 0;
+        max-height: calc(100vh - var(--history-header-offset, 0px) - 20px);
+        overflow: auto;
+    }
+    .history-index-toggle { display: none; }
+    .history-filters { grid-template-columns: 1fr; }
+    .history-filters button { min-height: 36px; }
+    .history-entry[id] { scroll-margin-top: calc(var(--history-header-offset, 0px) + 10px); }
+}
+.history-entry { background: #fff; border: 1px solid var(--history-line); border-radius: 14px; padding: clamp(12px, 3vw, 24px); }
+/* 新カードのブロックに、図鑑と同じパック色を薄く重ねる。 */
+/* 調整は見出し側だけ暖色にして、カード一覧の白地は残す。 */
+.history-entry:has(> .history-meta > .history-type--adjustment) {
+    background-image: linear-gradient(#fff0e4, #fff 112px);
+    border-top: 3px solid #dc9b66;
+}
+.history-entry[data-pack] {
+    background-color: color-mix(in srgb, rgb(var(--history-pack-rgb, 255, 255, 255)) 10%, white);
+    border-color: color-mix(in srgb, rgb(var(--history-pack-rgb, 216, 224, 237)) 32%, var(--history-line));
+    border-inline-start: 4px solid rgba(var(--history-pack-rgb, 216, 224, 237), .70);
+}
+.history-entry[data-pack="awakening-the-oracle"] { --history-pack-rgb: var(--pack-a-rgb); }
+.history-entry[data-pack="beyond-the-sanctuary"] { --history-pack-rgb: var(--pack-b-rgb); }
+.history-entry[data-pack="creeping-souls"] { --history-pack-rgb: var(--pack-c-rgb); }
+.history-entry[data-pack="drawn-sword"] { --history-pack-rgb: var(--pack-d-rgb); }
+.history-entry[data-pack="ensemble-of-slience"] { --history-pack-rgb: var(--pack-e-rgb); }
+.history-entry[data-pack="fallen-fate"] { --history-pack-rgb: var(--pack-f-rgb); }
+.history-entry[data-pack="glory-of-the-gods"] { --history-pack-rgb: var(--pack-g-rgb); }
+.history-entry[data-pack="honor-of-the-brave-heart"] { --history-pack-rgb: var(--pack-h-rgb); }
+.history-entry[data-pack="illustrated-illusion"] { --history-pack-rgb: var(--pack-i-rgb); }
+.history-entry[data-pack="juggernaut-incarnate"] { --history-pack-rgb: var(--pack-j-rgb); }
+.history-entry[data-pack="kryptos-of-the-abyss"] { --history-pack-rgb: var(--pack-k-rgb); }
+.history-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--history-muted); font-size: .82rem; font-weight: 700; }
+.history-type, .history-status { display: inline-block; padding: 3px 9px; border-radius: 99px; background: #e9eeff; color: #2c428a; }
+.history-type--adjustment { background: #ffeddc; color: #763b12; }
+.history-status { background: #f0f2f6; color: #3a4964; }
+.history-entry h2 { margin: 8px 0 6px; font-size: clamp(1.02rem, 3.8vw, 1.4rem); overflow-wrap: anywhere; }
+.history-note { color: var(--history-muted); font-size: .89rem; margin: 0 0 8px; }
+.history-banner { display: block; width: min(100%, 420px); max-height: 110px; object-fit: contain; object-position: left; margin: 10px 0; border-radius: 6px; }
+.history-comment { margin: 10px 0; padding: 8px 12px; background: #f3f5fe; border-left: 3px solid #6579b3; border-radius: 4px; overflow-wrap: anywhere; }
+.history-comment p { margin: 3px 0 0; white-space: pre-wrap; }
+.history-comment strong { color: #35498a; font-size: .82rem; }
+.history-details > summary { cursor: pointer; width: fit-content; padding: 8px 8px 8px 0; color: #35498a; font-weight: 700; }
+/* PCはバナーの右に説明と開閉操作、展開後のカードはその下に全幅で表示する。 */
+@media (min-width: 1025px) {
+    .history-entry:not([hidden]):has(> .history-banner) {
+        --history-banner-column: clamp(160px, 19vw, 196px);
+        --history-banner-gap: 16px;
+        display: flow-root;
+    }
+    .history-entry > .history-banner {
+        float: inline-start;
+        width: var(--history-banner-column);
+        margin: 0 0 10px;
+    }
+    .history-banner ~ .history-comment,
+    .history-banner ~ .history-details > summary {
+        margin-inline-start: calc(var(--history-banner-column) + var(--history-banner-gap));
+    }
+    .history-banner ~ .history-comment { margin-block: 0 4px; }
+    .history-banner ~ .history-details > .history-list { clear: both; }
+}
+.history-adjustment-preview:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.history-adjustment-thumb {
+    display: block;
+    width: clamp(38px, 12vw, 56px);
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+}
+.history-adjustment-thumb img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 5 / 7;
+    object-fit: contain;
+    border-radius: 4px;
+}
+.history-adjustment-more {
+    min-height: 44px;
+    padding: 2px 5px;
+    border: 1px solid var(--history-line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--history-accent);
+    font-family: inherit;
+    cursor: pointer;
+    font-size: .77rem;
+    font-weight: 700;
+    white-space: nowrap;
+    margin-inline-start: 2px;
+}
+.history-adjustment-thumb:hover,
+.history-adjustment-thumb:focus-visible,
+.history-adjustment-more:focus-visible { outline: 2px solid var(--history-accent); outline-offset: 2px; }
+.history-adjustment-more:hover { background: #eef2ff; }
+@media (min-width: 1025px) {
+    .history-entry:not([hidden]):has(> .history-adjustment-preview:not([hidden])) { display: flow-root; }
+    .history-adjustment-preview { float: inline-end; margin: 0 0 6px 16px; }
+    .history-adjustment-preview ~ h2,
+    .history-adjustment-preview ~ .history-comment { display: flow-root; }
+    .history-adjustment-preview ~ .history-details > .history-list { clear: both; }
+}
+@media (max-width: 1024px) {
+    .history-entry:not([hidden]):has(> .history-adjustment-preview:not([hidden])) { display: flex; flex-direction: column; align-items: stretch; }
+    .history-adjustment-preview { order: 1; margin-block: 2px 4px; }
+    .history-adjustment-preview ~ .history-details { order: 2; }
+}
+.history-list { border-top: 1px solid var(--history-line); padding-top: 12px; }
+.history-list-close {
+    display: block;
+    margin: 12px auto 0;
+    padding: 8px 16px;
+    min-height: 40px;
+    border: 1px solid var(--history-line);
+    border-radius: 8px;
+    background: #fff;
+    color: #35498a;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+.history-list-close:hover { background: #eef2ff; }
+.history-race { min-width: 0; }
+.history-race[data-race] {
+    --history-race-color: #fff;
+    padding: 5px 7px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--history-race-color) 11%, #fff);
+}
+.history-race[data-race] .history-race-head { padding-inline-start: 5px; }
+.history-race + .history-race { margin-top: 11px; }
+.history-race-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.history-race-title { margin: 0; color: var(--history-muted); font-size: .89rem; }
+.history-scroll-controls { display: flex; gap: 5px; margin-inline-start: auto; }
+.history-scroll-controls[hidden] { display: none; }
+.history-scroll-arrow {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--history-line);
+    border-radius: 6px;
+    color: #2c428a;
+    background: #f3f5fc;
+    font: 700 1.4rem/1 system-ui, sans-serif;
+    cursor: pointer;
+}
+.history-scroll-arrow[aria-disabled="true"] { color: #586780; opacity: .62; cursor: default; }
+.history-scroll-arrow[aria-disabled="false"]:hover { background: #e6ecff; }
+.history-card-track {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 5px;
+    scroll-padding-inline: 5px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #a0afcc transparent;
+}
+.history-tile {
+    appearance: none;
+    display: block;
+    flex: 0 0 clamp(58px, 18vw, 92px);
+    min-width: 0;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 6px;
+}
+@media (any-pointer: fine) {
+    .history-card-track.is-scrollable, .history-card-track.is-scrollable .history-tile { cursor: grab; }
+    .history-card-track.is-dragging, .history-card-track.is-dragging .history-tile { cursor: grabbing; user-select: none; }
+}
+.history-token-face {
+    display: flex;
+    width: 100%;
+    aspect-ratio: 104 / 130;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    align-items: center;
+    border: 1px dashed var(--history-line);
+    border-radius: 5px;
+    background: #fff;
+    color: #263d77;
+    font-size: .82rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    padding: 3px;
+    box-sizing: border-box;
+}
+.history-tile img { display: block; width: 100%; aspect-ratio: 104 / 130; object-fit: contain; border-radius: 5px; background: #edf0f8; }
+@media (hover: none) and (pointer: coarse) {
+    .history-scroll-controls { display: none; }
+}
+.history-dialog { --history-race-color: #fff; box-sizing: border-box; width: min(100% - 16px, 690px); max-width: none; max-height: 92vh; max-height: 92dvh; padding: clamp(9px, 2.5vw, 20px); color: #172341; background-color: color-mix(in srgb, var(--history-race-color) 12%, #fff); border: 1px solid #ced9ea; border-radius: 14px; overscroll-behavior: contain; }
+/* 種族色はモーダル本体の背景のみに適用する。 */
+:is(.history-dialog, .history-race)[data-race="ドラゴン"] { --history-race-color: var(--race-dragon); }
+:is(.history-dialog, .history-race)[data-race="アンドロイド"] { --history-race-color: var(--race-android); }
+:is(.history-dialog, .history-race)[data-race="エレメンタル"] { --history-race-color: var(--race-elemental); }
+:is(.history-dialog, .history-race)[data-race="ルミナス"] { --history-race-color: var(--race-luminous); }
+:is(.history-dialog, .history-race)[data-race="シェイド"] { --history-race-color: var(--race-shade); }
+:is(.history-dialog, .history-race)[data-race="イノセント"] { --history-race-color: var(--race-innocent); }
+:is(.history-dialog, .history-race)[data-race="旧神"] { background-color: #f7f3eb; }
+.history-dialog::backdrop { background: #111b35b8; }
+.history-dialog-head { display: flex; justify-content: space-between; align-items: start; gap: 6px; margin-bottom: 12px; }
+.history-dialog-head h2 { margin: 0; overflow-wrap: anywhere; font-size: clamp(1.03rem, 4vw, 1.45rem); }
+.history-close { flex: none; min-width: 40px; min-height: 40px; }
+.history-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; align-items: start; }
+.history-side-title { margin: 0; padding: 6px; border-radius: 6px; background: #edf0f6; text-align: center; font-size: .88rem; }
+.history-side-title--after { background: #e4e9f2; }
+.history-figure { position: relative; width: min(100%, 112px); margin: 0 auto; }
+.history-figure img { display: block; width: 100%; aspect-ratio: 104 / 130; object-fit: contain; }
+.history-figure .card-image-update-badge > :nth-child(2) { display: none; }
+.history-stat { margin: 0; padding: 4px 6px; background: #f0f3f9; border-radius: 5px; text-align: center; font-weight: 700; font-size: .85rem; }
+.history-changed { background: #ffedc8; color: #56320a; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.history-effect { min-width: 0; margin: 0; padding: 7px; background: #fff; border: 1px solid #d8e0ed; border-radius: 6px; font-size: clamp(.8rem, 2.75vw, .94rem); line-height: 1.58; overflow-wrap: anywhere; }
+.history-effect h4, .history-effect p { margin: 0; }
+.history-effect p { white-space: pre-wrap; }
+.history-dialog-tools { display: flex; flex: none; gap: 6px; align-items: start; }
+.history-dialog-tools .btn { display: grid; place-items: center; width: 40px; min-width: 40px; height: 40px; padding: 0; }
+.history-export-icon[aria-busy="true"] { cursor: progress; }
+.history-export-icon[aria-busy="true"] svg { display: none; }
+.history-export-icon[aria-busy="true"]::before {
+    content: "";
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: history-export-spin .75s linear infinite;
+}
+@keyframes history-export-spin {
+    to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .history-export-icon[aria-busy="true"]::before { animation: none; }
+}
+.history-export-status { margin: 0; color: var(--history-muted, #475673); font-size: .85rem; }
+.history-export-status:not(:empty) { margin-top: 8px; }
+.history-export-status.is-error { color: #a32626; }
+.history-export-frame > .history-compare > .history-figure { width: min(100%, 144px); }
+.history-export-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.history-export-head h2 { margin: 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+.history-export-head time { color: #475673; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.history-export-credit {
+    margin: 5px 0 0;
+    text-align: right;
+    color: #475673;
+    font-size: 9px;
+    line-height: 1.2;
+}
+.history-single, .history-single-effects { display: grid; gap: 9px; }
+@media (min-width: 769px) {
+    /* 単体は画像と効果を横に並べ、比較は同じ項目の左右対応を保つ。 */
+    .history-dialog:has(.history-single) { width: min(100% - 16px, 580px); }
+    .history-single { grid-template-columns: 158px minmax(0, 1fr); gap: 16px; align-items: start; }
+    .history-single > .history-figure { width: 100%; }
+    .history-dialog:has(.history-compare) { width: min(100% - 16px, 650px); }
+    .history-compare > .history-figure { width: min(100%, 144px); }
+}
+.history-page :focus-visible, .history-dialog :focus-visible { outline: 2px solid #344994; outline-offset: 3px; }
+@media (max-width: 768px) {
+    .history-page { width: calc(100% - 18px); margin-block-start: 12px; }
+    .history-banner { max-height: 76px; }
+}

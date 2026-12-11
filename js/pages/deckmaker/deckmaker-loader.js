@@ -32,7 +32,12 @@
 
   function buildScriptUrl_(file, retry) {
     const params = new URLSearchParams();
-    params.set('v', ['deckmaker-ui.js', 'deckmaker-shortage-ui.js', 'deckmaker-post.js'].includes(file) ? '2026-11-01-row-display-order-001' : getAssetVersion_());
+    const draftFiles = ['deckmaker-deck.js', 'deckmaker-post.js', 'deckmaker-campaign.js'];
+    const version = draftFiles.includes(file)
+      ? '2026-12-09-campaign-draft-id-001'
+      : (file === 'deckmaker-shortage-ui.js' ? '2026-11-01-row-display-order-001'
+        : file === 'deckmaker-tabs.js' ? '2026-12-09-app-deck-return-001' : getAssetVersion_());
+    params.set('v', version);
     if (retry) {
       params.set('retry', String(retry));
       params.set('t', String(Date.now()));
@@ -117,5 +122,16 @@
     window.dispatchEvent(new Event('deckmaker-page:ready'));
   }
 
+  // 取得は並列に始め、実行と失敗時の再試行は引き続き依存順に行う。
+  const preloads = document.createDocumentFragment();
+  for (const file of FILES) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'script';
+    link.href = buildScriptUrl_(file, 0);
+    preloads.appendChild(link);
+  }
+  document.head.appendChild(preloads);
+  window.fetchLatestCards?.().catch(() => {});
   loadSeq_(FILES, 0, fireReady_);
 })();

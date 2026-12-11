@@ -648,6 +648,12 @@
     // ヘルプ文言（必要に応じて追記/調整OK）
     // ==============================
     const FILTER_HELP = {
+    'カード調整': `
+        <ul>
+            <li>選んだ時期に調整されたカードを現在の内容で表示します。</li>
+            <li>複数選択できます。新規追加カードは含みません。</li>
+        </ul>
+    `,
     '所持フィルター': `
         <ul>
             <li>サイトに入力した所持情報から絞り込み</li>
@@ -1292,17 +1298,14 @@
         try { return localStorage.getItem('cardFilterModalTab') || 'filters'; } catch { return 'filters'; }
     })();
 
-    // ✅ タブUIに反映（関数がまだなら何もしない）
-    try { setTimeout(() => { try { setModalTab_(pick); } catch {} }, 0); } catch {}
-
-    // ✅ 追加：モーダルを開くたびに個人用フィルターを必ず再同期
-    try {
-        setTimeout(() => {
+    // 先に検索パネルを開き、個人の所持・グループの同期は次の描画後に行う。
+    try { setModalTab_(pick); } catch {}
+    requestAnimationFrame(() => setTimeout(() => {
+        if (m.style.display === 'none') return;
         try { ensureOwnedFilterUI_(); } catch {}
         try { refreshCardGroupFilterUI_(); } catch {}
         try { renderActiveFilterChips(); } catch {}
-        }, 0);
-    } catch {}
+    }, 0));
     }
     function closeFilterModal() {
         const m = document.getElementById('filterModal');
@@ -1422,6 +1425,46 @@
     // ==============================
     // フィルターUI生成
     // ==============================
+    const adjustmentCardsByDate_ = new Map();
+
+    function formatAdjustmentMonth_(date) {
+        const [year, month] = date.split('-');
+        return `${year}年${Number(month)}月`;
+    }
+
+    async function createAdjustmentFilterBlock_() {
+        const { wrapper } = createFilterBlock_('カード調整');
+        try {
+            const response = await fetch('./public/card_adjustments.json');
+            if (!response.ok) throw new Error(String(response.status));
+            const data = await response.json();
+            const group = document.createElement('div');
+            group.className = 'filter-group';
+            group.dataset.key = 'カード調整';
+            adjustmentCardsByDate_.clear();
+            for (const entry of [...data.adjustments].sort((a, b) => a.date.localeCompare(b.date))) {
+                adjustmentCardsByDate_.set(entry.date, new Set(entry.cards));
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'filter-btn';
+                button.dataset.adjustment = entry.date;
+                // 告知バナーから開いた場合は対象の調整日を選択する。
+                if (isCardsPage_() && new URLSearchParams(window.location.search).get('adjustment') === entry.date) {
+                    button.classList.add('selected');
+                }
+                button.textContent = `${formatAdjustmentMonth_(entry.date)}（${entry.cards.length}枚）`;
+                group.appendChild(button);
+            }
+            wrapper.appendChild(group);
+        } catch (error) {
+            const description = document.createElement('p');
+            description.textContent = 'カード調整のデータを読み込めませんでした。ページを再読み込みしてください。';
+            wrapper.appendChild(description);
+            console.warn('カード調整日の読み込みに失敗しました:', error);
+        }
+        return wrapper;
+    }
+
     async function generateFilterUI() {
         const cards = await window.fetchLatestCards?.();
         if (!Array.isArray(cards)) return;
@@ -1569,6 +1612,7 @@
 
 
         detailFilters.appendChild(createLethalFilterBlock_(cards));
+        detailFilters.appendChild(await createAdjustmentFilterBlock_());
 
         // その他（複合条件）を1ブロックに統合
         const { wrapper: otherWrap } = createFilterBlock_('その他');
@@ -1728,6 +1772,7 @@
             ['カテゴリ', 'category'],
             ['レア', 'rarity'],
             ['パック', 'pack'],
+            ['カード調整', 'adjustment'],
             ['効果名', 'effect'],
             ['フィールド', 'field'],
             ['BP', 'bp'],
@@ -1748,6 +1793,8 @@
                 } else if (key === 'pack') {
                     const jp = (window.__PACK_EN_TO_JP && window.__PACK_EN_TO_JP[val]) || '';
                     labelText = jp ? `${val} / ${jp}` : val;
+                } else if (key === 'adjustment') {
+                    labelText = formatAdjustmentMonth_(val);
                 } else if (key === 'misc') {
                     const def = MISC_FILTERS.find(d => d.key === val);
                     labelText = def?.label || val;
@@ -1911,7 +1958,7 @@
         const resultActions = document.createElement('span');
         resultActions.className = 'cards-result-actions';
         const sourceEdit = document.getElementById('cg-op-edit');
-        if (window.matchMedia('(max-width: 900px)').matches && sourceEdit && (groups?.getState?.().activeId || groups?.getState?.().editingId)) {
+        if (sourceEdit && (groups?.getState?.().activeId || groups?.getState?.().editingId)) {
             const editActions = document.createElement('span');
             editActions.className = 'cards-result-edit-actions';
             const edit = document.createElement('button');
@@ -2132,6 +2179,7 @@
         type: getSelectedFilterValues('type'),
         rarity: getSelectedFilterValues('rarity'),
         pack: getSelectedFilterValues('pack'),
+        adjustment: getSelectedFilterValues('adjustment'),
         pickup: getSelectedPackPickupValues_(),
         effect: getSelectedFilterValues('effect'),
         field: getSelectedFilterValues('field'),
@@ -2209,10 +2257,11 @@
         } catch {}
 
         const visibleCardCds = [];
+        const activeFilterEntries = Object.entries(selectedFilters).filter(([, values]) => values?.length);
+        const isList = !!gridRoot.classList?.contains('is-list');
+        let visibleCount = 0;
 
         gridRoot.querySelectorAll('.card').forEach(card => {
-        const haystack = window.buildKeywordHaystack?.(card) || '';
-        const cvHaystack = buildCvHaystack_(card);
 
         const cardData = {
         race: card.dataset.race,
@@ -2242,11 +2291,18 @@
         power: parseInt(card.dataset.power),
         };
 
-        const matchesKeyword = window.matchesKeywordTokens?.(haystack, tokens) ?? true;
-        const matchesCv = window.matchesKeywordTokens?.(cvHaystack, cvTokens) ?? true;
+        // 空欄なら検索文字列の組み立てと正規化を省く。
+        const matchesKeyword = !tokens.length ||
+            (window.matchesKeywordTokens?.(window.buildKeywordHaystack?.(card) || '', tokens, true) ?? true);
+        const matchesCv = !cvTokens.length ||
+            (window.matchesKeywordTokens?.(buildCvHaystack_(card), cvTokens) ?? true);
 
-        const matchesFilters = Object.entries(selectedFilters).every(([key, selectedValues]) => {
-        if (!selectedValues || selectedValues.length === 0) return true;
+        const matchesFilters = matchesKeyword && matchesCv && activeFilterEntries.every(([key, selectedValues]) => {
+
+        if (key === 'adjustment') {
+            const cd = String(card.dataset.cd || '').padStart(5, '0');
+            return selectedValues.some(date => adjustmentCardsByDate_.get(date)?.has(cd));
+        }
 
         // pack：英名一致（カード側は "EN「仮名」" の可能性）
         if (key === 'pack') {
@@ -2306,7 +2362,8 @@
         const matchesCost = cardData.cost >= costMin && cardData.cost <= costMax;
         const matchesPower = cardData.power >= powerMin && cardData.power <= powerMax;
 
-        let visible = matchesKeyword && matchesCv && matchesFilters && matchesCost && matchesPower;
+        const matchesRaceSelection = window.DeckmakerFilter?.matchesRaceSelection?.(cardData) ?? true;
+        let visible = matchesKeyword && matchesCv && matchesFilters && matchesCost && matchesPower && matchesRaceSelection;
 
         // ✅ グループフィルター（activeId があるなら空でも適用）
         if (visible && groupFilterActive) {
@@ -2340,23 +2397,16 @@
             }
         }
 
-        // リスト表示は行(.list-row)を消す
-        const isList = !!gridRoot.classList?.contains?.('is-list');
-
+        // リスト表示は行も同時に更新し、後からスタイルを読み直さない。
+        const display = visible ? '' : 'none';
+        if (card.style.display !== display) card.style.display = display;
         if (isList) {
-        // ✅ リストでも card の display を visible と同期させる
-        //    （syncListRowVisibility_ が card.display を見て row を上書きするため）
-        card.style.display = visible ? '' : 'none';
-
         const row = card.closest('.list-row');
-        if (row) {
-            row.style.display = visible ? '' : 'none';
-        }
-        } else {
-        card.style.display = visible ? '' : 'none';
+        if (row && row.style.display !== display) row.style.display = display;
         }
 
         if (visible) {
+            if (!card.hidden) visibleCount++;
             const cd = window.normCd5 ? window.normCd5(card.dataset.cd) : String(card.dataset.cd || '').padStart(5, '0');
             if (cd) visibleCardCds.push(cd);
         }
@@ -2370,21 +2420,7 @@
         try { window.applyGrayscaleFilter?.(); } catch {}
         try { closeCgPreviewRow_(); } catch {} //フィルターが変わったらプレビューは閉じる
         renderActiveFilterChips();
-        // ✅ リスト表示の row 表示を最終確定（cardsViewMode 側の同期関数があれば呼ぶ）
-        try { window.syncListRowVisibility_?.(); } catch {}
-        // ✅ 0件表示メッセージ
-        try {
-        const grid = document.getElementById('grid');
-        let visibleCount = 0;
-        if (grid) {
-            grid.querySelectorAll('.card').forEach(el => {
-            if (el.hidden) return;
-            if (el.style.display === 'none') return;
-            visibleCount++;
-            });
-        }
-        renderEmptyState_(visibleCount);
-        } catch {}
+        try { renderEmptyState_(visibleCount); } catch {}
     }
 
     // ==============================
@@ -2782,9 +2818,9 @@
         });
         } catch {}
 
-        // キーワード：デバウンス
+        // 既に入力時の処理を持つページでは、同じ検索を二重に実行しない。
         const kw = document.getElementById('keyword');
-        if (kw) kw.addEventListener('input', debounce(() => applyFilters(), 300));
+        if (kw && !kw.hasAttribute('oninput')) kw.addEventListener('input', debounce(() => applyFilters(), 300));
 
         // Applyボタン（モーダル内）
         document.getElementById('applyFilterBtn')?.addEventListener('click', () => {

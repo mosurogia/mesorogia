@@ -142,6 +142,16 @@
     });
   }
 
+  // アプリの戻るボタンも、既存のタブ切替とデッキ同期を通す。
+  window.goToDeckBuildTab ??= function goToDeckBuildTab() {
+    const tab = document.getElementById('tab1');
+    const build = document.getElementById('build');
+    if (!tab || !build || typeof window.switchTab !== 'function') return;
+    window.switchTab('build', tab);
+    build.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
+
   window.goToDeckInfoTab ??= function goToDeckInfoTab() {
     goToAnalyzeSubtab('info-tab', 'info-tab-bar');
   };

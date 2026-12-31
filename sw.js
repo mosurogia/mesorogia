@@ -1,4 +1,4 @@
-var SW_BUILD_VERSION = '2026-12-31-tier-offline-001';
+var SW_BUILD_VERSION = '2026-12-31-app-launch-001';
 importScripts('./js/common/pwa/cache-config.js?v=' + SW_BUILD_VERSION);
 
 var config = self.MESOROGIA_PWA_CACHE_CONFIG;
@@ -219,13 +219,20 @@ function savedUnversionedImage(request) {
 
 function offlineFallbackMatch(request) {
   var requestUrl = new URL(request.url);
-  // 旧Tier表の仮HTMLより、現行のオフライン案内を含むシェルを優先する。
-  if (requestUrl.origin === self.location.origin && /\/tier\.html$/.test(requestUrl.pathname)) {
-    requestUrl.search = '';
+  var scopeUrl = new URL(self.registration.scope);
+  var page = requestUrl.pathname.startsWith(scopeUrl.pathname) ?
+    requestUrl.pathname.slice(scopeUrl.pathname.length) || 'index.html' : '';
+  // 旧保存HTMLでは移行処理やホーム導線が欠けるため、現行の起動シェルを優先する。
+  if (requestUrl.origin === scopeUrl.origin && config.currentShellPages.indexOf(page) >= 0) {
+    var canonicalPage = new URL(page, scopeUrl).href;
     return caches.open(staticCacheName).then(function (cache) {
-      return cache.match(requestUrl.href);
+      return cache.match(canonicalPage);
     }).then(function (current) {
-      return current || caches.match(request);
+      return current || savedCardMatch(request).then(function (saved) {
+        return saved || savedCardMatch(canonicalPage).then(function (canonical) {
+          return canonical || caches.match(request);
+        });
+      });
     });
   }
   return savedCardMatch(request).then(function (saved) {

@@ -24,6 +24,18 @@ body.is-pwa-standalone .info-page-grid > .info-app-banner {
     border-radius: var(--home-card-radius, 14px);
 }
 
+/* アプリ専用のホーム導線。Web版では表示しない。 */
+.info-page-grid > .info-app-home-link {
+    display: none;
+}
+
+html.mesorogia-app-mode .info-page-grid > .info-app-home-link {
+    display: inline-flex;
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0;
+}
+
 .info-card {
     display: flex;
     flex-direction: column;

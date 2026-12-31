@@ -3020,6 +3020,7 @@
             if (state.environments.length) {
                 renderEnvironment(state.currentEnvironmentIndex);
             } else {
+                document.documentElement.classList.add('tier-offline');
                 setStatusError('リスト取得失敗');
                 setGuideEnvironmentStatus('リスト取得失敗', true);
             }
@@ -3045,6 +3046,12 @@
     };
 
     function init() {
+        // カード保存では外部APIのTier表・投稿データまでは取得していない。
+        if (navigator.onLine === false) {
+            document.documentElement.classList.add('tier-offline');
+            window.addEventListener('online', () => location.reload(), { once: true });
+            return;
+        }
         bindEnvironmentControls();
         bindTierImageExport();
         bindTierComparison();

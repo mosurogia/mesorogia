@@ -1,4 +1,4 @@
-var SW_BUILD_VERSION = '2026-12-31-offline-cards-002';
+var SW_BUILD_VERSION = '2026-12-31-tier-offline-001';
 importScripts('./js/common/pwa/cache-config.js?v=' + SW_BUILD_VERSION);
 
 var config = self.MESOROGIA_PWA_CACHE_CONFIG;
@@ -218,6 +218,16 @@ function savedUnversionedImage(request) {
 }
 
 function offlineFallbackMatch(request) {
+  var requestUrl = new URL(request.url);
+  // 旧Tier表の仮HTMLより、現行のオフライン案内を含むシェルを優先する。
+  if (requestUrl.origin === self.location.origin && /\/tier\.html$/.test(requestUrl.pathname)) {
+    requestUrl.search = '';
+    return caches.open(staticCacheName).then(function (cache) {
+      return cache.match(requestUrl.href);
+    }).then(function (current) {
+      return current || caches.match(request);
+    });
+  }
   return savedCardMatch(request).then(function (saved) {
     if (saved) return saved;
     var url = new URL(request.url);

@@ -13,7 +13,7 @@
  *   - window.getCanvasSpecForPreview
  * ========================= */
 (function(){
-    const IMG_DIR = 'img/';
+    const IMG_DIR = 'img/cards/';
     const FALLBACK_IMG = IMG_DIR + '00000.webp';
     //const BRAND_URL = 'https://mosurogia.github.io/mesorogia-cards/deckmaker.html';
 

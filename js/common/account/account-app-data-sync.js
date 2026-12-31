@@ -2165,6 +2165,23 @@
         });
     }
 
+    // グループの保存状態は全画面で同じ表示を使う。保存・同期の処理自体は変えない。
+    function getCardGroupsDisplayStatus_(groupSnapshot) {
+        const status = getCardGroupsStatus_(groupSnapshot);
+        if (status.state === 'error') return { label: '同期エラー', modifier: 'error' };
+        if (status.syncing || status.state === 'syncing' || window.CardGroups?.canEdit?.() === false) {
+            return { label: '同期確認中', modifier: 'syncing' };
+        }
+        if (status.confirmationPending) return { label: '同期確認待ち', modifier: 'syncing' };
+        if (status.linked) {
+            if (status.pending) return { label: STATUS_SAVE_PENDING, modifier: 'syncing' };
+            return status.state === 'account'
+                ? { label: STATUS_ACCOUNT_LINKED, modifier: 'account' }
+                : { label: '同期確認待ち', modifier: 'syncing' };
+        }
+        return { label: STATUS_LOCAL_ONLY, modifier: 'local' };
+    }
+
     window.AccountCardGroupsSync = window.AccountCardGroupsSync || {
         sync: syncAppDataWithAccount,
         save: saveCardGroupsToAccount_,
@@ -2172,6 +2189,7 @@
         isReady: isOwnedInteractionReady_,
         isEditable: isCardGroupsEditable_,
         getStatus: getCardGroupsStatus_,
+        getDisplayStatus: getCardGroupsDisplayStatus_,
     };
 
     window.AccountSavedDecksSync = window.AccountSavedDecksSync || {

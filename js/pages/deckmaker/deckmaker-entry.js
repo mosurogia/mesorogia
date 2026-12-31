@@ -256,7 +256,10 @@
   // =========================================================
   // 6) 起動トリガー（loader の onDeckmakerReady に統一）
   // =========================================================
-  const boot = () => window.initDeckmakerPage?.();
+  const boot = async () => {
+    await window.initDeckmakerPage?.();
+    document.dispatchEvent(new Event('deckmaker:initial-view-ready'));
+  };
 
   if (typeof window.onDeckmakerReady === 'function') {
     // loader側が ready を管理している場合はこちら

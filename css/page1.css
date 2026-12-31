@@ -445,10 +445,38 @@
     /* 表示内容の幅が足りない場合は、文字を省略せず設定と状態を二段にする。 */
     #cards-groups-list .cg-head.is-auth-logged-in .cg-head-row-source { flex-wrap: wrap; }
     #cards-groups-list .cg-head.is-auth-logged-in .cg-head-row-source > .data-source-badge { flex: 0 0 auto; width: auto; min-width: max-content; box-sizing: content-box; white-space: nowrap; font-size: 12px; }
-    #cards-groups-list .cg-pc-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-    #cards-groups-list .cg-pc-tools .cg-add { width: 100%; box-sizing: border-box; margin: 0; }
-    #cards-groups-list .cg-pc-tools #cg-mobile-order { border: 1px solid #b5d9f3; border-radius: 4px; background: #fff; color: #1f3f5f; font: inherit; font-size: 12px; cursor: pointer; }
-    #cards-groups-list .cg-pc-tools #cg-mobile-order:disabled { opacity: .55; cursor: default; }
+    #cards-groups-list .cg-pc-tools {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        gap: 4px;
+    }
+    #cards-groups-list .cg-pc-tools :is(.cg-add, #cg-mobile-order) {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-width: 0;
+        min-height: 34px;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 5px 4px;
+        border: 1px solid #b5d9f3;
+        border-radius: 6px;
+        background: #fff;
+        color: #1f3f5f;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    #cards-groups-list .cg-pc-tools .cg-add { background: #edf6ff; }
+    #cards-groups-list .cg-pc-tools button:disabled { opacity: .55; cursor: default; }
+    #cards-groups-list .cg-pc-tools button:focus-visible { outline: 2px solid #2f80ed; outline-offset: 1px; }
+    @container (max-width: 219px) {
+        #cards-groups-list .cg-pc-tools { grid-template-columns: 1fr; }
+    }
 
     #cards-groups-list .cg-head:not(.is-auth-logged-in) .cg-head-row-source { flex-wrap: wrap; row-gap: 4px; }
     #cards-groups-list .cg-auth-actions { flex: 0 0 auto; flex-wrap: nowrap; gap: 4px; }
@@ -1312,10 +1340,10 @@ body.is-group-editing #grid .card.group-picked img {
     #cards .top-bar #cards-groups-block[hidden] { display: none; }
     #cards .top-bar .cg-head, #cards .top-bar .cg-limit { display: none; }
     #cards .top-bar:has(#cards-groups-block) #group-bulk-actions { visibility: hidden; position: absolute; width: 0; height: 0; overflow: hidden; }
-    #cards .top-bar .cg-list { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; min-width: 0; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 3px; }
+    #cards .top-bar .cg-list { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; min-width: 0; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px; }
     /* 横一覧では同期ロック用の縦一覧向け最小高さを引き継がない。 */
     #cards .top-bar .cg-list.is-sync-locked { min-height: 0; }
-    #cards .top-bar .cg-row { flex: 0 0 auto; width: max-content; min-width: 124px; max-width: var(--cg-tile-width); box-sizing: border-box; margin: 0; padding: 5px; height: var(--cg-tile-height); min-height: var(--cg-tile-height); gap: 1px; scroll-snap-align: start; }
+    #cards .top-bar .cg-row { flex: 0 0 auto; width: max-content; min-width: 124px; max-width: var(--cg-tile-width); box-sizing: border-box; margin: 0; padding: 5px; height: var(--cg-tile-height); min-height: var(--cg-tile-height); gap: 1px; }
     #cards .top-bar .cg-row-top { gap: 4px; }
     #cards .top-bar .cg-name-btn { min-width: 0; max-width: 100%; pointer-events: auto; }
     #cards .top-bar .cg-name-text { display: block; max-width: 130px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

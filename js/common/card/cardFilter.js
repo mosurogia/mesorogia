@@ -12,14 +12,17 @@
     // 表示用ラベル
     // -----------------------
     const DISPLAY_LABELS = {
-    true: 'BPあり',
-    false: 'BPなし',
+    supply: '供給',
+    consume: '消費',
+    reference: '参照',
+    opponent_decrease: '相手BP減少',
 
     // 特殊効果（cards_latest.json の列名に合わせる）
-    no_ability: '特殊効果未所持',
+    no_ability: '状態異常なし',
     ability_burn: '燃焼',
     ability_bind: '拘束',
     ability_silence: '沈黙',
+    ability_lock_on: 'ロックオン',
     };
     window.DISPLAY_LABELS = DISPLAY_LABELS;
 
@@ -55,6 +58,14 @@
         return (le === 'STEAL' || pe === 'STEAL' || me === 'STEAL');
         }
     },
+    ];
+
+    // 効果系の検索項目。分類を分けても既存のmisc検索条件は維持する。
+    const MISC_FILTER_GROUPS = [
+        { title: 'カード操作', keys: ['draw', 'search', 'grave'] },
+        { title: 'ライフ', keys: ['heal', 'burn', 'selfdmg'] },
+        { title: '破壊', keys: ['destroy_opponent', 'destroy_self'] },
+        { title: 'パワー・マナ・コスト', keys: ['buff', 'debuff', 'mana_up', 'mana_down', 'cost_up', 'cost_down', 'steal'] },
     ];
 
     const LETHAL_FILTER_TYPES = [
@@ -235,16 +246,18 @@
         const state = status.state || 'local';
         const localUpdatedAt = state === 'local' ? (window.CardGroups?.getUpdatedAt?.() || '') : '';
         const lastSync = status.lastSync || (loggedIn ? readAccountLastSync_() : '') || localUpdatedAt;
+        const display = window.AccountCardGroupsSync?.getDisplayStatus?.();
+        if (display) return { ...display, title: buildCardGroupSourceTitle_(lastSync) };
         if (status.syncing || status.state === 'syncing' || window.CardGroups?.canEdit?.() === false) {
-            return { label: 'アカウント確認中', modifier: 'syncing', title: buildCardGroupSourceTitle_(lastSync) };
+            return { label: '同期確認中', modifier: 'syncing', title: buildCardGroupSourceTitle_(lastSync) };
         }
         if (status.state === 'error') {
-            return { label: '連携失敗', modifier: 'error', title: buildCardGroupSourceTitle_(lastSync) };
+            return { label: '同期エラー', modifier: 'error', title: buildCardGroupSourceTitle_(lastSync) };
         }
 
         return loggedIn && (status.source === 'account' || status.state === 'account')
             ? { label: 'アカウント連携中', modifier: 'account', title: buildCardGroupSourceTitle_(lastSync) }
-            : { label: 'ローカル保存', modifier: 'local', title: buildCardGroupSourceTitle_(lastSync) };
+            : { label: '端末内保存', modifier: 'local', title: buildCardGroupSourceTitle_(lastSync) };
     }
 
     function readAccountLastSync_() {
@@ -370,22 +383,20 @@
         row.innerHTML = `
             <div class="cgpr-head">
             <div class="cgpr-title" id="cgpr-title"></div>
-            <button type="button" class="cgpr-close" id="cgpr-close">閉じる</button>
             </div>
             <div class="cgpr-body" id="cgpr-body"></div>
         `;
         wrapper.appendChild(row);
 
-        row.querySelector('#cgpr-close').addEventListener('click', closeCgPreviewRow_);
         })();
 
-        // 末尾：図鑑へ（新規作成）
+        // 保存状態の隣にグループ作成ボタンを置く。
         const go = document.createElement('button');
         go.type = 'button';
-        go.className = 'filter-btn is-link';
+        go.className = 'filter-btn filter-group-create-btn';
         go.dataset.action = 'go-create-group';
-        go.textContent = '＋グループを作る';
-        groupDiv.appendChild(go);
+        go.textContent = '＋ グループ作成';
+        sourceRow.appendChild(go);
 
         // 初期描画
         try { refreshCardGroupFilterUI_(); } catch {}
@@ -399,7 +410,7 @@
     }
     // フォールバック（環境に合わせてパスを調整OK）
     const cd5 = window.normCd5 ? window.normCd5(cd) : String(cd).padStart(5,'0');
-    return `img/${cd5 || '00000'}.webp`;
+    return `img/cards/${cd5 || '00000'}.webp`;
     }
 
     // ============================
@@ -416,6 +427,21 @@
             .sort((a, b) => a.localeCompare(b, 'ja'));
 
         return sorted.slice(0, limit);
+    }
+
+    let cgPreviewInitialized_ = false;
+
+    function syncCgPreviewButtons_(groupId = '') {
+        document.querySelectorAll('#filterModal .filter-btn[data-group]').forEach(btn => {
+            const open = btn.dataset.group === String(groupId);
+            btn.classList.toggle('is-preview-open', open);
+            const drop = btn.querySelector('.cg-drop');
+            if (drop) {
+                drop.textContent = '▼';
+                drop.setAttribute('aria-expanded', String(open));
+                drop.setAttribute('aria-label', open ? 'プレビュー表示中' : 'プレビューを表示');
+            }
+        });
     }
 
     function showCgPreviewRow_(groupId){
@@ -448,16 +474,39 @@
         });
     }
 
+    row.dataset.group = String(groupId);
     row.classList.add('is-open');
+    syncCgPreviewButtons_(groupId);
+    cgPreviewInitialized_ = true;
     }
 
     function closeCgPreviewRow_() {
-    const row = document.getElementById('cg-preview-row');
-    if (row) row.classList.remove('is-open');
+        const row = document.getElementById('cg-preview-row');
+        if (row) {
+            row.classList.remove('is-open');
+            delete row.dataset.group;
+        }
+        syncCgPreviewButtons_();
+    }
 
-    // ボタン側の開状態も戻す
-    document.querySelectorAll('.filter-btn.is-preview-open[data-group]')
-        .forEach(b => b.classList.remove('is-preview-open'));
+    // 開くたび、カードが入っている先頭のグループを例として表示する。
+    function syncCgPreviewAfterRefresh_(gWrap) {
+        const modal = document.getElementById('filterModal');
+        if (modal?.style.display !== 'flex') return;
+        const row = document.getElementById('cg-preview-row');
+        const groups = window.CardGroups?.getState?.()?.groups || {};
+        const buttons = Array.from(gWrap.querySelectorAll('.filter-btn[data-group]:not(:disabled)'));
+        const previous = row?.classList.contains('is-open') ? row.dataset.group : '';
+        if (previous) {
+            if (buttons.some(b => b.dataset.group === previous) && groups[previous]) {
+                showCgPreviewRow_(previous);
+                return;
+            }
+            closeCgPreviewRow_();
+        }
+        if (cgPreviewInitialized_) return;
+        const first = buttons.find(b => Object.keys(groups[b.dataset.group]?.cards || {}).length > 0);
+        if (first) showCgPreviewRow_(first.dataset.group);
     }
 
 
@@ -509,19 +558,9 @@
         const gid = groupBtn?.dataset.group;
         if (!gid) return;
 
+        cgPreviewInitialized_ = true;
         const row = document.getElementById('cg-preview-row');
-        const isOpen = row?.classList.contains('is-open');
-        const isSame = groupBtn.classList.contains('is-preview-open');
-
-        document.querySelectorAll('.filter-btn.is-preview-open[data-group]')
-        .forEach(b => b.classList.remove('is-preview-open'));
-
-        if (isOpen && isSame) {
-        row.classList.remove('is-open');
-        return;
-        }
-
-        groupBtn.classList.add('is-preview-open');
+        if (row?.classList.contains('is-open') && row.dataset.group === gid) return;
         showCgPreviewRow_(gid);
         return;
     }
@@ -548,8 +587,8 @@
     const gWrap = document.querySelector('.filter-group[data-key="カードグループ"]');
     if (!gWrap) return;
 
-    // 「図鑑へ」ボタンは残して作り直したいので一旦退避
-    const goBtn = gWrap.querySelector('.filter-btn[data-action="go-create-group"]');
+    // 作成ボタンを保存状態欄から一旦退避し、再描画後に戻す。
+    const goBtn = gWrap.closest('.filter-block')?.querySelector('.filter-btn[data-action="go-create-group"]');
     gWrap.innerHTML = '';
     const canEditGroups = window.CardGroups?.canEdit?.() !== false;
     const storageStatus = getCardGroupStorageStatus_();
@@ -570,12 +609,12 @@
     sourceRow.appendChild(statusEl);
 
     if (goBtn) {
-        goBtn.textContent = '＋グループを作る';
+        goBtn.textContent = '＋ グループ作成';
         goBtn.disabled = !canEditGroups;
         goBtn.classList.toggle('is-disabled', !canEditGroups);
     }
 
-    if (goBtn) gWrap.appendChild(goBtn);
+    if (goBtn) sourceRow.appendChild(goBtn);
 
     try {
         const st = window.CardGroups?.getState?.();
@@ -605,17 +644,16 @@
         <span class="cg-label">${escapeHtml_(name)}</span>
         <span class="cg-right">
             <small class="cg-count">(${cnt})</small>
-            <span class="cg-drop" role="button" tabindex="0" aria-label="プレビュー">▼</span>
+            <span class="cg-drop" role="button" tabindex="0" aria-expanded="false" aria-controls="cg-preview-row" aria-label="プレビューを表示">▼</span>
         </span>
         `;
 
-        // goBtn の手前に入れる
-        if (goBtn) gWrap.insertBefore(btn, goBtn);
-        else gWrap.appendChild(btn);
+        gWrap.appendChild(btn);
         });
     } catch {}
 
     try { syncGroupFilterUIFromState_(); } catch {}
+    try { syncCgPreviewAfterRefresh_(gWrap); } catch {}
     }
 
     // ==============================
@@ -717,9 +755,9 @@
             <li>数値の範囲で絞り込み</li>
         </ul>
     `,
-    '効果名': `
+    '特殊能力': `
         <ul>
-            <li>カードの効果別で絞り込み</li>
+            <li>カードの特殊能力名で絞り込み</li>
             <li>複数選択も可能</li>
         </ul>
     `,
@@ -729,16 +767,10 @@
             <li>複数選択も可能</li>
         </ul>
     `,
-    'BP（ブレッシングポイント）要素': `
+    'BP要素': `BP（ブレッシングポイント）の要素で絞り込み（表示は短縮名）`,
+    '状態異常': `
         <ul>
-            <li><b>BPあり</b>：BP要素を持つカード</li>
-            <li><b>BPなし</b>：BP要素を持たないカード</li>
-        </ul>
-    `,
-    '特殊効果': `
-        <ul>
-            <li>燃焼 / 拘束 / 沈黙 などで絞り込み</li>
-            <li><b>特殊効果未所持</b>：特殊効果を持たないカード</li>
+            <li>燃焼 / 拘束 / 沈黙 / ロックオンで絞り込み</li>
         </ul>
     `,
     '打点': `
@@ -751,11 +783,10 @@
             <li>攻撃成功時に発生する打点も、攻撃の打点として登録されています</li>
         </ul>
     `,
-    'その他': `
-        <ul>
-            <li>ドロー / サーチ / 回復 など、効果系フラグで絞り込み</li>
-        </ul>
-    `,
+    'カード操作': `<ul><li>手札にカードを加える効果などで絞り込み</li></ul>`,
+    'ライフ': `<ul><li>回復、バーン（相手への直接ライフダメージ）、自傷で絞り込み</li></ul>`,
+    '破壊': `<ul><li>相手または自分のカードを破壊する効果で絞り込み</li></ul>`,
+    'パワー・マナ・コスト': `<ul><li>パワー・マナ・コストの増減や奪う効果で絞り込み</li></ul>`,
     };
 
     // ==============================
@@ -764,6 +795,7 @@
     function createFilterBlock_(titleText) {
     const wrapper = document.createElement('div');
     wrapper.className = 'filter-block';
+    wrapper.dataset.filterSection = titleText;
 
     // タイトル行（左：タイトル / 右：?ボタン）
     const head = document.createElement('div');
@@ -1236,6 +1268,35 @@
     // ==============================
     // モーダル制御
     // ==============================
+    // 詳細条件の表示順はスマホ・PC・項目移動で共通にする。
+    const FILTER_DETAIL_SECTIONS = [
+        ['特殊能力', '特殊能力'],
+        ...MISC_FILTER_GROUPS.map(group => [group.title, group.title]),
+        ['状態異常', '状態異常'], ['BP要素', 'BP要素'],
+        ['フィールド', 'フィールド'], ['CV', 'CV'],
+        ['カード調整', 'カード調整'], ['数値検索', '数値検索'],
+    ];
+    const FILTER_JUMP_SECTIONS = {
+        filters: [
+            ['役割・レアリティ', '役割'], ['種族・カテゴリ', '種族'],
+            ['パック名', 'パック名'],
+        ],
+        detail: FILTER_DETAIL_SECTIONS,
+        personal: [['所持状況', '所持フィルター'], ['カードグループ', 'カードグループ']],
+    };
+
+    const MOBILE_FILTER_JUMP_SECTIONS = [
+        ['役割・レアリティ', '役割'], ['種族', '種族'], ['カテゴリ', 'カテゴリ'],
+        ['パック名', 'パック名'],
+    ];
+
+    function filterJumpMarkup_(tab, mobile = false) {
+        const sections = mobile && tab === 'filters' ? MOBILE_FILTER_JUMP_SECTIONS : FILTER_JUMP_SECTIONS[tab];
+        return sections.map(([label, target]) =>
+            `<button type="button" class="filter-jump-btn" data-jump-tab="${tab}" data-jump-target="${target}">${label}</button>`
+        ).join('');
+    }
+
     function ensureFilterModal_() {
     if (document.getElementById('filterModal')) {
         const title = document.querySelector('#filterModal .filter-maintitle');
@@ -1252,33 +1313,58 @@
     modal.innerHTML = `
         <div class="modal-content">
             <div class="filter-modal-head">
-                <h3 class="filter-maintitle">カード検索</h3>
+                <div class="filter-modal-title-row">
+                    <h3 class="filter-maintitle">カード検索</h3>
+                    <button type="button" class="filter-jump-toggle" aria-expanded="false" aria-controls="filter-jump-menu">項目へ移動 <span aria-hidden="true">▾</span></button>
+                </div>
 
                 <div class="filter-modal-tabs" role="tablist" aria-label="フィルター種別">
                     <button type="button" class="filter-modal-tab is-active" data-tab="filters" role="tab" aria-selected="true">基本</button>
-                    <button type="button" class="filter-modal-tab" data-tab="personal" role="tab" aria-selected="false">所持状況・カードグループ</button>
+                    <button type="button" class="filter-modal-tab" data-tab="detail" role="tab" aria-selected="false">詳細</button>
+                    <button type="button" class="filter-modal-tab" data-tab="personal" role="tab" aria-selected="false">所持・グループ</button>
                 </div>
+                <nav id="filter-jump-menu" class="filter-mobile-jumps" aria-label="検索項目への移動" hidden></nav>
             </div>
 
-            <section class="filter-modal-pane is-active" data-pane="filters" role="tabpanel">
-                <div id="main-filters">
-                    <!-- フィルターボタン内容（JS生成） -->
+            <div class="filter-modal-workspace">
+                <aside class="filter-modal-sidebar" aria-label="検索項目">
+                    <div class="filter-sidebar-section">
+                        <button type="button" class="filter-modal-tab is-active" data-tab="filters" aria-current="true">基本</button>
+                        <nav class="filter-sidebar-jumps" aria-label="基本の検索項目">${filterJumpMarkup_('filters')}</nav>
+                    </div>
+                    <div class="filter-sidebar-section">
+                        <button type="button" class="filter-modal-tab" data-tab="detail" aria-current="false">詳細</button>
+                        <nav class="filter-sidebar-jumps" aria-label="詳細の検索項目">${filterJumpMarkup_('detail')}</nav>
+                    </div>
+                    <div class="filter-sidebar-section">
+                        <button type="button" class="filter-modal-tab" data-tab="personal" aria-current="false">所持・グループ</button>
+                        <nav class="filter-sidebar-jumps" aria-label="個人の検索項目">${filterJumpMarkup_('personal')}</nav>
+                    </div>
+                </aside>
+                <div class="filter-modal-right">
+                <div class="filter-modal-scroll">
+                    <section class="filter-modal-pane is-active" data-pane="filters" role="tabpanel">
+                        <div id="main-filters">
+                            <!-- フィルターボタン内容（JS生成） -->
+                        </div>
+                    </section>
+
+                    <section class="filter-modal-pane" data-pane="detail" role="tabpanel" aria-hidden="true">
+                        <div id="detail-filters"></div>
+                    </section>
+
+                    <section class="filter-modal-pane" data-pane="personal" role="tabpanel" aria-hidden="true">
+                        <div id="personal-filters">
+                            <!-- 所持フィルター・カードグループ（JS生成） -->
+                        </div>
+                    </section>
                 </div>
-
-                <h4 class="filter-subtitle">さらに詳しい条件フィルター</h4>
-                <div id="detail-filters"></div>
-            </section>
-
-            <section class="filter-modal-pane" data-pane="personal" role="tabpanel" aria-hidden="true">
-                <div id="personal-filters">
-                    <!-- 所持フィルター・カードグループ（JS生成） -->
+                <div class="modal-footer">
+                    <button class="modal-buttun" id="applyFilterBtn" type="button">この条件で絞り込む</button>
+                    <button class="modal-buttun" onclick="resetFilters()" type="button">リセット</button>
+                    <button class="modal-buttun" onclick="closeFilterModal()" type="button">閉じる</button>
                 </div>
-            </section>
-
-            <div class="modal-footer">
-                <button class="modal-buttun" id="applyFilterBtn" type="button">この条件で絞り込む</button>
-                <button class="modal-buttun" onclick="resetFilters()" type="button">リセット</button>
-                <button class="modal-buttun" onclick="closeFilterModal()" type="button">閉じる</button>
+                </div>
             </div>
         </div>
     `;
@@ -1290,6 +1376,8 @@
     const m = document.getElementById('filterModal');
     if (!m) return;
 
+    closeCgPreviewRow_();
+    cgPreviewInitialized_ = false;
     m.style.display = 'flex';
 
     // ✅ 開くタブ：引数 > 保存値 > filters
@@ -1309,7 +1397,11 @@
     }
     function closeFilterModal() {
         const m = document.getElementById('filterModal');
-        if (m) m.style.display = 'none';
+        if (m) {
+            setFilterJumpMenuOpen_(false);
+            closeCgPreviewRow_();
+            m.style.display = 'none';
+        }
     }
     function toggleDetailFilters() {
         const detail = document.getElementById('detail-filters');
@@ -1319,27 +1411,48 @@
     // ==============================
     // フィルターモーダル：タブ切替（フィルター / グループ）
     // ==============================
-    function setModalTab_(tab) {
-    const modal = document.getElementById('filterModal');
-    if (!modal) return;
+    function setFilterJumpMenuOpen_(open) {
+        const menu = document.getElementById('filter-jump-menu');
+        const button = document.querySelector('#filterModal .filter-jump-toggle');
+        if (!menu || !button) return;
+        menu.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+    }
 
-    const tabs = Array.from(modal.querySelectorAll('.filter-modal-tab'));
-    const panes = Array.from(modal.querySelectorAll('.filter-modal-pane'));
-    if (!panes.some(p => p.dataset.pane === tab)) tab = 'filters';
+    // PCは3区分を連続表示し、スマホは従来どおりタブで切り替える。
+    function setModalTab_(tab, scrollToSection = true, behavior = 'auto') {
+        const modal = document.getElementById('filterModal');
+        if (!modal) return;
+        const mobile = window.matchMedia('(max-width: 1199px)').matches;
+        const tabs = Array.from(modal.querySelectorAll('.filter-modal-tab'));
+        const panes = Array.from(modal.querySelectorAll('.filter-modal-pane'));
+        if (!panes.some(p => p.dataset.pane === tab)) tab = 'filters';
 
-    tabs.forEach(b => {
-        const on = (b.dataset.tab === tab);
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-selected', on ? 'true' : 'false');
-    });
-
-    panes.forEach(p => {
-        const on = (p.dataset.pane === tab);
-        p.classList.toggle('is-active', on);
-        p.setAttribute('aria-hidden', on ? 'false' : 'true');
-    });
-
-    try { localStorage.setItem('cardFilterModalTab', tab); } catch {}
+        tabs.forEach(b => {
+            const on = b.dataset.tab === tab;
+            b.classList.toggle('is-active', on);
+            b.setAttribute(b.closest('.filter-modal-sidebar') ? 'aria-current' : 'aria-selected', String(on));
+        });
+        panes.forEach(p => {
+            const on = p.dataset.pane === tab;
+            p.classList.toggle('is-active', on);
+            p.setAttribute('aria-hidden', String(mobile && !on));
+        });
+        const scroll = modal.querySelector('.filter-modal-scroll');
+        if (scrollToSection && scroll) {
+            const pane = panes.find(p => p.dataset.pane === tab);
+            if (mobile) scroll.scrollTop = 0;
+            else if (pane && modal.style.display === 'flex') {
+                const top = scroll.scrollTop + pane.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+                scroll.scrollTo({ top, behavior });
+            }
+        }
+        setFilterJumpMenuOpen_(false);
+        const menu = modal.querySelector('#filter-jump-menu');
+        if (menu) {
+            menu.innerHTML = `<button type="button" class="filter-jump-btn filter-jump-top" data-jump-tab="${tab}" data-jump-target="">↑ 先頭へ戻る</button>${filterJumpMarkup_(tab, true)}`;
+        }
+        try { localStorage.setItem('cardFilterModalTab', tab); } catch {}
     }
 
     function bindModalTabs_() {
@@ -1347,10 +1460,51 @@
     if (!modal || modal.dataset.tabsBound) return;
     modal.dataset.tabsBound = '1';
 
+    // 画面の幅を変更しても、選択済みのフィルターを保持したまま配置を切り替える。
+    window.matchMedia('(max-width: 1199px)').addEventListener('change', () => {
+        const active = modal.querySelector('.filter-modal-pane.is-active')?.dataset.pane || 'filters';
+        setModalTab_(active);
+    });
+
+    // PCで右側を手動スクロールした場合も、現在の区分を左側で示す。
+    const modalScroll = modal.querySelector('.filter-modal-scroll');
+    modalScroll?.addEventListener('scroll', () => {
+        if (window.matchMedia('(max-width: 1199px)').matches || modal.style.display !== 'flex') return;
+        const panes = Array.from(modal.querySelectorAll('.filter-modal-pane'));
+        const top = modalScroll.getBoundingClientRect().top + 24;
+        const current = panes.filter(p => p.getBoundingClientRect().top <= top).at(-1) || panes[0];
+        const atEnd = modalScroll.scrollTop + modalScroll.clientHeight >= modalScroll.scrollHeight - 3;
+        const tab = (atEnd ? panes.at(-1) : current)?.dataset.pane;
+        if (tab && !modal.querySelector(`[data-pane="${tab}"]`)?.classList.contains('is-active')) setModalTab_(tab, false);
+    }, { passive: true });
+
     modal.addEventListener('click', (e) => {
+        const menu = modal.querySelector('#filter-jump-menu');
+        const toggle = e.target.closest('.filter-jump-toggle');
+        if (toggle && menu) {
+            setFilterJumpMenuOpen_(menu.hidden);
+            return;
+        }
+        const jump = e.target.closest('.filter-jump-btn');
+        if (menu && !menu.hidden && !jump && !menu.contains(e.target)) {
+            setFilterJumpMenuOpen_(false);
+        }
+        const scroll = modal.querySelector('.filter-modal-scroll');
+        if (jump && scroll) {
+            setModalTab_(jump.dataset.jumpTab || 'filters', false);
+            const pane = modal.querySelector('.filter-modal-pane.is-active');
+            const block = Array.from(pane?.querySelectorAll('[data-filter-section]') || [])
+                .find(element => element.dataset.filterSection === jump.dataset.jumpTarget);
+            const anchor = block || (window.matchMedia('(min-width: 1200px)').matches ? pane : null);
+            const top = anchor
+                ? scroll.scrollTop + anchor.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 5
+                : 0;
+            scroll.scrollTo({ top, behavior: 'smooth' });
+            return;
+        }
         const btn = e.target.closest('.filter-modal-tab');
         if (!btn) return;
-        setModalTab_(btn.dataset.tab || 'filters');
+        setModalTab_(btn.dataset.tab || 'filters', true, 'smooth');
     });
     }
 
@@ -1369,6 +1523,10 @@
         label: 'Kパック',
         featureKey: 'kryptosOfTheAbyssPack',
         pack: 'Kryptos of the Abyss',
+        },
+        'land-of-curiosities': {
+        label: 'Lパック',
+        pack: 'Land of Curiosities',
         },
     };
 
@@ -1426,6 +1584,21 @@
     // フィルターUI生成
     // ==============================
     const adjustmentCardsByDate_ = new Map();
+    const categoryRaceCounts_ = new Map();
+
+    // 種族選択に連動して候補を絞る。選択済みカテゴリは解除できるよう残す。
+    function syncCategoryRaceVisibility_() {
+        const races = getSelectedFilterValues('race');
+        document.querySelectorAll('#main-filters .filter-btn[data-category]').forEach(btn => {
+            const counts = categoryRaceCounts_.get(btn.dataset.category) || new Map();
+            const count = races.length
+                ? races.reduce((sum, race) => sum + (counts.get(race) || 0), 0)
+                : Array.from(counts.values()).reduce((sum, value) => sum + value, 0);
+            btn.hidden = races.length > 0 && count === 0 && !btn.classList.contains('selected');
+            const badge = btn.querySelector('.filter-category-count');
+            if (badge) badge.textContent = `${count}枚`;
+        });
+    }
 
     function formatAdjustmentMonth_(date) {
         const [year, month] = date.split('-');
@@ -1487,10 +1660,17 @@
         : ((_) => 9999);
 
         const categories = getUniqueValues('category').sort((a, b) => catOrder(a) - catOrder(b));
+        categoryRaceCounts_.clear();
         const categoryCounts = cards.reduce((counts, card) => {
-        const category = String(card.category || '').trim();
-        if (category) counts.set(category, (counts.get(category) || 0) + 1);
-        return counts;
+            const category = String(card.category || '').trim();
+            const race = String(card.race || '').trim();
+            if (category) {
+                counts.set(category, (counts.get(category) || 0) + 1);
+                if (!categoryRaceCounts_.has(category)) categoryRaceCounts_.set(category, new Map());
+                const raceCounts = categoryRaceCounts_.get(category);
+                raceCounts.set(race, (raceCounts.get(race) || 0) + 1);
+            }
+            return counts;
         }, new Map());
         const races = getUniqueValues('race');
         const costs = [...new Set(cards.map(c => parseInt(c.cost)).filter(Number.isFinite))].sort((a, b) => a - b);
@@ -1554,7 +1734,6 @@
         )].sort();
 
         const FIELD_DISPLAY = {
-        'フィールド関係なし': 'フィールド関係なし',
         'ドラゴンフィールド': 'ドラゴン',
         'アンドロイドフィールド': 'アンドロイド',
         'エレメンタルフィールド': 'エレメンタル',
@@ -1574,11 +1753,14 @@
 
         const list = Array.from(keys)
             // 実際に true が1枚でもある列だけ残す（任意：無駄ボタン削減）
-            .filter(k => cards.some(c => isTrue_(c[k])))
+            .filter(k => k !== 'ability_lock_on' && cards.some(c => isTrue_(c[k])))
             .sort((a,b)=>a.localeCompare(b,'en'));
 
-        // 先頭に “未所持” を固定
-        return ['no_ability', ...list];
+        // 実際に存在する状態異常のみ表示する。
+        if (cards.some(c => window.hasCardLockOnEffect?.(c)) && !list.includes('ability_lock_on')) {
+            list.push('ability_lock_on');
+        }
+        return list;
         })();
 
         // ---- メイン ----
@@ -1588,15 +1770,15 @@
         personalFilters.appendChild(createCardGroupFilterBlock_()); // カードグループフィルター
         mainFilters.appendChild(createRangeStyleWrapper_('役割', types, 'type', 'タイプ'));
         mainFilters.appendChild(createRangeStyleWrapper_('レアリティ', rarities, 'rarity'));
-        mainFilters.appendChild(packWrapper);
         mainFilters.appendChild(createButtonGroup_('種族', races, 'race'));
         mainFilters.appendChild(createButtonGroup_('カテゴリ', categories, 'category', categoryCounts));
-        mainFilters.appendChild(createCvFilterBlock_(cards));
-        mainFilters.appendChild(createRangeSelector_('コスト', 'cost', costs, () => applyFilters()));
-        mainFilters.appendChild(createRangeSelector_('パワー', 'power', powers, () => applyFilters()));
+        syncCategoryRaceVisibility_();
+        // パック名は基本タブ、特殊能力は詳細タブの先頭に表示する。
+        mainFilters.appendChild(packWrapper);
+        detailFilters.appendChild(createButtonGroup_('特殊能力', effect_name, 'effect'));
 
         // ---- 詳細 ----
-        detailFilters.appendChild(createButtonGroup_('効果名', effect_name, 'effect'));
+        detailFilters.appendChild(createCvFilterBlock_(cards));
 
         // フィールド：表示名短縮
         const fieldKeys = Object.keys(FIELD_DISPLAY);
@@ -1607,43 +1789,47 @@
         });
         detailFilters.appendChild(fieldWrapper);
 
-        detailFilters.appendChild(createRangeStyleWrapper_('BP（ブレッシングポイント）要素', ['true', 'false'], 'bp'));
-            detailFilters.appendChild(createRangeStyleWrapper_('特殊効果', abilities, 'ability'));
+        detailFilters.appendChild(createButtonGroup_('BP要素', ['supply', 'consume', 'reference', 'opponent_decrease'], 'bp'));
+            detailFilters.appendChild(createRangeStyleWrapper_('状態異常', abilities, 'ability'));
 
 
-        detailFilters.appendChild(createLethalFilterBlock_(cards));
         detailFilters.appendChild(await createAdjustmentFilterBlock_());
 
-        // その他（複合条件）を1ブロックに統合
-        const { wrapper: otherWrap } = createFilterBlock_('その他');
-        otherWrap.classList.add('filter-range-wrapper');
-
-        const otherGroup = document.createElement('div');
-        otherGroup.className = 'filter-group';
-        otherGroup.dataset.key = 'その他';
-
-        // 上で定義した MISC_FILTERS の順でボタン生成
-        MISC_FILTERS.forEach(def => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'filter-btn';
-        btn.dataset.misc = def.key;           // ★ここがポイント（複合条件キー）
-        btn.textContent = def.label;
-        otherGroup.appendChild(btn);
-        });
-
-        otherWrap.appendChild(otherGroup);
-        detailFilters.appendChild(otherWrap);
-
-        // サブタイトル（1回だけ）
-        const df = document.getElementById('detail-filters');
-        if (df && !document.querySelector('.filter-subtitle')) {
-        const h = document.createElement('h4');
-        h.className = 'filter-subtitle';
-        h.textContent = 'さらに詳しい条件フィルター';
-        df.parentNode.insertBefore(h, df);
+        // 効果系を内容別に分け、検索キーは従来と同じmiscを使用する。
+        for (const { title, keys } of MISC_FILTER_GROUPS) {
+            const { wrapper } = createFilterBlock_(title);
+            const group = document.createElement('div');
+            group.className = 'filter-group';
+            group.dataset.key = title;
+            for (const key of keys) {
+                const def = MISC_FILTERS.find(entry => entry.key === key);
+                if (!def) continue;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'filter-btn';
+                btn.dataset.misc = def.key;
+                btn.textContent = def.label;
+                group.appendChild(btn);
+            }
+            wrapper.appendChild(group);
+            detailFilters.appendChild(wrapper);
         }
 
+        // コスト・パワー・打点は1つの数値検索項目にまとめる。
+        const { wrapper: numericWrap } = createFilterBlock_('数値検索');
+        numericWrap.classList.add('filter-numeric-section');
+        numericWrap.append(
+            createRangeSelector_('コスト', 'cost', costs, () => applyFilters()),
+            createRangeSelector_('パワー', 'power', powers, () => applyFilters()),
+            createLethalFilterBlock_(cards)
+        );
+        detailFilters.appendChild(numericWrap);
+
+        const detailBlocks = new Map(Array.from(detailFilters.children, block => [block.dataset.filterSection, block]));
+        FILTER_DETAIL_SECTIONS.forEach(([, section]) => {
+            const block = detailBlocks.get(section);
+            if (block) detailFilters.appendChild(block);
+        });
         applyInitialUrlPackFilter_();
     }
 
@@ -1773,12 +1959,12 @@
             ['レア', 'rarity'],
             ['パック', 'pack'],
             ['カード調整', 'adjustment'],
-            ['効果名', 'effect'],
+            ['特殊能力', 'effect'],
             ['フィールド', 'field'],
             ['BP', 'bp'],
-            ['特効', 'ability'],
+            ['状態異常', 'ability'],
             ['打点', 'lethal'],
-            ['その他', 'misc'],
+            ['効果', 'misc'],
         ];
 
         GROUPS.forEach(([title, key]) => {
@@ -1806,7 +1992,7 @@
                 }
 
                 chips.push({
-                    label: key === 'lethal' ? labelText : `${title}:${labelText}`,
+                    label: key === 'lethal' || key === 'misc' ? labelText : `${title}:${labelText}`,
                     imageKey: key,
                     imageLabel: labelText,
                     onRemove: () => {
@@ -1947,7 +2133,7 @@
             item.setAttribute('aria-label', `${type}${count}枚`);
             item.title = `${type}${count}枚`;
             const image = document.createElement('img');
-            image.src = `img/type-${icon}.webp`;
+            image.src = `img/icons/type-${icon}.webp`;
             image.alt = '';
             item.append(image, document.createTextNode(String(count)));
             breakdown.appendChild(item);
@@ -2141,7 +2327,7 @@
         if (typeof window.setCardImageSrc === 'function') {
             window.setCardImageSrc(img, card);
         } else {
-            img.src = `img/${cd}.webp`;
+            img.src = `img/cards/${cd}.webp`;
         }
     }
 
@@ -2168,6 +2354,7 @@
     }
 
     function applyFilters() {
+        syncCategoryRaceVisibility_();
         const openedDetail = document.querySelector('.card-detail.active');
 
         const tokens = window.getKeywordTokens?.('keyword') || [];
@@ -2271,7 +2458,12 @@
         pack: card.dataset.pack,
         effect: card.dataset.effect,
         field: card.dataset.field,
-        bp: card.dataset.bp,
+        bp: {
+            supply: isTrue_(card.dataset.bpSupply),
+            consume: isTrue_(card.dataset.bpConsume),
+            reference: isTrue_(card.dataset.bpReference),
+            opponent_decrease: isTrue_(card.dataset.bpOpponentDecrease),
+        },
 
         draw: card.dataset.draw,
         cardsearch: card.dataset.cardsearch,
@@ -2325,8 +2517,8 @@
             return selectedValues.some(v => eff.includes(v));
         }
 
-        // ✅ ability：3列（ability1/2/3）のどれかに一致でOK
-        //   「特殊効果未所持」は “3列すべて空” のカードだけ通す
+        // 特殊効果：選択された効果のいずれかに一致すれば表示する。
+        // 旧互換の未所持判定も保持する。
         if (key === 'ability') {
         const hasAny = isTrue_(card.dataset.has_ability);
 
@@ -2336,6 +2528,9 @@
         // それ以外：選ばれた ability_* のどれかが true ならOK
         return selectedValues.some(v => isTrue_(card.dataset[v]));
         }
+
+        // BPは複数の効果を持つカードがあるため、選択した分類のいずれかに一致する。
+        if (key === 'bp') return selectedValues.some(value => cardData.bp[value] === true);
 
         // ✅ misc（その他）：複合条件は OR（どれか当たればOK）
         if (key === 'misc') {
@@ -2418,7 +2613,8 @@
         window.dispatchEvent(new Event('cards-filter:updated'));
 
         try { window.applyGrayscaleFilter?.(); } catch {}
-        try { closeCgPreviewRow_(); } catch {} //フィルターが変わったらプレビューは閉じる
+        // モーダル内ではグループのプレビューを維持し、検索条件の変更と分離する。
+        if (document.getElementById('filterModal')?.style.display !== 'flex') closeCgPreviewRow_();
         renderActiveFilterChips();
         try { renderEmptyState_(visibleCount); } catch {}
     }
@@ -2722,7 +2918,7 @@
         // ✅ 通常フィルター：selected トグル
         if (group) {
         // 単一選択にしたいグループがあればここに追加（例：BPなどを単一にするなら）
-        // const isSingle = (group.dataset.key === 'BP（ブレッシングポイント）要素');
+        // const isSingle = (group.dataset.key === 'BP要素');
 
         // 基本は複数選択OKなので toggle
         btn.classList.toggle('selected');
@@ -2741,7 +2937,16 @@
         });
         document.addEventListener('keydown', (e) => {
         const modal = document.getElementById('filterModal');
-        if (e.key === 'Escape' && modal && modal.style.display === 'flex') closeFilterModal();
+        if (e.key === 'Escape' && modal && modal.style.display === 'flex') {
+            const menu = modal.querySelector('#filter-jump-menu');
+            if (menu && !menu.hidden) {
+                setFilterJumpMenuOpen_(false);
+                modal.querySelector('.filter-jump-toggle')?.focus();
+                e.preventDefault();
+                return;
+            }
+            closeFilterModal();
+        }
 
         const drop = e.target?.closest?.('.cg-drop');
             if (!drop) return;

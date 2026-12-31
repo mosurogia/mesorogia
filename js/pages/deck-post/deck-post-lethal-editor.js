@@ -31,7 +31,7 @@
       deck,
       normCd5: cd => String(cd || '').padStart(5, '0'),
       getCard: cd => window.cardMap?.[cd] || null,
-      imgSrcOf: cd => window.getCardImageSrc?.(cd) || `img/${cd}.webp`,
+      imgSrcOf: cd => window.getCardImageSrc?.(cd) || `img/cards/${cd}.webp`,
       getDeckEntriesSorted: () => Object.entries(deck).sort(([a], [b]) => a.localeCompare(b)),
     });
     registry().init({ getDeckCount: cd => Number(deck[cd] || 0) });

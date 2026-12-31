@@ -424,7 +424,7 @@
     }
 
     const cd = normalizeCd5_(card.cd || sourceCard.dataset?.cd);
-    img.src = cd ? `img/${cd}.webp` : 'img/00000.webp';
+    img.src = cd ? `img/cards/${cd}.webp` : 'img/cards/00000.webp';
   }
 
   function resetSourceCardImage_(detailEl) {
@@ -937,7 +937,7 @@
       const saveBtn = document.createElement('button');
       saveBtn.type = 'button';
       saveBtn.className = 'card-detail-action-btn';
-      saveBtn.textContent = '画像保存';
+      saveBtn.textContent = '画像化';
       saveBtn.disabled = !normalizeCd5_(cd) || normalizeCd5_(cd) === '00000';
       saveBtn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -1064,7 +1064,7 @@
     btn.innerHTML = `
       <img
         class="zoom-ic"
-        src="./img/zoom_in_24.svg"
+        src="./img/icons/zoom_in_24.svg"
         alt=""
         aria-hidden="true"
         decoding="async"
@@ -1245,33 +1245,35 @@
               <div class="card-detail-modal-title-row">
                 <h3 id="cardDetailModalTitle" class="card-detail-modal-title"></h3>
 
-                <button type="button" class="card-detail-favorite card-detail-modal-favorite" id="cardDetailModalFavorite"
-                  aria-label="お気に入りに追加" aria-pressed="false" title="お気に入りに追加">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3L12 17.4l-5.6 3 1.1-6.3-4.6-4.5 6.3-.9Z"/></svg>
-                </button>
+                <div class="card-detail-modal-actions">
+                  <button type="button" class="card-detail-favorite card-detail-modal-favorite" id="cardDetailModalFavorite"
+                    aria-label="お気に入りに追加" aria-pressed="false" title="お気に入りに追加">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.5 1.1 6.3L12 17.4l-5.6 3 1.1-6.3-4.6-4.5 6.3-.9Z"/></svg>
+                  </button>
 
-                <button
-                  type="button"
-                  class="card-detail-modal-move-hint"
-                  id="cardDetailModalDragHandle"
-                  aria-label="ドラッグして移動"
-                  title="ドラッグして移動"
-                >≡</button>
+                  <button
+                    type="button"
+                    class="card-detail-modal-save"
+                    id="cardDetailModalSave"
+                    aria-label="画像化"
+                    title="画像化"
+                  >画像化</button>
 
-                <button
-                  type="button"
-                  class="card-detail-modal-save"
-                  id="cardDetailModalSave"
-                  aria-label="画像保存"
-                  title="画像保存"
-                >保存</button>
+                  <button
+                    type="button"
+                    class="card-detail-modal-move-hint"
+                    id="cardDetailModalDragHandle"
+                    aria-label="ドラッグして移動"
+                    title="ドラッグして移動"
+                  >≡</button>
 
-                <button
-                  type="button"
-                  class="card-detail-modal-close"
-                  id="cardDetailModalClose"
-                  aria-label="閉じる"
-                >&times;</button>
+                  <button
+                    type="button"
+                    class="card-detail-modal-close"
+                    id="cardDetailModalClose"
+                    aria-label="閉じる"
+                  >&times;</button>
+                </div>
 
                 <div class="card-detail-modal-help" id="cardDetailModalHelp" role="status" hidden>
                   <span><b>≡</b>：ドラッグで移動</span>
@@ -1446,7 +1448,7 @@
       onclone: (doc) => {
         const modalContent = doc.querySelector('#cardDetailModalContent');
         const titleRow = doc.querySelector('#cardDetailModalContent .card-detail-modal-title-row');
-        titleRow?.querySelectorAll('button').forEach((button) => button.remove());
+        titleRow?.querySelector('.card-detail-modal-actions')?.remove();
         if (titleRow) titleRow.style.gridTemplateColumns = 'minmax(0, 1fr)';
         const title = titleRow?.querySelector('.card-detail-modal-title');
         if (title) title.style.gridColumn = '1 / -1';
@@ -1684,10 +1686,10 @@
     }
 
     if (img) {
-      const imageBasePath = String(options.imageBasePath || 'img/');
+      const imageBasePath = String(options.imageBasePath || 'img/cards/');
       img.alt = info.name || '';
 
-      if (typeof window.setCardImageSrc === 'function' && imageBasePath === 'img/') {
+      if (typeof window.setCardImageSrc === 'function' && imageBasePath === 'img/cards/') {
         window.setCardImageSrc(img, info);
       } else {
         img.src = `${imageBasePath}${cd}.webp`;

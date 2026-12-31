@@ -11,7 +11,8 @@
 
   const BASE = 'js/pages/deckmaker/';
 
-  const FILES = [
+  const configuredScripts = window.MESOROGIA_PWA_CACHE_CONFIG?.deckmakerScripts || [];
+  const FILES = configuredScripts.length ? configuredScripts.map(item => item.file) : [
     'deckmaker-entry.js',
     'deckmaker-deck.js',
     'deckmaker-lethal-post.js',
@@ -32,11 +33,17 @@
 
   function buildScriptUrl_(file, retry) {
     const params = new URLSearchParams();
-    const draftFiles = ['deckmaker-deck.js', 'deckmaker-post.js', 'deckmaker-campaign.js'];
-    const version = draftFiles.includes(file)
+    const draftFiles = ['deckmaker-post.js', 'deckmaker-campaign.js'];
+    const selected = configuredScripts.find(item => item.file === file);
+    const version = selected?.version || (['deckmaker-post.js', 'deckmaker-deck.js'].includes(file)
+      ? '2026-12-23-post-reset-003'
+      : draftFiles.includes(file)
       ? '2026-12-09-campaign-draft-id-001'
       : (file === 'deckmaker-shortage-ui.js' ? '2026-11-01-row-display-order-001'
-        : file === 'deckmaker-tabs.js' ? '2026-12-09-app-deck-return-001' : getAssetVersion_());
+        : ['deckmaker-deck.js', 'deckmaker-tabs.js'].includes(file) ? '2026-12-15-restored-deck-guide-001'
+        : file === 'deckmaker-entry.js' ? '2026-12-15-race-start-guide-001'
+        : file === 'deckmaker-lethal-post.js' ? '2026-12-23-damage-picker-002'
+        : file === 'deckmaker-mulligan.js' ? '2026-12-15-mulligan-narrow-011' : getAssetVersion_()));
     params.set('v', version);
     if (retry) {
       params.set('retry', String(retry));

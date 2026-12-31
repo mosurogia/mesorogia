@@ -576,12 +576,12 @@
       }
 
       const img = document.createElement('img');
-      img.src = `img/${cd5}.webp`;
+      img.src = `img/cards/${cd5}.webp`;
       img.alt = c?.name || '';
       img.loading = 'lazy';
       img.onerror = () => {
         img.onerror = null;
-        img.src = 'img/00000.webp';
+        img.src = 'img/cards/00000.webp';
       };
 
       cell.appendChild(img);
@@ -647,7 +647,7 @@
     const name = cd5
       ? ((cardMap[cd5] || {}).name || 'カード名未登録')
       : 'カードを選択';
-    const img = cd5 ? `img/${cd5}.webp` : 'img/00000.webp';
+    const img = cd5 ? `img/cards/${cd5}.webp` : 'img/cards/00000.webp';
 
     const div = document.createElement('div');
     div.className = 'post-card-note';
@@ -657,7 +657,7 @@
     div.innerHTML = `
       <div class="left">
         <div class="thumb">
-          <img alt="" src="${img}" onerror="this.onerror=null;this.src='img/00000.webp'">
+          <img alt="" src="${img}" onerror="this.onerror=null;this.src='img/cards/00000.webp'">
         </div>
         <div class="actions">
           <button type="button" class="note-move" data-dir="-1">↑</button>
@@ -1418,7 +1418,7 @@
       );
 
       const img = rowEl.querySelector('.thumb img');
-      if (img) img.src = `img/${cd5}.webp`;
+      if (img) img.src = `img/cards/${cd5}.webp`;
 
       syncCardNotesHidden_(rootEl);
 

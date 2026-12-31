@@ -950,8 +950,15 @@
       }
       if (savedAtWrap) savedAtWrap.hidden = !savedAtText;
       if (failedCount > 0) {
-        setOfflineCardError_('一部の画像を保存できませんでした。通信状態を確認してもう一度保存してください。');
+        setOfflineCardError_('一部のデータを保存できませんでした。通信状態を確認してもう一度保存してください。');
       }
+      return;
+    }
+
+    if (state === 'outdated') {
+      setStatus_('offline-card-save-status', '再保存が必要');
+      if (progress) progress.textContent = '保存データを更新してください。';
+      if (savedAtWrap) savedAtWrap.hidden = true;
       return;
     }
 
@@ -969,8 +976,15 @@
   }
 
   function refreshOfflineCards_() {
-    const status = window.MesorogiaOfflineCards?.getStatus?.() || {};
+    const api = window.MesorogiaOfflineCards;
+    const status = api?.getStatus?.() || {};
     renderOfflineCardStatus_(status);
+    if (status.state === 'saved') {
+      api?.checkStatus?.().then((checked) => {
+        const current = api.getStatus();
+        if (current.state === 'saved' && current.savedAt === status.savedAt) renderOfflineCardStatus_(checked);
+      }).catch(() => {});
+    }
   }
 
   async function saveOfflineCards_(button) {

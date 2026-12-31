@@ -78,6 +78,13 @@
       "selector": "#pack-kryptos-of-the-abyss"
     },
     {
+      "en": "Land of Curiosities",
+      "jp": "小さな不思議の国",
+      "slug": "land-of-curiosities",
+      "key": "land-of-curiosities",
+      "selector": "#pack-land-of-curiosities"
+    },
+    {
       "en": "コラボカード",
       "jp": "",
       "slug": "コラボカード",
@@ -104,6 +111,7 @@
     "Illustrated Illusion",
     "Juggernaut Incarnate",
     "Kryptos of the Abyss",
+    "Land of Curiosities",
     "コラボカード",
     "その他特殊カード"
   ]

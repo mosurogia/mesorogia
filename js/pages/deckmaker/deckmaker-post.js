@@ -316,6 +316,7 @@
 
     dst.value = src.value || '';
     bindLimitStatus_(dst, POST_DECK_NOTE_MAX_LENGTH, 'デッキ解説', 'post-note-full-char-limit');
+    setupNoteClearButton_(dst, 'post-note-full-char-limit', 'post-note-full-reset');
 
     // 右ペイン：デッキ一覧を軽量レンダリング
     const side = document.getElementById('note-side-list');
@@ -338,8 +339,8 @@
         const cd5 = window.normCd5 ? window.normCd5(cd) : String(cd ?? '').trim().padStart(5,'0').slice(0,5);
         img.alt = '';
         img.loading = 'lazy';
-        img.src = `img/${cd5}.webp`;
-        img.onerror = () => { img.src = 'img/00000.webp'; };
+        img.src = `img/cards/${cd5}.webp`;
+        img.onerror = () => { img.src = 'img/cards/00000.webp'; };
         img.style.width = '56px';
         img.style.borderRadius = '6px';
 
@@ -420,6 +421,33 @@
     }
 
     setAll(postDeckName?.value || infoDeckName?.value || '');
+  }
+
+  // 通常表示と全表示のどちらからでもデッキ解説だけをクリアする。
+  function setupNoteClearButton_(note, statusClass, buttonId){
+    if (!note || document.getElementById(buttonId)) return;
+    const status = ensureLimitStatus_(note, statusClass);
+    if (!status) return;
+    const actions = document.createElement('div');
+    actions.className = 'post-note-actions';
+    status.before(actions);
+    actions.appendChild(status);
+    const clearButton = document.createElement('button');
+    clearButton.type = 'button';
+    clearButton.id = buttonId;
+    clearButton.className = 'post-note-reset';
+    clearButton.textContent = '解説クリア';
+    clearButton.setAttribute('aria-label', 'デッキ解説をクリア');
+    clearButton.title = 'デッキ解説のみをクリア';
+    clearButton.addEventListener('click', () => {
+      if (!note.value) return;
+      if (!window.confirm('デッキ解説のみをクリアします。よろしいですか？')) return;
+      if (window.backupDeckmakerNow?.() === false) return;
+      writePostNote('');
+      note.dispatchEvent(new Event('input', { bubbles: true }));
+      note.focus();
+    });
+    actions.appendChild(clearButton);
   }
 
   function bindNoteFullModal_(){
@@ -536,7 +564,7 @@
 
     const cdToImg = (cd) => {
       const cd5 = window.normCd5 ? window.normCd5(cd) : String(cd ?? '').trim().padStart(5,'0').slice(0,5);
-      return `img/${cd5 || '00000'}.webp`;
+      return `img/cards/${cd5 || '00000'}.webp`;
     };
     const cdToName = (cd) => (window.cardMap?.[cd]?.name) || '';
 
@@ -572,7 +600,7 @@
       imgEl.alt = '';
       imgEl.loading = 'lazy';
       imgEl.src = cdToImg(cd);
-      imgEl.onerror = () => { imgEl.src = 'img/00000.webp'; };
+      imgEl.onerror = () => { imgEl.src = 'img/cards/00000.webp'; };
     }
 
     function syncFromDomToState() {
@@ -661,7 +689,7 @@
         item.innerHTML = `
           <div class="left">
             <div class="thumb">
-              <img alt="" src="${cdToImg(cd)}" onerror="this.src='img/00000.webp'">
+              <img alt="" src="${cdToImg(cd)}" onerror="this.src='img/cards/00000.webp'">
             </div>
             <div class="actions">
               <button type="button" class="note-move" data-dir="-1" title="上へ">↑</button>
@@ -1012,7 +1040,7 @@
         refreshBtn.type = 'button';
         refreshBtn.className = 'user-tag-suggest-refresh';
         const refreshIcon = document.createElement('img');
-        refreshIcon.src = 'img/user-tag-refresh.png';
+        refreshIcon.src = 'img/icons/user-tag-refresh.png';
         refreshIcon.alt = '';
         refreshIcon.setAttribute('aria-hidden', 'true');
         refreshIcon.draggable = false;
@@ -1550,6 +1578,7 @@
     const restoreBtn = document.getElementById('post-draft-restore');
     const historySelect = document.getElementById('post-history-select');
     const historyRestore = document.getElementById('post-history-restore');
+    const postInputReset = document.getElementById('post-input-reset');
     let saveFailureNotified = false;
     let historyRows = [];
     window.addEventListener('deckmaker:save-status', (event) => {
@@ -1677,6 +1706,15 @@
       window.refreshPostSummary?.();
       refreshStatus_();
       setOpen_(false);
+    });
+
+    postInputReset?.addEventListener('click', () => {
+      const ok = window.confirm('デッキ解説・カード解説・タグ・登録リーサル・共有コード・投稿同意をリセットします。\nデッキ本体・名前・代表カード、投稿者情報、保存した下書きと履歴は残ります。\nよろしいですか？');
+      if (!ok) return;
+      if (!resetPostedInputs_({ preserveGameUserId: true })) return;
+      setOpen_(false);
+      toggle.focus();
+      showPostToast('投稿用入力をリセットしました。', 'success');
     });
 
     document.addEventListener('click', (e) => {
@@ -2063,8 +2101,8 @@
   let _lastPostedId = '';
 
   // 投稿用入力だけを消す。デッキ本体・名前・代表カード・投稿者情報は維持する。
-  function resetPostedInputs_(){
-    if (window.persistDeckmakerPostReset?.() !== true) {
+  function resetPostedInputs_({ preserveGameUserId = false } = {}){
+    if (window.persistDeckmakerPostReset?.({ preserveGameUserId }) !== true) {
       showPostToast('保存に失敗したためリセットを中止しました。入力内容は残っています。', 'error', true);
       return false;
     }
@@ -2952,27 +2990,7 @@
     // 入力監視（note / user-tag追加でautosave）
     const note = document.getElementById('post-note');
     bindLimitStatus_(note, POST_DECK_NOTE_MAX_LENGTH, 'デッキ解説', 'post-note-char-limit');
-    if (note && !document.getElementById('post-note-reset')) {
-      const status = ensureLimitStatus_(note, 'post-note-char-limit');
-      const actions = document.createElement('div');
-      actions.className = 'post-note-actions';
-      status.before(actions);
-      actions.appendChild(status);
-      const reset = document.createElement('button');
-      reset.type = 'button';
-      reset.id = 'post-note-reset';
-      reset.className = 'post-note-reset';
-      reset.textContent = '解説リセット';
-      reset.addEventListener('click', () => {
-        if (!note.value) return;
-        if (!window.confirm('デッキ解説のみをリセットします。よろしいですか？')) return;
-        if (window.backupDeckmakerNow?.() === false) return;
-        writePostNote('');
-        note.dispatchEvent(new Event('input', { bubbles: true }));
-        note.focus();
-      });
-      actions.appendChild(reset);
-    }
+    setupNoteClearButton_(note, 'post-note-char-limit', 'post-note-reset');
     note?.addEventListener('input', () => {
       updateLimitStatus_(note, POST_DECK_NOTE_MAX_LENGTH, 'デッキ解説', 'post-note-char-limit');
       window.scheduleAutosave?.();

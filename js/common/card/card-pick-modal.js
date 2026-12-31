@@ -72,10 +72,10 @@
     panel.className = 'card-pick-filters';
     panel.innerHTML = `
       <div class="type-quick-filter card-pick-type-filter" aria-label="タイプで絞り込み">
-        ${makeTypeButtonHtml_('', 'img/type-all.webp', 'All', true)}
-        ${makeTypeButtonHtml_('チャージャー', 'img/type-charger.webp', 'Charger', false)}
-        ${makeTypeButtonHtml_('アタッカー', 'img/type-attacker.webp', 'Attacker', false)}
-        ${makeTypeButtonHtml_('ブロッカー', 'img/type-blocker.webp', 'Blocker', false)}
+        ${makeTypeButtonHtml_('', 'img/icons/type-all.webp', 'All', true)}
+        ${makeTypeButtonHtml_('チャージャー', 'img/icons/type-charger.webp', 'Charger', false)}
+        ${makeTypeButtonHtml_('アタッカー', 'img/icons/type-attacker.webp', 'Attacker', false)}
+        ${makeTypeButtonHtml_('ブロッカー', 'img/icons/type-blocker.webp', 'Blocker', false)}
       </div>
 
       <div class="card-pick-folder-row">
@@ -419,10 +419,10 @@
         <button type="button" class="card-pick-item" data-cd="${escHtml_(cd5)}" data-name="${escHtml_(name)}" title="${escHtml_(name)}">
           <img
             class="card-pick-img"
-            src="img/${escHtml_(cd5)}.webp"
+            src="img/cards/${escHtml_(cd5)}.webp"
             alt="${escHtml_(name)}"
             loading="lazy"
-            onerror="this.onerror=null;this.src='img/00000.webp';"
+            onerror="this.onerror=null;this.src='img/cards/00000.webp';"
           >
         </button>
       `;

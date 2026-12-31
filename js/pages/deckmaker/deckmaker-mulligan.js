@@ -14,9 +14,9 @@
  *   - 選択1〜4枚 → 「n枚マリガンする」（手札の selected 枠だけ差し替え）
  * - 残り山札（タイプ別）：常に “手札4枚を除いた山” を集計して表示
  * - 確率表示：
- *   - 初期状態：初期手札パターン（4枚タイプ構成）の確率上位 OUTCOME_LIMIT 件
+ *   - 初期状態：初期手札パターン（4枚タイプ構成）の確率順
  *   - マリガン時：引き直し枚数 k に対して、山札（手札除外）からの超幾何分布で計算
- *   - 「もっと見る」：上位 OUTCOME_LIMIT 件 ⇄ 全件 をトグル
+ *   - 狭い画面では上位4件と展開ボタンを表示し、広い画面では表内をスクロール
  *
  * 【データの前提 / 依存（存在すれば使う）】
  * - window.deck : { cd: count }（デッキ内容。DeckMaker 側が管理）
@@ -45,15 +45,6 @@
 // エントリポイント：DOM取得→不足UI生成→状態初期化→イベント配線→初回deal
 function bootMulliganTrainer(){
     const HAND_SIZE = 4;
-    const OUTCOME_LIMIT = 5;
-
-    // 例①〜例⑳（それ以上は例21みたいに数字で）
-    function formatExampleLabel_(n){
-    const circled = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩',
-            '⑪','⑫','⑬','⑭','⑮','⑯','⑰','⑱','⑲','⑳'];
-    return '例' + (circled[n-1] || String(n));
-    }
-
     // 手札タイプスロットの初期値取得（現在の手札並びをテンプレにする）
     function getInitialHandTypeSlots(){
     const map = window.cardMap || window.allCardsMap || {};
@@ -92,16 +83,12 @@ function bootMulliganTrainer(){
     const state = {
     pool: [],  // 山札（手札４枚以外のデッキリスト）
     hand: [],  // { cd, selected }
-    outcomeExpanded: false, // 確率表示の展開状態
-    outcomeMode: '',
     };
 
-    // 「もっと見る」/「閉じる」
-    document.addEventListener('click', (e) => {
-    const btn = e.target.closest('.mull-outcome-more');
-    if (!btn) return;
-    state.outcomeExpanded = !state.outcomeExpanded;
-    refreshUI(); // 再描画（rowsは軽いので再計算でOK）
+    // 使い方はタブの隣のボタンから確認する。
+    const help = document.getElementById('mulligan-help');
+    document.getElementById('mulligan-help-btn')?.addEventListener('click', () => {
+        if (help && !help.open) help.showModal();
     });
 
     // cd→枚数 のMapを作る
@@ -179,9 +166,8 @@ function bootMulliganTrainer(){
 
     chips.appendChild(ul);
 
-    // ✅ hand-area の “直前” に入れる（上に出る）
-    const hand = layout.querySelector('#mull-hand');
-    layout.insertBefore(chips, hand || layout.firstChild);
+    // 手札と不足メッセージの下、操作ボタンの前に入れる。
+    layout.insertBefore(chips, layout.querySelector('.mull-actions'));
     }
     return chips;
     }
@@ -199,7 +185,7 @@ function bootMulliganTrainer(){
     img.alt = '';
     img.decoding = 'async';
     img.loading  = 'lazy';
-    img.src      = `img/${slot.cd}.webp`;
+    img.src      = `img/cards/${slot.cd}.webp`;
     img.onerror  = function(){
     this.remove();
     const title = document.createElement('div');
@@ -275,37 +261,10 @@ function bootMulliganTrainer(){
     }
     return counts;
     }
-    //「もっと見る」ボタン生成
-    function renderOutcomeMoreButton_(rowsLen){
-    const moreHost = els.outcomeBox;
-    const needMore = rowsLen > OUTCOME_LIMIT;
-    if (!moreHost) return;
-
-    let btn = moreHost.querySelector('.mull-outcome-more');
-
-    if (!needMore) {
-    if (btn) btn.remove();
-    return;
-    }
-
-    if (!btn) {
-    btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'mull-outcome-more';
-    moreHost.appendChild(btn);
-    }
-
-    btn.textContent = state.outcomeExpanded
-    ? '閉じる'
-    : `もっと見る（残り${rowsLen - OUTCOME_LIMIT}件）`;
-    }
-
-
     //初期手札タイプ構成表示
     function renderInitialHandOutcome() {
-    const grid = document.querySelector('.mull-outcome-grid');
-    const note = document.querySelector('.mull-outcome-note');
-    if (!grid || !note) return;
+    const grid = els.outcomeBox.querySelector('.mull-outcome-grid');
+    if (!grid) return;
 
     // 初期手札のタイプ配列（すでにある state.hand を使用）
     const map = window.cardMap || window.allCardsMap || {};
@@ -336,8 +295,6 @@ function bootMulliganTrainer(){
     row.appendChild(pct);
     grid.appendChild(row);
 
-    // 文言
-    note.textContent = '初期手札のタイプ構成です';
     }
 
     // 初期手札タイプ構成確率計算＆表示
@@ -380,25 +337,17 @@ function bootMulliganTrainer(){
 
     rows.sort((x,y)=> y.p - x.p);
 
-    const limit = state.outcomeExpanded ? rows.length : OUTCOME_LIMIT;
-    const shown = rows.slice(0, limit);
-
-    grid.innerHTML = shown.map((r, idx) => `
+    grid.innerHTML = rows.map(r => `
     <div class="mull-outcome-row2">
-    <div style="display:flex; align-items:center;">
-    <span class="mull-outcome-rank">${formatExampleLabel_(idx+1)}</span>
     <div class="mull-outcome-hand">
     ${(r.typeArr||[]).map(t => `
     <div class="mull-outcome-card" data-type="${t}"></div>
     `).join('')}
     </div>
-    </div>
     <div class="mull-outcome-pct">${(r.p*100).toFixed(2)}%</div>
     </div>
     `).join('');
 
-    // 共通の「もっと見る」ボタン（初期手札でも表示制御）
-    renderOutcomeMoreButton_(rows.length);
     }
 
     // マリガン後の手札タイプ構成確率計算＆表示
@@ -411,8 +360,7 @@ function bootMulliganTrainer(){
     if (k <= 0){
     els.outcomeBox.innerHTML = `
     <div class="mull-remaining-title">マリガン後の手札</div>
-    <div class="mull-outcome-note">初期手札のタイプ構成です</div>
-    <div class="mull-outcome-grid"></div>
+    <div class="mull-outcome-grid" tabindex="0" role="region" aria-label="手札の組み合わせと確率"></div>
     `;
     renderInitialHandOutcome(); // ★ここで初期手札を描画
     return;
@@ -478,19 +426,12 @@ function bootMulliganTrainer(){
     // 確率高い順
     rows.sort((x,y)=> y.p - x.p);
 
-    const limit = state.outcomeExpanded ? rows.length : OUTCOME_LIMIT;
-    const shown = rows.slice(0, limit);
-    // 上位10件まで
-    //rows.length = Math.min(rows.length, 10);
-
     // 表示
     els.outcomeBox.innerHTML = `
     <div class="mull-remaining-title">マリガン後の手札</div>
-    <div class="mull-outcome-grid">
-    ${shown.map((r, idx) => `
+    <div class="mull-outcome-grid" tabindex="0" role="region" aria-label="手札の組み合わせと確率">
+    ${rows.map(r => `
     <div class="mull-outcome-row2">
-    <div style="display:flex; align-items:center;">
-    <span class="mull-outcome-rank">${formatExampleLabel_(idx+1)}</span>
     <div class="mull-outcome-hand">
         ${(r.typeArr || []).map((t, i) => {
         const h = state.hand[i];
@@ -498,8 +439,8 @@ function bootMulliganTrainer(){
         const cd = isKept ? String(h.cd) : '';
         const imgHtml = isKept
             ? `<img alt="" loading="lazy" decoding="async"
-                    src="img/${cd}.webp"
-                    onerror="this.src='img/00000.webp'">`
+                    src="img/cards/${cd}.webp"
+                    onerror="this.src='img/cards/00000.webp'">`
             : '';
 
         return `
@@ -511,13 +452,11 @@ function bootMulliganTrainer(){
         `;
         }).join('')}
     </div>
-    </div>
     <div class="mull-outcome-pct">${(r.p*100).toFixed(2)}%</div>
     </div>
     `).join('')}
     </div>
     `;
-    renderOutcomeMoreButton_(rows.length);
     }
 
 
@@ -556,6 +495,33 @@ function bootMulliganTrainer(){
     });
 
 
+    // 狭い画面では、上位4件の直後で残りの候補を開閉する。
+    function addOutcomeDisclosure(){
+        const grid = els.outcomeBox?.querySelector('.mull-outcome-grid');
+        const rows = grid?.querySelectorAll('.mull-outcome-row2');
+        if (!rows || rows.length <= 4) return;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'mull-outcome-more';
+        const moreLabel = `残りを見る（${rows.length - 4}件）`;
+        button.setAttribute('aria-expanded', 'false');
+        button.textContent = moreLabel;
+        button.addEventListener('click', () => {
+            const open = button.getAttribute('aria-expanded') !== 'true';
+            button.setAttribute('aria-expanded', String(open));
+            button.textContent = open ? '閉じる' : moreLabel;
+            if (open) {
+                grid.appendChild(button);
+            } else {
+                grid.insertBefore(button, rows[4]);
+                button.scrollIntoView({ block: 'nearest' });
+            }
+            button.focus({ preventScroll: true });
+        });
+        grid.insertBefore(button, rows[4]);
+    }
+
     // UI活性とボタン文言切替（単一ボタン仕様）
     function refreshUI(){
     const deckSize = Object.values(getDeckObject()).reduce((a,b)=>a+(b|0),0);
@@ -565,7 +531,6 @@ function bootMulliganTrainer(){
     const selN = state.hand.filter(h => h.selected).length;
     const livePoolLen = buildPoolExcludingCurrentHand().length;
     const canMull = hasDeck && selN > 0 && livePoolLen >= selN;
-    const mode = (selN === 0) ? 'initial' : 'mull';
 
     // 警告
     if (!hasDeck) {
@@ -588,23 +553,18 @@ function bootMulliganTrainer(){
 
     renderRemainingByType();
 
-    // ✅ モードが変わった時だけ「閉じる」に戻す
-    if (state.outcomeMode !== mode) {
-    state.outcomeExpanded = false;
-    state.outcomeMode = mode;
-    }
-
     if (selN === 0) {
     if (els.outcomeBox) {
     els.outcomeBox.innerHTML = `
     <div class="mull-remaining-title">初期手札パターンの目安</div>
-    <div class="mull-outcome-grid"></div>
+    <div class="mull-outcome-grid" tabindex="0" role="region" aria-label="手札の組み合わせと確率"></div>
     `;
     }
     renderInitialHandOutcomeProbs();
     } else {
     renderMulliganOutcomeProbs();
     }
+    addOutcomeDisclosure();
     }
 
 

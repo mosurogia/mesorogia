@@ -45,8 +45,8 @@
 
     const opts = options || {};
     const emptyText = String(opts.emptyText || 'デッキが空です');
-    const imageBase = String(opts.imageBase || 'img/');
-    const fallbackSrc = String(opts.fallbackSrc || 'img/00000.webp');
+    const imageBase = String(opts.imageBase || 'img/cards/');
+    const fallbackSrc = String(opts.fallbackSrc || 'img/cards/00000.webp');
     const cardClass = String(opts.cardClass || 'deckpeek-card');
     const badgeClass = String(opts.badgeClass || 'count-badge');
 

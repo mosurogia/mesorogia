@@ -193,13 +193,13 @@
           button.title = cardName;
           const cardImage = document.createElement('img');
           cardImage.className = 'lethal-planner__registered-card-image';
-          cardImage.src = window.getCardImageSrc?.(step.cardId) || `img/${step.cardId}.webp`;
+          cardImage.src = window.getCardImageSrc?.(step.cardId) || `img/cards/${step.cardId}.webp`;
           cardImage.alt = cardName;
           cardImage.loading = 'lazy';
           cardImage.onerror = () => {
             if (cardImage.dataset.fallbackApplied) return;
             cardImage.dataset.fallbackApplied = '1';
-            cardImage.src = 'img/00000.webp';
+            cardImage.src = 'img/cards/00000.webp';
           };
           button.appendChild(cardImage);
           cards.appendChild(button);
@@ -235,18 +235,45 @@
       return false;
     }
     const candidates = window.getLethalPlannerPlanCandidates?.() || { values: [], total: composerStatus.total, variants: [] };
-    const selectedVariants = candidates.variants.filter(variant => selectedCandidateKeys.has(variantKey_(variant)));
+    const selectedVariants = candidates.variants.length === 1
+      ? candidates.variants
+      : candidates.variants.filter(variant => selectedCandidateKeys.has(variantKey_(variant)));
     if (!selectedVariants.length) {
       showRegistrationError_('アタッカーを選択してください。');
       return false;
     }
     const key = expressionKey_(candidates.values);
     if (Number.isInteger(editingPlanIndex) && plans[editingPlanIndex]) {
-      plans[editingPlanIndex] = {
-        values: candidates.values.map(Number),
-        total: Number(candidates.total),
-        variants: selectedVariants.map(clone_),
-      };
+      const original = plans[editingPlanIndex];
+      // 編集欄に読み込んだ先頭の構成だけを変更し、他の登録済み構成は残す。
+      const siblings = original.variants.slice(1);
+      const sameFormula = expressionKey_(original.values) === key;
+      let destination = sameFormula ? original
+        : plans.find(plan => plan !== original && expressionKey_(plan.values) === key);
+      if (!destination && siblings.length && plans.length >= MAX_LETHAL_PLANS) {
+        showRegistrationError_(`リーサルプランは${MAX_LETHAL_PLANS}種類まで登録できます。`);
+        return false;
+      }
+      const edited = selectedVariants.map(clone_);
+      const keep = sameFormula ? siblings : (destination?.variants || []);
+      const signatures = new Set(keep.map(variantKey_));
+      const variants = [...keep];
+      for (const variant of edited) {
+        const signature = variantKey_(variant);
+        if (signatures.has(signature)) continue;
+        signatures.add(signature);
+        if (sameFormula) variants.unshift(variant);
+        else variants.push(variant);
+      }
+      if (!sameFormula && siblings.length) original.variants = siblings;
+      if (destination) {
+        destination.variants = variants;
+        if (!sameFormula && !siblings.length) plans.splice(editingPlanIndex, 1);
+      } else {
+        destination = { values: candidates.values.map(Number), total: Number(candidates.total), variants };
+        if (siblings.length) plans.push(destination);
+        else plans[editingPlanIndex] = destination;
+      }
       render_();
       window.scheduleAutosave?.();
       window.refreshPostSummary?.();
@@ -311,9 +338,22 @@
 
   function syncPostPlanner_() {
     hideValueCardsPreview_();
-    copyPlannerContent_('lethal-planner-auto-results', 'post-lethal-auto-results');
     copyPlannerContent_('lethal-planner-expression', 'post-lethal-expression');
-    copyPlannerContent_('lethal-planner-groups', 'post-lethal-groups');
+    copyPlannerContent_('lethal-planner-picker', 'post-lethal-picker');
+    const picker = document.getElementById('lethal-planner-picker');
+    const postPicker = document.getElementById('post-lethal-picker');
+    if (picker && postPicker) {
+      postPicker.hidden = picker.hidden;
+      ['is-editing', 'is-reordering'].forEach(className => {
+        postPicker.classList.toggle(className, picker.classList.contains(className));
+      });
+    }
+    const expression = document.getElementById('lethal-planner-expression');
+    const postExpression = document.getElementById('post-lethal-expression');
+    if (expression && postExpression) postExpression.classList.toggle('is-reordering', expression.classList.contains('is-reordering'));
+    document.querySelectorAll('#post-lethal-expression [aria-controls="lethal-planner-picker"]').forEach(button => {
+      button.setAttribute('aria-controls', 'post-lethal-picker');
+    });
     const sourcePlanner = document.getElementById('lethal-planner');
     const postPlanner = document.querySelector?.('.post-lethal-card-modal__content');
     if (sourcePlanner && postPlanner) {
@@ -332,10 +372,19 @@
     const candidatesHeader = document.querySelector?.('.post-lethal-modal-candidates');
     const toggle = document.getElementById('post-lethal-candidate-toggle');
     const registerButton = document.getElementById('lethal-planner-register');
-    if (candidatesHeader) candidatesHeader.hidden = false;
-    list.hidden = !isRegisterableDamage;
-    if (registerButton) registerButton.hidden = !isRegisterableDamage;
-    if (!isRegisterableDamage) {
+    const hasSingleVariant = candidates.variants.length === 1;
+    if (candidatesHeader) candidatesHeader.hidden = !isRegisterableDamage || candidates.variants.length < 2;
+    list.hidden = !isRegisterableDamage || hasSingleVariant;
+    if (registerButton) {
+      registerButton.hidden = false;
+      registerButton.disabled = !isRegisterableDamage || !candidates.variants.length;
+      registerButton.textContent = !isRegisterableDamage
+        ? 'あと' + Math.max(0, 30 - (Number(candidates.total) || 0)) + '打点で登録'
+        : Number.isInteger(editingPlanIndex) ? '変更を保存'
+          : hasSingleVariant ? 'この組み合わせを登録' : '選択した組み合わせを登録';
+    }
+    // 打点欄から一意に決まる場合は、同じカードを再選択させない。
+    if (!isRegisterableDamage || hasSingleVariant) {
       selectedCandidateKeys = new Set();
       candidateExpressionKey = '';
       candidateListExpanded = false;
@@ -405,7 +454,7 @@
         card.title = cardName;
         const image = document.createElement('img');
         image.className = 'lethal-planner__registered-card-image';
-        image.src = window.getCardImageSrc?.(step.cardId) || `img/${step.cardId}.webp`;
+        image.src = window.getCardImageSrc?.(step.cardId) || `img/cards/${step.cardId}.webp`;
         image.alt = cardName;
         image.loading = 'lazy';
         card.appendChild(image);
@@ -460,7 +509,7 @@
     preview.setAttribute('role', 'tooltip');
     cards.slice(0, 5).forEach(card => {
       const image = document.createElement('img');
-      image.src = window.getCardImageSrc?.(card.cardId) || `img/${card.cardId}.webp`;
+      image.src = window.getCardImageSrc?.(card.cardId) || `img/cards/${card.cardId}.webp`;
       image.alt = card.cardName;
       image.title = card.cardName;
       const item = document.createElement('span');
@@ -547,96 +596,32 @@
     document.getElementById('post-lethal-auto')?.addEventListener('click', () => {
       document.getElementById('lethal-planner-auto')?.click?.();
     });
-    document.getElementById('post-lethal-auto-results')?.addEventListener('click', event => {
-      const result = event.target.closest('[data-lethal-auto-index]');
-      if (result) {
-        clickOriginal_(`[data-lethal-auto-index="${result.dataset.lethalAutoIndex}"]`);
-        return;
-      }
-      const toggle = event.target.closest('.lethal-planner__auto-toggle');
-      if (toggle) {
-        if (typeof window.toggleLethalPlannerAutoResults === 'function') {
-          window.toggleLethalPlannerAutoResults();
-        } else {
-          clickOriginal_('.lethal-planner__auto-toggle');
-        }
-        return;
-      }
-      const cardsButton = event.target.closest('.lethal-planner__auto-cards-button');
-      if (cardsButton) {
-        if (typeof window.toggleLethalAutoCardsPopup === 'function') {
-          window.toggleLethalAutoCardsPopup(cardsButton);
-        } else {
-          clickOriginal_('.lethal-planner__auto-cards-button');
-        }
-      }
-    });
-    document.getElementById('post-lethal-groups')?.addEventListener('click', event => {
-      if (valueCardsLongPressButton) {
-        valueCardsLongPressButton = null;
-        event.preventDefault();
-        return;
-      }
-      hideValueCardsPreview_();
-      const value = event.target.closest('[data-lethal-key]');
-      if (value) clickOriginal_(`[data-lethal-key="${CSS.escape(value.dataset.lethalKey)}"]`);
-    });
-    const postGroups = document.getElementById('post-lethal-groups');
-    postGroups?.addEventListener('pointerover', event => {
-      const value = event.target.closest('[data-lethal-key]');
-      if (value && event.pointerType !== 'touch') showValueCardsPreview_(value);
-    });
-    postGroups?.addEventListener('pointerout', event => {
-      const value = event.target.closest('[data-lethal-key]');
-      if (value && !value.contains(event.relatedTarget)) hideValueCardsPreview_();
-    });
-    postGroups?.addEventListener('focusin', event => {
-      const value = event.target.closest('[data-lethal-key]');
-      if (value && !valueCardsPointerStart) showValueCardsPreview_(value);
-    });
-    postGroups?.addEventListener('focusout', hideValueCardsPreview_);
-    postGroups?.addEventListener('pointerdown', event => {
-      hideValueCardsPreview_();
-      valueCardsLongPressButton = null;
-      valueCardsPointerStart = null;
-      const value = event.target.closest('[data-lethal-key]');
-      if (!value || value.disabled || event.pointerType === 'mouse') return;
-      valueCardsPointerStart = { x: event.clientX, y: event.clientY };
-      valueCardsLongPressTimer = window.setTimeout(() => {
-        showValueCardsPreview_(value);
-        if (valueCardsPreview) valueCardsLongPressButton = value;
-      }, 450);
-    });
-    postGroups?.addEventListener('pointermove', event => {
-      if (!valueCardsPointerStart) return;
-      if (Math.hypot(event.clientX - valueCardsPointerStart.x, event.clientY - valueCardsPointerStart.y) > 10) {
-        hideValueCardsPreview_();
-      }
-    });
-    document.addEventListener('pointerup', () => {
-      if (valueCardsLongPressTimer) window.clearTimeout(valueCardsLongPressTimer);
-      valueCardsLongPressTimer = 0;
-      valueCardsPointerStart = null;
-    });
-    postGroups?.addEventListener('pointercancel', () => {
-      valueCardsPointerStart = null;
-      valueCardsLongPressButton = null;
-      hideValueCardsPreview_();
-    });
-    postGroups?.addEventListener('contextmenu', event => {
-      if (valueCardsPointerStart || valueCardsLongPressButton) event.preventDefault();
-    });
-    document.addEventListener('pointerdown', event => {
-      if (!postGroups?.contains(event.target)) hideValueCardsPreview_();
-    });
-    window.addEventListener('scroll', hideValueCardsPreview_, true);
-    window.addEventListener('resize', hideValueCardsPreview_);
-    document.getElementById('post-lethal-expression')?.addEventListener('click', event => {
-      const remove = event.target.closest('.lethal-planner__term-remove');
-      if (remove) {
-        clickOriginal_(`.lethal-planner__term-remove[data-lethal-selection-index="${remove.dataset.lethalSelectionIndex}"]`);
-      }
-    });
+    // 登録画面の操作も、共通の式と候補選択に反映する。
+    const bindDamageControls = (visibleId, originalId) => {
+      document.getElementById(visibleId)?.addEventListener('click', event => {
+        const button = event.target.closest('button');
+        if (!button || button.disabled || button.matches('.lethal-planner__term-order:not([data-lethal-edit])')) return;
+        const attributes = [
+          'data-lethal-add', 'data-lethal-edit', 'data-lethal-reorder',
+          'data-lethal-move-to', 'data-lethal-picker-close', 'data-lethal-pick',
+          'data-lethal-pick-card', 'data-lethal-selection-index',
+        ].filter(attribute => button.hasAttribute(attribute));
+        if (!attributes.length) return;
+        const selector = (button.classList.contains('lethal-planner__term-remove')
+          ? '.lethal-planner__term-remove' : 'button') + attributes.map(attribute =>
+          '[' + attribute + '="' + CSS.escape(button.getAttribute(attribute)) + '"]'
+        ).join('');
+        const original = document.getElementById(originalId)?.querySelector(selector);
+        original?.click();
+        const picker = document.getElementById('post-lethal-picker');
+        const next = !picker?.hidden && visibleId === 'post-lethal-expression'
+          ? picker?.querySelector('button[data-lethal-pick]:not(:disabled)')
+          : document.getElementById(visibleId)?.querySelector(selector);
+        (next || document.querySelector('#post-lethal-expression [data-lethal-add]'))?.focus({ preventScroll: true });
+      });
+    };
+    bindDamageControls('post-lethal-expression', 'lethal-planner-expression');
+    bindDamageControls('post-lethal-picker', 'lethal-planner-picker');
     document.getElementById('post-lethal-card-modal-list')?.addEventListener('click', event => {
       const more = event.target.closest('[data-lethal-candidates-more]');
       if (more) {
@@ -660,16 +645,11 @@
       selectedCandidateKeys = allSelected ? new Set() : new Set(keys);
       syncCardModal_();
     });
-    document.querySelectorAll?.('.post-lethal-card-modal [data-lethal-report]').forEach(button => {
-      button.addEventListener('click', () => {
-        const status = button.closest('.lethal-planner__beta-report')?.querySelector('[data-lethal-copy-status]');
-        window.openLethalReport?.(status);
-      });
-    });
     document.addEventListener('lethal-planner:rendered', syncPostPlanner_);
     document.addEventListener('lethal-planner:cards-rendered', syncCardModal_);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && document.getElementById('post-lethal-card-modal')?.getAttribute('aria-hidden') === 'false') {
+      if (event.key === 'Escape' && !document.querySelector('.lethal-auto-filter-modal:not([hidden]), .lethal-report-dialog[open]') &&
+          document.getElementById('post-lethal-card-modal')?.getAttribute('aria-hidden') === 'false') {
         setModalOpen_(false);
       }
     });

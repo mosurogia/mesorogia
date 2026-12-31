@@ -10,19 +10,32 @@
     const FALLBACK_NEWS_ITEMS = [];
     const FALLBACK_EVENT_ITEMS = [];
     const FALLBACK_FEATURE_ITEMS = [];
+    // シートの画像欄を優先し、未設定の行は機能ごとのサムネイルを使う。
+    const HOME_FEATURE_THUMBNAILS = {
+        4: 'posted-card', 5: 'card-zoom', 6: 'card-list',
+        7: 'deck-editor', 8: 'user-tags', 9: 'collection', 10: 'calendar',
+        11: 'deck-search', 12: 'campaign', 13: 'shortage',
+    };
     const NEWS_CATEGORIES = ['すべて', 'サイト更新', '不具合修正', 'その他'];
-    let currentNewsItems_ = [];
-    let newsModalMode_ = 'list';
-    let selectedNews_ = null;
-    let selectedNewsCategory_ = 'すべて';
     let currentEventItems_ = [];
     let visibleCalendarMonth_ = null;
     let desktopEventTab_ = 'ongoing';
     let desktopSelectedDayKey_ = '';
+    let desktopSelectedItem_ = null;
+    let homeMonthBandObserver_ = null;
     let modalEventTab_ = 'ongoing';
     let modalSelectedDayKey_ = '';
     let summaryEventTab_ = 'ongoing';
     let mobileEventTab_ = 'ongoing';
+
+    function setupHomeAdPreview_() {
+        const isLocal = /^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(location.hostname);
+        if (!isLocal || navigator.standalone === true || !matchMedia('(display-mode: browser)').matches) return;
+        const preview = document.querySelector('[data-home-ad-preview]');
+        const position = new URLSearchParams(location.search).get('ad-preview') ?? 'after-events';
+        if (!preview || !['after-events', 'after-hero'].includes(position)) return;
+        preview.hidden = false;
+    }
 
     function getInitialHomeData_() {
         const dataElement = document.getElementById('home-initial-data');
@@ -151,6 +164,27 @@
         const endDate = entry?.endDate;
         if (!endDate || endDate <= entry.startDate) return startText;
         return `${startText}〜${formatMonthDay_(endDate)}`;
+    }
+
+
+    // 日付だけの項目に時刻を補わず、終了日の午前0時は前日の24:00と表示する。
+    function getHomeEventSchedule_(entry) {
+        const item = entry.item || {};
+        const readClock = (field, dateTime) => {
+            const time = String(field || '').trim();
+            if (/^\d{1,2}:\d{2}$/.test(time)) return time;
+            return String(dateTime || '').match(/[T ](\d{2}:\d{2})/)?.[1] || '';
+        };
+        const startDate = formatMonthDay_(entry.startDate);
+        const endDate = formatMonthDay_(entry.endDate);
+        const start = readClock(item.startTime, item.startAt);
+        let end = readClock(item.endTime, item.endAt);
+        if (end === '00:00' && !item.endTime && entry.endDate
+            && toDateKey_(entry.endDate) !== toDateKey_(parseDate_(item.endAt) || entry.endDate)) end = '24:00';
+        const from = [startDate, start].filter(Boolean).join(' ');
+        const until = [endDate !== startDate && endDate, end].filter(Boolean).join(' ');
+        const text = until ? from + '〜' + until : from + (start ? ' 開始' : '');
+        return { text, start, end };
     }
 
     function getCalendarMonthTabLabels_(monthBase) {
@@ -296,7 +330,7 @@
                 const permanentStart = getPermanentSaleStartDate_(entry);
                 if (permanentStart) return toDateKey_(permanentStart) === toDateKey_(date);
                 const end = entry.endDate && entry.endDate >= entry.startDate ? entry.endDate : entry.startDate;
-                return entry.startDate <= date && date <= end;
+                return toDateKey_(entry.startDate) <= dateKey && dateKey <= toDateKey_(end);
             })
             .sort(compareSaleLineupEntries_);
     }
@@ -345,7 +379,8 @@
         return entries
             .filter((entry) => {
                 const end = entry.endDate && entry.endDate >= entry.startDate ? entry.endDate : entry.startDate;
-                return entry.startDate <= date && date <= end && shouldShowEventInCalendarDay_(entry, date);
+                return toDateKey_(entry.startDate) <= dateKey && dateKey <= toDateKey_(end)
+                    && shouldShowEventInCalendarDay_(entry, date);
             })
             .sort(compareEventEntries_);
     }
@@ -458,64 +493,96 @@
         return `home-news-category--${normalizeNewsCategory_(category)}`;
     }
 
-    function renderNews(items) {
-        const newsItems = Array.isArray(items) ? items : [];
-        currentNewsItems_ = newsItems;
+    function createNewsItem_(item) {
+        const article = document.createElement('article');
+        article.className = 'home-list-item home-news-item';
 
+        const time = createTextElement('time', formatDate(item.date));
+        time.dateTime = item.date || '';
+        const category = item.category || 'その他';
+        const meta = document.createElement('div');
+        meta.className = 'home-news-meta';
+        meta.append(time, createTextElement('span', category, `home-news-category ${getNewsCategoryClass_(category)}`));
+
+        const body = document.createElement('div');
+        body.className = 'home-news-body';
+        body.append(createTextElement('h3', item.title || '更新履歴'));
+
+        const description = String(item.description || '').trim();
+        const note = String(item.note || '').trim();
+        if (description) body.append(createTextElement('p', description, 'home-news-copy'));
+
+        let linkUrl = null;
+        try {
+            const url = String(item.url || '').trim();
+            const parsed = url && new URL(url, document.baseURI);
+            if (parsed && ['http:', 'https:'].includes(parsed.protocol)) linkUrl = parsed;
+        } catch (_) {
+            // 無効なリンクは表示しない。
+        }
+
+        if ((description && note && note !== description) || linkUrl) {
+            const detail = document.createElement('details');
+            detail.className = 'home-news-detail';
+            detail.append(createTextElement('summary', '詳細を見る'));
+            if (description && note && note !== description) detail.append(createTextElement('p', note, 'home-news-copy'));
+            if (linkUrl) {
+                const link = createTextElement('a', '関連ページを見る');
+                link.href = linkUrl.href;
+                if (linkUrl.origin !== location.origin) {
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                }
+                detail.append(link);
+            }
+            body.append(detail);
+        } else if (!description && note) {
+            body.append(createTextElement('p', note, 'home-news-copy'));
+        }
+
+        article.append(meta, body);
+        return article;
+    }
+
+    function renderNews(items) {
         const list = document.querySelector('[data-home-news-list]');
         if (!list) return;
 
-        if (newsItems.length === 0) {
-            list.replaceChildren(createEmptyItem_('現在表示できる更新履歴はありません。'));
-            if (newsModalMode_ === 'list' && document.getElementById('homeNewsModal')) {
-                renderNewsModalList_();
-            }
-            return;
+        // 同日の更新はデータ上の並び順を維持する。
+        const news = (Array.isArray(items) ? items.filter(Boolean) : [])
+            .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        list.replaceChildren(...(news.length
+            ? news.slice(0, 3).map(createNewsItem_)
+            : [createEmptyItem_('現在表示できる更新履歴はありません。')]));
+
+        const archive = document.querySelector('[data-home-news-archive]');
+        if (!archive) return;
+
+        const past = news.slice(3);
+        archive.hidden = past.length === 0;
+        if (archive.hidden) return;
+
+        archive.querySelector('[data-home-news-archive-toggle]').textContent =
+            `過去の更新履歴（${past.length}件）`;
+        const filter = archive.querySelector('[data-home-news-archive-filter]');
+        const archiveList = archive.querySelector('[data-home-news-archive-list]');
+        function showCategory(category) {
+            const selected = category === 'すべて' ? past : past.filter((item) =>
+                normalizeNewsCategory_(item.category) === normalizeNewsCategory_(category));
+            archiveList.replaceChildren(...(selected.length
+                ? selected.map(createNewsItem_)
+                : [createEmptyItem_('該当する更新履歴はありません。')]));
+            filter.querySelectorAll('button').forEach((button) =>
+                button.setAttribute('aria-pressed', String(button.textContent === category)));
         }
-
-        const limit = Number(list.dataset.homeNewsLimit || 3);
-        const visibleItems = Number.isFinite(limit) && limit > 0 ? newsItems.slice(0, limit) : newsItems;
-
-        list.replaceChildren(...visibleItems.map((item) => {
-            const article = document.createElement('article');
-            article.className = 'home-list-item home-news-button';
-            article.tabIndex = 0;
-            article.setAttribute('role', 'button');
-            article.setAttribute('aria-label', `${formatDate(item.date)} ${item.title || '更新履歴'} の詳細を開く`);
-            article.addEventListener('click', () => openNewsModal_(item));
-            article.addEventListener('keydown', (event) => {
-                if (event.key !== 'Enter' && event.key !== ' ') return;
-                event.preventDefault();
-                openNewsModal_(item);
-            });
-
-            const time = createTextElement('time', formatDate(item.date));
-            time.dateTime = item.date || '';
-
-            const meta = document.createElement('div');
-            meta.className = 'home-news-meta';
-            meta.append(
-                time,
-                createTextElement('span', item.category || 'その他', `home-news-category ${getNewsCategoryClass_(item.category)}`)
-            );
-
-            const body = document.createElement('div');
-            body.className = 'home-news-body';
-            body.append(
-                createTextElement('h3', item.title),
-                createTextElement('p', item.description)
-            );
-
-            const action = createTextElement('span', '詳細', 'home-news-action');
-            action.setAttribute('aria-hidden', 'true');
-
-            article.append(meta, body, action);
-            return article;
+        filter.replaceChildren(...NEWS_CATEGORIES.map((category) => {
+            const categoryClass = category === 'すべて' ? 'home-news-category--all' : getNewsCategoryClass_(category);
+            const button = createTextElement('button', category, `home-news-category ${categoryClass}`);
+            button.type = 'button';
+            button.addEventListener('click', () => showCategory(category));
+            return button;
         }));
-
-        if (newsModalMode_ === 'list' && document.getElementById('homeNewsModal')) {
-            renderNewsModalList_();
-        }
+        showCategory('すべて');
     }
 
     function renderFeatures(items) {
@@ -541,7 +608,9 @@
         const cards = visibleItems.map((item) => {
             const article = document.createElement('article');
             article.className = 'home-feature-card';
-            const url = String(item?.url || '').trim();
+            let url = String(item?.url || '').trim();
+            if (url === 'index.html' && Number(item?.id) === 6) url = 'cards.html';
+            if (url === 'index.html' && Number(item?.id) === 10) url = '#events';
 
             const imageUrl = getFeatureImageUrl_(item);
             if (imageUrl) {
@@ -700,207 +769,189 @@
     function getFeatureImageUrl_(item) {
         const image = String(item?.image || '').trim();
         if (image) return image;
+        if (Number(item?.id) === 3) return 'img/home-features/mulligan.jpg';
+        if (Number(item?.id) === 14) return 'img/home-features/lethal.jpg';
+        const thumbnail = HOME_FEATURE_THUMBNAILS[Number(item?.id)];
+        if (thumbnail) return 'img/home-features/' + thumbnail + '.svg';
 
         const url = String(item?.url || '').trim();
-        if (url.includes('deckmaker')) return 'img/deckmakerOGP.webp';
-        if (url.includes('deck-post')) return 'img/deck-postOGP.webp';
-        if (url.includes('cards')) return 'img/cardOGP.webp';
-        if (url.includes('tier')) return 'img/ogp.png';
-        return 'img/homeOGP.png';
+        if (url.includes('deckmaker')) return 'img/page-previews/deckmakerOGP.webp';
+        if (url.includes('deck-post')) return 'img/page-previews/deck-postOGP.webp';
+        if (url.includes('cards')) return 'img/page-previews/cardOGP.webp';
+        if (url.includes('tier')) return 'img/page-previews/ogp.png';
+        return 'img/ogp/homeOGP.png';
     }
 
-    function ensureNewsModal_() {
-        let modal = document.getElementById('homeNewsModal');
-        if (modal) return modal;
 
-        modal = document.createElement('div');
-        modal.id = 'homeNewsModal';
-        modal.className = 'home-news-modal';
-        modal.style.display = 'none';
+    // =========================
+    // 月間表示のイベント帯
+    // =========================
+    function buildHomeMonthBands_(entries, firstDate, lastDate, todayKey, weekdayLabels) {
+        const grid = document.createElement('div');
+        grid.className = 'home-month-bands';
+        grid.setAttribute('role', 'group');
+        grid.setAttribute('aria-label', '月間イベントカレンダー');
 
-        const content = document.createElement('div');
-        content.className = 'home-news-modal-content';
-        content.setAttribute('role', 'dialog');
-        content.setAttribute('aria-modal', 'true');
-        content.setAttribute('aria-label', '更新履歴');
+        const head = document.createElement('div');
+        head.className = 'home-month-bands__head';
+        weekdayLabels.forEach((label) => head.append(createTextElement('span', label)));
+        grid.append(head);
 
-        content.innerHTML = `
-            <button type="button" class="home-news-modal-close" aria-label="閉じる">×</button>
+        const previousLane = new Map();
+        const firstKey = toDateKey_(firstDate);
+        const lastKey = toDateKey_(lastDate);
+        const pendingLabels = [];
 
-            <section class="home-news-modal-screen home-news-modal-list-screen" data-home-news-modal-screen="list">
-                <header class="home-news-modal-list-head">
-                    <h3>更新履歴</h3>
-                </header>
-                <div class="home-news-modal-filter" aria-label="更新履歴カテゴリ"></div>
-                <div class="home-news-modal-list" data-home-news-modal-list></div>
-            </section>
-
-            <section class="home-news-modal-screen home-news-modal-detail-screen" data-home-news-modal-screen="detail" hidden>
-                <button type="button" class="home-news-modal-back">← 更新履歴一覧へ戻る</button>
-                <div class="home-news-modal-hero">
-                    <h3 id="homeNewsModalTitle"></h3>
-                    <div class="home-news-modal-meta">
-                        <time id="homeNewsModalDate"></time>
-                        <span id="homeNewsModalCategory">更新情報</span>
-                    </div>
-                </div>
-
-                <div class="home-news-modal-body">
-                    <div class="home-news-modal-note" id="homeNewsModalNote"></div>
-                    <a class="home-news-modal-link" id="homeNewsModalLink" href="#" target="_blank" rel="noopener noreferrer">
-                        詳細ページを見る
-                    </a>
-                </div>
-            </section>
-        `;
-
-        modal.append(content);
-
-        modal.querySelector('.home-news-modal-close')?.addEventListener('click', closeNewsModal_);
-        modal.querySelector('.home-news-modal-back')?.addEventListener('click', () => {
-            setNewsModalMode_('list');
-        });
-
-        modal.addEventListener('click', (event) => {
-            if (event.target === modal) closeNewsModal_();
-        });
-
-        document.body.append(modal);
-        return modal;
-    }
-
-    function setNewsModalMode_(mode) {
-        const modal = ensureNewsModal_();
-        newsModalMode_ = mode === 'detail' ? 'detail' : 'list';
-
-        modal.querySelectorAll('[data-home-news-modal-screen]').forEach((screen) => {
-            screen.hidden = screen.dataset.homeNewsModalScreen !== newsModalMode_;
-        });
-
-        if (newsModalMode_ === 'list') {
-            renderNewsModalList_();
-            modal.querySelector('.home-news-modal-close')?.focus();
-        } else {
-            modal.querySelector('.home-news-modal-back')?.focus();
-        }
-    }
-
-    function renderNewsModalList_() {
-        const modal = ensureNewsModal_();
-        const filter = modal.querySelector('.home-news-modal-filter');
-        const list = modal.querySelector('[data-home-news-modal-list]');
-        if (!filter || !list) return;
-
-        filter.replaceChildren(...NEWS_CATEGORIES.map((category) => {
-            const categoryClass = category === 'すべて'
-                ? 'home-news-category--all'
-                : getNewsCategoryClass_(category);
-            const button = createTextElement('button', category, `home-news-modal-filter-button ${categoryClass}`);
-            button.type = 'button';
-            button.classList.toggle('is-active', category === selectedNewsCategory_);
-            button.setAttribute('aria-pressed', String(category === selectedNewsCategory_));
-            button.addEventListener('click', () => {
-                selectedNewsCategory_ = category;
-                renderNewsModalList_();
+        // 同じ週の連続した日を一つにまとめ、月外・週外に続く方向を記録する。
+        for (let offset = -firstDate.getDay(); offset < lastDate.getDate(); offset += 7) {
+            const week = document.createElement('div');
+            week.className = 'home-month-bands__week';
+            const dates = Array.from({ length: 7 }, (_, index) => addCalendarDays_(firstDate, offset + index));
+            const keys = dates.map(toDateKey_);
+            const lists = keys.map((key) => {
+                if (key < firstKey || key > lastKey) return [];
+                return getEventsOnDate_(entries, key).filter((entry) => !isSaleEvent_(entry));
             });
-            return button;
-        }));
+            const segments = [];
 
-        const visibleItems = selectedNewsCategory_ === 'すべて'
-            ? currentNewsItems_
-            : currentNewsItems_.filter((item) => item?.category === selectedNewsCategory_);
+            lists.forEach((onDay, column) => {
+                onDay.forEach((entry) => {
+                    const previous = segments.find((segment) => segment.entry === entry && segment.to === column - 1);
+                    if (previous) previous.to = column;
+                    else segments.push({ entry, from: column, to: column });
+                });
+            });
 
-        if (visibleItems.length === 0) {
-            list.replaceChildren(createEmptyItem_('該当する更新履歴はありません。'));
-            return;
-        }
+            // 月間カレンダーは期間の帯を優先し、二段まで表示する。
+            const isPeriod = ({ entry }) => entry.endDate
+                && toDateKey_(entry.startDate) < toDateKey_(entry.endDate);
+            segments.sort((a, b) => {
+                const priority = (segment) => isPeriod(segment) ? 0 : isTournamentEvent_(segment.entry) ? 1 : isSaleEvent_(segment.entry) ? 3 : 2;
+                return priority(a) - priority(b) || a.from - b.from
+                    || (previousLane.get(a.entry) ?? Infinity) - (previousLane.get(b.entry) ?? Infinity)
+                    || b.to - a.to;
+            });
 
-        list.replaceChildren(...visibleItems.map((item) => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'home-news-modal-list-card';
-            button.setAttribute('aria-label', `${formatDate(item.date)} ${item.title || '更新履歴'} の詳細を見る`);
+            const occupied = [];
+            const placed = Array(7).fill(0);
+            const dayNodes = Array(7).fill(null);
+            const nextLane = new Map();
+            const layers = [];
 
-            const meta = document.createElement('div');
-            meta.className = 'home-news-modal-list-meta';
-
-            const time = createTextElement('time', formatDate(item.date));
-            time.dateTime = item.date || '';
-            meta.append(
-                time,
-                createTextElement('span', item.category || 'その他', `home-news-modal-list-category home-news-category ${getNewsCategoryClass_(item.category)}`)
-            );
-
-            button.append(
-                meta,
-                createTextElement('h4', item.title || '更新履歴'),
-                createTextElement('p', item.description || ''),
-                createTextElement('span', '詳細を見る', 'home-news-modal-list-action')
-            );
-            button.addEventListener('click', () => openNewsModal_(item));
-            return button;
-        }));
-    }
-
-    function openNewsModal_(item) {
-        const modal = ensureNewsModal_();
-
-        const title = modal.querySelector('#homeNewsModalTitle');
-        const date = modal.querySelector('#homeNewsModalDate');
-        const category = modal.querySelector('#homeNewsModalCategory');
-        const note = modal.querySelector('#homeNewsModalNote');
-        const link = modal.querySelector('#homeNewsModalLink');
-
-        const itemTitle = item?.title || '更新履歴';
-        const itemDate = item?.date || '';
-        const itemNote = item?.note || item?.description || '';
-        const itemCategory = item?.category || item?.label || '更新情報';
-        const itemUrl = item?.url || '';
-        selectedNews_ = item || null;
-
-        if (title) title.textContent = itemTitle;
-
-        if (date) {
-            date.textContent = formatDate(itemDate);
-            date.dateTime = itemDate;
-            date.hidden = !itemDate;
-        }
-
-        if (category) {
-            category.textContent = itemCategory;
-            category.className = `home-news-category ${getNewsCategoryClass_(itemCategory)}`;
-        }
-
-        if (note) {
-            note.textContent = itemNote;
-        }
-
-        if (link) {
-            if (itemUrl) {
-                link.href = itemUrl;
-                link.hidden = false;
-            } else {
-                link.hidden = true;
+            function open_(key, item = null) {
+                renderDesktopSelectedDayEvents_(key, item);
+                grid.querySelectorAll('[data-month-day]').forEach((button) => {
+                    button.classList.toggle('is-selected', button.dataset.monthDay === key);
+                });
+                // スマホはモーダルで詳細を開くため、カレンダーからスクロールしない。
             }
+
+            dates.forEach((date, column) => {
+                const key = keys[column];
+                const blank = key < firstKey || key > lastKey;
+                const background = document.createElement('div');
+                background.className = 'home-month-bands__cell';
+                background.classList.toggle('is-blank', blank);
+                background.style.gridColumn = String(column + 1);
+                week.append(background);
+                if (blank) return;
+
+                const onDay = lists[column];
+                const number = createTextElement(onDay.length ? 'button' : 'span', '', 'home-month-bands__day');
+                number.append(createTextElement('span', String(date.getDate()), 'home-month-bands__day-number'));
+                dayNodes[column] = number;
+                number.style.gridColumn = String(column + 1);
+                number.classList.toggle('is-today', key === todayKey);
+                number.classList.toggle('is-selected', key === desktopSelectedDayKey_);
+                if (onDay.length) {
+                    number.type = 'button';
+                    number.dataset.monthDay = key;
+                    number.setAttribute('aria-label', formatDate(key) + 'のイベント（' + onDay.length + '件）');
+                    number.addEventListener('click', () => open_(key));
+                }
+                week.append(number);
+            });
+
+            segments.forEach((segment) => {
+                const { entry, from, to } = segment;
+                const fits = (cells) => !cells.slice(from, to + 1).some(Boolean);
+                const preferred = previousLane.get(entry);
+                let lane = occupied[preferred] && fits(occupied[preferred]) ? preferred : occupied.findIndex(fits);
+                if (lane < 0) {
+                    if (occupied.length >= 2) return;
+                    lane = occupied.length;
+                    occupied.push(Array(7).fill(false));
+                }
+                const cells = occupied[lane];
+                if (isPeriod(segment)) nextLane.set(entry, lane);
+                for (let index = from; index <= to; index += 1) {
+                    cells[index] = true;
+                    placed[index] += 1;
+                }
+
+                const title = entry.item.title || 'イベント';
+                const schedule = getHomeEventSchedule_(entry);
+                const startKey = toDateKey_(entry.startDate);
+                const endKey = entry.endDate ? toDateKey_(entry.endDate) : startKey;
+                const before = startKey < keys[from];
+                const after = endKey > keys[to];
+                const single = from === to && !before && !after;
+                const type = normalizeEventType_(entry.item.type);
+                const band = document.createElement('button');
+                band.className = 'home-month-bands__event home-label--' + type;
+                band.type = 'button';
+                band.classList.toggle('is-single', single);
+                band.classList.toggle('continues-before', before);
+                band.classList.toggle('continues-after', after);
+                band.style.gridColumn = (from + 1) + ' / ' + (to + 2);
+                band.style.gridRow = String(lane + 2);
+                band.title = title + '（' + schedule.text + '）';
+                band.setAttribute('aria-label', band.title);
+                const clock = keys[from] === startKey ? schedule.start : '';
+                const label = single && clock ? clock + ' ' + title : title;
+                const exactLabel = createTextElement('span', label, 'home-month-bands__name');
+                const shortLabel = createTextElement('span', title, 'home-month-bands__short');
+                const labelTag = getCalendarEventLabel_(entry, dates[from]);
+                const tagLabel = createTextElement('span', labelTag, 'home-month-bands__tag');
+                band.append(exactLabel, shortLabel, tagLabel);
+                band.addEventListener('click', () => open_(keys[from], entry.item));
+                layers.push(band);
+                pendingLabels.push({ band, exactLabel, shortLabel, tagLabel });
+            });
+
+            week.style.setProperty('--month-lanes', 2);
+            previousLane.clear();
+            nextLane.forEach((lane, entry) => previousLane.set(entry, lane));
+            week.append(...layers);
+            // 日付と隠れた件数を同じボタンに置き、別の段を使わない。
+            lists.forEach((onDay, column) => {
+                const hiddenCount = onDay.length - placed[column];
+                const dayNode = dayNodes[column];
+                if (hiddenCount < 1 || !dayNode) return;
+                const more = createTextElement('span', '+' + hiddenCount, 'home-month-bands__more');
+                more.setAttribute('aria-hidden', 'true');
+                dayNode.append(more);
+                dayNode.setAttribute('aria-label', formatDate(keys[column]) + 'のイベント（' + onDay.length + '件、ほか' + hiddenCount + '件）');
+            });
+            grid.append(week);
         }
 
-        modal.style.display = 'flex';
-        setNewsModalMode_('detail');
-    }
-
-    function openNewsListModal_() {
-        const modal = ensureNewsModal_();
-        selectedNews_ = null;
-        modal.style.display = 'flex';
-        setNewsModalMode_('list');
-    }
-
-    function closeNewsModal_() {
-        const modal = document.getElementById('homeNewsModal');
-        if (!modal) return;
-        modal.style.display = 'none';
-        newsModalMode_ = 'list';
-        selectedNews_ = null;
+        // 文字が収まるか実際の幅で測り、収まらない帯には省略記号ではなく印を出す。
+        const measure = () => {
+            pendingLabels.forEach(({ band, exactLabel, shortLabel, tagLabel }) => {
+                const room = band.clientWidth - 12
+                    - (band.classList.contains('continues-before') ? 10 : 0)
+                    - (band.classList.contains('continues-after') ? 10 : 0);
+                band.classList.toggle('has-room', room >= exactLabel.offsetWidth);
+                band.classList.toggle('has-short-room', room >= shortLabel.offsetWidth);
+                band.classList.toggle('has-tag-room', Boolean(tagLabel.textContent) && room >= tagLabel.offsetWidth);
+            });
+        };
+        homeMonthBandObserver_?.disconnect();
+        homeMonthBandObserver_ = new ResizeObserver(measure);
+        homeMonthBandObserver_.observe(grid);
+        requestAnimationFrame(measure);
+        return grid;
     }
 
     function buildEventCalendarTable_(items, options = {}) {
@@ -936,6 +987,14 @@
             eventSummaryIdByItem.set(entry.item, getEventSummaryId_(toDateKey_(entry.startDate), index, targetPrefix));
         });
 
+        if (options.useMonthBands) {
+            return {
+                table: buildHomeMonthBands_(eventItems, firstDate, lastDate, todayKey, weekdayLabels),
+                monthBase: visibleCalendarMonth_,
+                monthLabel: year + '年' + (month + 1) + '月',
+            };
+        }
+
         const byDate = new Map();
         eventItems.forEach((entry) => {
             const start = new Date(entry.startDate);
@@ -952,6 +1011,8 @@
 
         const table = document.createElement('table');
         table.className = 'home-event-calendar__table';
+        const showNames = Boolean(document.querySelector('[data-home-month-calendar]'));
+        table.classList.toggle('home-event-calendar--named', showNames);
 
         const caption = document.createElement('caption');
         caption.textContent = `${year}年${month + 1}月`;
@@ -993,7 +1054,9 @@
                 if (dayEntries.length) cell.classList.add('has-event');
                 if (dayEntries.length) {
                     cell.title = dayEntries
-                        .map((entry) => `${getCalendarEventLabel_(entry, date)}：${entry.item?.title || ''}`)
+                        .map((entry) => showNames
+                            ? (entry.item?.title || 'イベント') + '（' + getHomeEventSchedule_(entry).text + '）'
+                            : getCalendarEventLabel_(entry, date) + '：' + (entry.item?.title || ''))
                         .join('\n');
                     cell.tabIndex = 0;
                     cell.setAttribute('role', 'button');
@@ -1011,8 +1074,13 @@
                 dayEntries.slice(0, 4).forEach((entry) => {
                     const item = entry.item;
                     const label = getCalendarEventLabel_(entry, date);
-                    const event = createTextElement('span', label, `home-event-calendar__event home-label--${normalizeEventType_(item.type)}`);
-                    event.title = `${label}：${item.title || ''}`;
+                    const schedule = showNames ? getHomeEventSchedule_(entry) : null;
+                    const startTime = schedule?.start && toDateKey_(entry.startDate) === key ? schedule.start : '';
+                    const endTime = schedule?.end && entry.endDate && toDateKey_(entry.endDate) === key ? schedule.end : '';
+                    const time = startTime || (endTime ? endTime + 'まで' : '');
+                    const caption = showNames ? [time, item.title || label].filter(Boolean).join(' ') : label;
+                    const event = createTextElement('span', caption, 'home-event-calendar__event home-label--' + normalizeEventType_(item.type));
+                    event.title = label + '：' + (item.title || '') + (schedule ? '（' + schedule.text + '）' : '');
                     eventList.append(event);
                 });
 
@@ -1231,7 +1299,7 @@
         return summary;
     }
 
-    function buildEventCalendarControls_(calendar, onMove) {
+    function buildEventCalendarControls_(calendar, onMove, onToday = null) {
         const controls = document.createElement('div');
         controls.className = 'home-event-calendar-controls';
 
@@ -1252,6 +1320,18 @@
         prev.addEventListener('click', () => onMove(-1));
         next.addEventListener('click', () => onMove(1));
         controls.append(prev, title, next);
+        if (onToday) {
+            const today = createTextElement('button', '今日', 'home-event-calendar-nav home-event-calendar-today');
+            today.type = 'button';
+            today.setAttribute('aria-label', '今日の月に戻る');
+            today.addEventListener('click', onToday);
+            // 前月・翌月は左右端に置き、年月と今日を中央にまとめる。
+            const center = document.createElement('div');
+            center.className = 'home-event-calendar-controls__center';
+            center.append(title, today);
+            controls.replaceChildren(prev, center, next);
+            controls.classList.add('home-event-calendar-controls--compact');
+        }
         return controls;
     }
 
@@ -1384,12 +1464,14 @@
         const isFullCalendar = root.hasAttribute('data-home-event-calendar-full');
         const calendar = buildEventCalendarTable_(items, {
             targetPrefix: isFullCalendar ? 'home-event-summary' : 'home-event-list',
+            useMonthBands: !isFullCalendar && Boolean(document.querySelector('[data-home-month-calendar]')),
         });
         const controls = buildEventCalendarControls_(calendar, (amount) => {
             visibleCalendarMonth_ = addMonths_(visibleCalendarMonth_ || calendar.monthBase, amount);
             desktopSelectedDayKey_ = '';
+            desktopSelectedItem_ = null;
             renderEvents(currentEventItems_);
-        });
+        }, root.hasAttribute('data-home-month-calendar') ? returnHomeCalendarToToday_ : null);
 
         if (isFullCalendar) {
             root.replaceChildren(
@@ -1478,6 +1560,19 @@
         const apply = (url) => {
             element.classList.add(flag);
             element.style.setProperty(property, 'url(' + JSON.stringify(url) + ')');
+            if (flag === 'has-card-image' && property === '--home-event-card-image') {
+                // 画像自体の幅でグラデーションをかけ、カードの高さに応じて縮める。
+                let art = element.querySelector('.home-event-card-art');
+                if (!art) {
+                    art = document.createElement('img');
+                    art.className = 'home-event-card-art';
+                    art.alt = '';
+                    art.setAttribute('aria-hidden', 'true');
+                    art.decoding = 'async';
+                    element.prepend(art);
+                }
+                art.src = url;
+            }
         };
         const explicitImage = String(item?.image || '').trim();
         if (explicitImage) {
@@ -1640,6 +1735,8 @@
     function setDesktopEventTab_(tabName) {
         desktopEventTab_ = tabName || 'ongoing';
         desktopSelectedDayKey_ = '';
+        desktopSelectedItem_ = null;
+        if (desktopEventTab_ === 'today') visibleCalendarMonth_ = addMonths_(getToday_(), 0);
         renderEvents(currentEventItems_);
     }
 
@@ -1656,7 +1753,9 @@
         const meta = document.createElement('div');
         meta.className = 'home-event-desktop-card__meta';
         meta.append(createTextElement('strong', item.title || 'イベント'));
-        const dateText = options.dateText || formatMonthEventDateRange_(entry);
+        const schedule = document.querySelector('[data-home-month-calendar]') ? getHomeEventSchedule_(entry) : null;
+        meta.classList.toggle('has-exact-schedule', Boolean(schedule));
+        const dateText = options.exactDateText || schedule?.text || options.dateText || formatMonthEventDateRange_(entry);
         if (dateText) {
             const time = createTextElement('time', dateText, 'home-event-desktop-card__date');
             time.dateTime = item.startAt || item.date || '';
@@ -1670,12 +1769,18 @@
             eventDetails.append(createTextElement('span', '終了', 'home-event-ended-label'));
         }
 
-        const tournamentTimeText = isTournament ? getTournamentTimeText_(item) : '';
+        const tournamentTimeText = isTournament && !schedule?.start && !schedule?.end ? getTournamentTimeText_(item) : '';
         if (tournamentTimeText) {
             eventDetails.append(createTextElement('time', tournamentTimeText, 'home-event-desktop-card__time'));
         }
 
-        body.append(meta, eventDetails);
+        // ホームではイベント名・期間・タグを一つの見出しにまとめる。
+        if (schedule) {
+            meta.append(eventDetails);
+            body.append(meta);
+        } else {
+            body.append(meta, eventDetails);
+        }
 
         if (item.description) {
             body.append(createTextElement('p', item.description, 'home-event-desktop-card__description'));
@@ -1686,6 +1791,7 @@
         card.append(body);
         return card;
     }
+
 
     function appendSaleListToggle_(list, saleEntries, options = {}) {
         if (!Array.isArray(saleEntries) || !saleEntries.length) return;
@@ -1826,10 +1932,93 @@
         });
     }
 
-    function renderDesktopSelectedDayEvents_(dateKey) {
+    // 今日を含む月に戻す。販売・大会・カレンダーの月表示は共通とする。
+    function returnHomeCalendarToToday_() {
+        visibleCalendarMonth_ = addMonths_(getToday_(), 0);
+        desktopSelectedDayKey_ = '';
+        desktopSelectedItem_ = null;
+        renderEvents(currentEventItems_);
+    }
+
+    // スマホでは日付選択を独立したモーダル内で表示する。
+    function openHomeEventDayDialog_(dateKey, item = null) {
+        let dialog = document.getElementById('homeEventDayDialog');
+        if (!dialog) {
+            dialog = document.createElement('dialog');
+            dialog.id = 'homeEventDayDialog';
+            dialog.className = 'home-event-day-dialog';
+            dialog.setAttribute('aria-labelledby', 'homeEventDayDialogTitle');
+            dialog.addEventListener('click', (event) => {
+                if (event.target === dialog) {
+                    const rect = dialog.getBoundingClientRect();
+                    if (event.clientX < rect.left || event.clientX > rect.right
+                        || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+                }
+            });
+            document.body.append(dialog);
+        }
+
+        const entries = getGeneralEventEntries_(getEventEntries_(currentEventItems_));
+        const selected = item ? entries.find((entry) => entry.item === item) : null;
+        const head = document.createElement('div');
+        head.className = 'home-event-day-dialog__head';
+        const title = createTextElement('h3', `${formatDate(dateKey)} のイベント`);
+        title.id = 'homeEventDayDialogTitle';
+        const close = createTextElement('button', '×', 'home-event-day-dialog__close');
+        close.type = 'button';
+        close.setAttribute('aria-label', '閉じる');
+        close.addEventListener('click', () => dialog.close());
+        head.append(title, close);
+
+        const list = document.createElement('div');
+        list.className = 'home-event-desktop-list home-event-day-dialog__list';
+        if (selected) {
+            const back = createTextElement('button', '← この日の一覧', 'home-event-desktop-back');
+            back.type = 'button';
+            back.addEventListener('click', () => openHomeEventDayDialog_(dateKey));
+            list.append(back, createCompactEventCard_(selected));
+        } else {
+            appendCompactEventList_(list, getEventsOnDate_(entries, dateKey), {
+                emptyText: 'この日のイベントはありません。',
+            });
+        }
+        dialog.replaceChildren(head, list);
+        if (!dialog.open) dialog.showModal();
+        list.scrollTop = 0;
+        close.focus({ preventScroll: true });
+    }
+
+    function renderDesktopSelectedDayEvents_(dateKey, item = null) {
+        if (document.querySelector('[data-home-month-calendar]')
+            && window.matchMedia('(max-width: 1024px)').matches) {
+            openHomeEventDayDialog_(dateKey, item);
+            return;
+        }
         desktopSelectedDayKey_ = dateKey || '';
+        desktopSelectedItem_ = item;
         renderDesktopEventPanel_(currentEventItems_, {
             monthBase: visibleCalendarMonth_ || getToday_(),
+        });
+    }
+
+    // 今日開始・終了するものを優先し、継続中のイベントも同じ一覧に表示する。
+    function renderHomeTodayCards_(list, entries) {
+        const today = getToday_();
+        const key = toDateKey_(today);
+        const events = getEventsOnDate_(entries, key).sort((a, b) => {
+            const priority = (entry) => toDateKey_(entry.startDate) === key
+                || (entry.endDate && toDateKey_(entry.endDate) === key) ? 0 : 1;
+            return priority(a) - priority(b) || compareEventEntriesByEnd_(a, b);
+        });
+        const dateText = `${formatMonthDay_(today)}（${['日', '月', '火', '水', '木', '金', '土'][today.getDay()]}）のイベント`;
+        list.append(createTextElement('h3', dateText, 'home-event-today-heading'));
+        if (!events.length) {
+            list.append(createTextElement('p', '今日のイベントはありません。', 'home-event-desktop-empty'));
+            return;
+        }
+        events.forEach((entry) => {
+            const end = parseHomeSaleInstant_(entry.item.endAt, entry.item.endTime);
+            list.append(createCompactEventCard_(entry, { isEnded: Number.isFinite(end) && end <= Date.now() }));
         });
     }
 
@@ -1837,18 +2026,65 @@
         const root = document.querySelector('[data-home-event-desktop-panel]');
         if (!root) return;
 
-        const entries = getEventEntries_(items);
+        const homeFilter = Boolean(document.querySelector('[data-home-month-calendar]'));
+        const narrow = homeFilter && window.matchMedia('(max-width: 1024px)').matches;
+        const layout = root.closest('.home-event-layout');
+        const entries = getEventEntries_(items).filter((entry) => !homeFilter || !isSaleEvent_(entry));
+        const monthBase = calendar?.monthBase || visibleCalendarMonth_ || getToday_();
+        if (homeFilter && desktopEventTab_ === 'ongoing') desktopEventTab_ = 'today';
+        if (homeFilter && !narrow && desktopEventTab_ === 'calendar') desktopEventTab_ = 'today';
+        if (homeFilter && layout) {
+            layout.classList.add('home-event-layout--switchable');
+            layout.dataset.eventView = desktopSelectedDayKey_ ? 'calendar' : desktopEventTab_;
+            layout.querySelector(':scope > .home-event-desktop-tabs')?.remove();
+            const mobileOverview = document.querySelector('[data-home-event-mobile-overview]');
+            if (mobileOverview) mobileOverview.hidden = true;
+        }
+
         const list = document.createElement('div');
         list.className = 'home-event-desktop-list';
+
+        // 狭い画面ではタブをカレンダーより前に配置し、カレンダーは専用タブだけで表示する。
+        const tabs = document.createElement('div');
+        tabs.className = 'home-event-desktop-tabs';
+        tabs.setAttribute('aria-label', 'イベント情報の表示切り替え');
+        const monthLabels = getCalendarMonthTabLabels_(calendar?.monthBase);
+        const tabDefinitions = homeFilter
+            ? [['today', '今日'], ['sale', '販売'], ['tournament', '大会'], ...(narrow ? [['calendar', 'カレンダー']] : [])]
+            : [['ongoing', '開催中'], ['upcoming', '今後7日'], ['month', monthLabels.month], ['tournament', monthLabels.tournament]];
+        tabDefinitions.forEach(([key, labelText]) => {
+            const button = createTextElement('button', labelText, 'home-event-desktop-tab');
+            button.type = 'button';
+            button.dataset.eventTab = key;
+            const active = desktopSelectedDayKey_ && narrow ? key === 'calendar' : desktopEventTab_ === key;
+            button.classList.toggle('is-active', active);
+            button.setAttribute('aria-pressed', String(active));
+            addTournamentTabBadge_(button, key, entries, monthBase);
+            if (homeFilter && key === 'sale') {
+                // 販売中の件数だけを表示する。予定・終了・終了日未定は含めない。
+                const count = groupHomeSales_(items, monthBase).ongoing.length;
+                if (count) {
+                    button.classList.add('has-events');
+                    button.append(createTextElement('span', String(count), 'home-event-tab-badge home-event-tab-badge--sale'));
+                    button.setAttribute('aria-label', `販売、販売中${count}件`);
+                }
+            }
+            button.addEventListener('click', () => setDesktopEventTab_(key));
+            tabs.append(button);
+        });
+        if (narrow && layout) layout.prepend(tabs);
 
         if (desktopSelectedDayKey_) {
             const head = document.createElement('div');
             head.className = 'home-event-desktop-selected-head';
+            const selected = entries.find((entry) => entry.item === desktopSelectedItem_);
 
-            const back = createTextElement('button', '← 一覧へ戻る', 'home-event-desktop-back');
+            const back = createTextElement('button', selected ? '← この日の一覧' : '← 一覧へ戻る', 'home-event-desktop-back');
             back.type = 'button';
             back.addEventListener('click', () => {
-                desktopSelectedDayKey_ = '';
+                if (!selected) desktopSelectedDayKey_ = '';
+                desktopSelectedItem_ = null;
+                if (!selected) document.querySelector('.home-month-bands__day.is-selected')?.classList.remove('is-selected');
                 renderDesktopEventPanel_(currentEventItems_, calendar);
             });
 
@@ -1857,36 +2093,36 @@
                 createTextElement('h3', `${formatDate(desktopSelectedDayKey_)} のイベント`, 'home-event-desktop-title')
             );
 
-            appendCompactEventList_(list, getGeneralEventEntries_(getEventsOnDate_(entries, desktopSelectedDayKey_)), {
-                emptyText: 'この日のイベントはありません。',
-                saleEntries: getSaleEventsOnDate_(entries, desktopSelectedDayKey_),
-            });
+            if (selected) {
+                list.append(createCompactEventCard_(selected));
+            } else {
+                appendCompactEventList_(list, getGeneralEventEntries_(getEventsOnDate_(entries, desktopSelectedDayKey_)), {
+                    emptyText: 'この日のイベントはありません。',
+                    saleEntries: getSaleEventsOnDate_(entries, desktopSelectedDayKey_),
+                });
+            }
 
             root.replaceChildren(head, list);
             syncDesktopEventPanelHeight_();
             return;
         }
 
-        const tabs = document.createElement('div');
-        tabs.className = 'home-event-desktop-tabs';
-        const monthLabels = getCalendarMonthTabLabels_(calendar?.monthBase);
-        [
-            ['ongoing', '開催中'],
-            ['upcoming', '今後7日'],
-            ['month', monthLabels.month],
-            ['tournament', monthLabels.tournament],
-        ].forEach(([key, labelText]) => {
-            const button = createTextElement('button', labelText, 'home-event-desktop-tab');
-            button.type = 'button';
-            button.classList.toggle('is-active', desktopEventTab_ === key);
-            button.setAttribute('aria-pressed', String(desktopEventTab_ === key));
-            addTournamentTabBadge_(button, key, entries, calendar?.monthBase || getToday_());
-            button.addEventListener('click', () => setDesktopEventTab_(key));
-            tabs.append(button);
-        });
-
-        renderDesktopEventTabContent_(list, entries, calendar);
-        root.replaceChildren(tabs, list);
+        if (homeFilter && narrow && ['sale', 'tournament'].includes(desktopEventTab_)) {
+            const controls = buildEventCalendarControls_({
+                monthLabel: `${monthBase.getFullYear()}年${monthBase.getMonth() + 1}月`,
+            }, (amount) => {
+                visibleCalendarMonth_ = addMonths_(monthBase, amount);
+                renderEvents(currentEventItems_);
+            }, returnHomeCalendarToToday_);
+            controls.classList.add('home-event-list-month-controls');
+            list.append(controls);
+        }
+        if (homeFilter && desktopEventTab_ === 'today') renderHomeTodayCards_(list, entries);
+        else if (homeFilter && desktopEventTab_ === 'sale') renderHomeSaleCards_(list, items, monthBase);
+        else if (homeFilter && desktopEventTab_ === 'calendar') {
+            list.append(createTextElement('p', '日付やイベントを選ぶと詳細を表示できます。', 'home-event-desktop-empty'));
+        } else renderDesktopEventTabContent_(list, entries, calendar);
+        root.replaceChildren(...(narrow ? [list] : [tabs, list]));
         syncDesktopEventPanelHeight_();
     }
 
@@ -1900,6 +2136,10 @@
             return;
         }
 
+        // 少数のイベントは全体を見せ、件数が多い場合だけ一覧内をスクロールする。
+        const cards = [...column.querySelectorAll('.home-event-desktop-card')]
+            .filter((card) => !card.closest('details:not([open])'));
+        column.classList.toggle('is-short-event-list', calendar.hasAttribute('data-home-month-calendar') && cards.length <= 2);
         const height = Math.round(calendar.getBoundingClientRect().height);
         if (height > 0) {
             column.style.setProperty('--home-event-calendar-height', `${height}px`);
@@ -1916,6 +2156,17 @@
             observer.observe(calendar);
         }
         window.addEventListener('resize', syncDesktopEventPanelHeight_);
+        if (calendar.hasAttribute('data-home-month-calendar')) {
+            window.matchMedia('(max-width: 1024px)').addEventListener('change', (event) => {
+                const dialog = document.getElementById('homeEventDayDialog');
+                if (!event.matches && dialog?.open) dialog.close();
+                if (event.matches) {
+                    desktopSelectedDayKey_ = '';
+                    desktopSelectedItem_ = null;
+                }
+                renderEvents(currentEventItems_);
+            });
+        }
     }
 
     function setModalEventTab_(tabName) {
@@ -2021,6 +2272,85 @@
         return panel;
     }
 
+
+    // =========================
+    // ホームのカレンダー切り替え
+    // =========================
+
+    // 時刻にかかわらず、カレンダー上の同じ日付をひとつの位置として扱う。
+    function addCalendarDays_(date, days) {
+        return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+    }
+
+    // =========================
+    // 販売一覧
+    // =========================
+
+    // シートにタイムゾーンがない時刻は、日本時間として販売中か判定する。
+    function parseHomeSaleInstant_(value, clock = '') {
+        const text = String(value || '').trim();
+        if (!text) return NaN;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+            const time = /^\d{1,2}:\d{2}$/.test(clock) ? clock.padStart(5, '0') : '00:00';
+            return Date.parse(text + 'T' + time + '+09:00');
+        }
+        const timestamp = text.replace(' ', 'T');
+        return Date.parse(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(timestamp) ? timestamp : timestamp + '+09:00');
+    }
+
+    function groupHomeSales_(items, monthBase, now = Date.now()) {
+        const monthStart = parseHomeSaleInstant_(toDateKey_(addMonths_(monthBase, 0)));
+        const nextMonth = parseHomeSaleInstant_(toDateKey_(addMonths_(monthBase, 1)));
+        const groups = { ongoing: [], upcoming: [], starts: [], ended: [] };
+        getEventEntries_(items).filter(isSaleEvent_).forEach((entry) => {
+            const item = entry.item;
+            const startValue = item.startAt || item.date;
+            const start = parseHomeSaleInstant_(startValue, item.startTime);
+            const end = parseHomeSaleInstant_(item.endAt, item.endTime);
+            const sale = { entry, start, end };
+            // 終了日時があるものは販売期間、ないものは開始日で表示月を判定する。
+            if (!Number.isFinite(start) || start >= nextMonth) return;
+            if (start < monthStart && !(end > monthStart)) return;
+            if (start > now) groups.upcoming.push(sale);
+            else if (Number.isFinite(end) && end <= now) groups.ended.push(sale);
+            else if (Number.isFinite(end)) groups.ongoing.push(sale);
+            else groups.starts.push(sale);
+        });
+        groups.ongoing.sort((a, b) => a.end - b.end || a.start - b.start);
+        groups.upcoming.sort((a, b) => a.start - b.start);
+        groups.starts.sort((a, b) => b.start - a.start);
+        groups.ended.sort((a, b) => b.end - a.end);
+        return groups;
+    }
+
+    // 販売のタブには写真・商品名・期間がそろったカードを並べる。
+    function renderHomeSaleCards_(list, items, monthBase) {
+        const groups = groupHomeSales_(items, monthBase);
+        if (!Object.values(groups).some((sales) => sales.length)) {
+            list.append(createTextElement('p', 'この月の販売情報はありません。', 'home-event-desktop-empty'));
+            return;
+        }
+        function append_(title, sales, collapse = false) {
+            const group = document.createElement(collapse ? 'details' : 'section');
+            group.className = 'home-sale-card-group';
+            group.append(createTextElement(collapse ? 'summary' : 'h3', title + (sales.length ? '（' + sales.length + '件）' : '')));
+            const makeCards = () => sales.forEach(({ entry }) => {
+                const text = getHomeEventSchedule_(entry).text;
+                group.append(createCompactEventCard_(entry, { exactDateText: text, isEnded: sales === groups.ended }));
+            });
+            if (collapse) group.addEventListener('toggle', () => {
+                if (group.open && group.childElementCount === 1) makeCards();
+                syncDesktopEventPanelHeight_();
+            });
+            else makeCards();
+            list.append(group);
+        }
+        if (groups.ongoing.length) append_('販売中', groups.ongoing);
+        if (groups.upcoming.length) append_('販売予定', groups.upcoming);
+        if (groups.starts.length) append_('販売開始', groups.starts);
+        if (groups.ended.length) append_('終了した販売', groups.ended, true);
+    }
+
     function renderEvents(items) {
         currentEventItems_ = Array.isArray(items) ? items : [];
         renderMobileEventOverview_(currentEventItems_);
@@ -2106,41 +2436,23 @@
         });
     }
 
-    function bindNewsModalKeys_() {
+    function bindEventCalendarModalKeys_() {
         document.addEventListener('keydown', (event) => {
             if (event.key !== 'Escape') return;
-
-            const modal = document.getElementById('homeNewsModal');
             const calendarModal = document.getElementById('homeEventCalendarModal');
-
-            if (modal && modal.style.display !== 'none') {
-                closeNewsModal_();
-            }
-
-            if (calendarModal && calendarModal.style.display !== 'none') {
-                closeEventCalendarModal_();
-            }
-        });
-    }
-
-    function bindNewsListModal_() {
-        document.querySelectorAll('[data-home-news-list-open]').forEach((button) => {
-            button.addEventListener('click', (event) => {
-                event.preventDefault();
-                openNewsListModal_();
-            });
+            if (calendarModal && calendarModal.style.display !== 'none') closeEventCalendarModal_();
         });
     }
 
     async function init() {
         bindDisabledLinks();
-        bindNewsModalKeys_();
-        bindNewsListModal_();
+        bindEventCalendarModalKeys_();
         bindDesktopEventPanelHeight_();
 
         const initialData = getInitialHomeData_();
         renderNews(initialData.news);
         renderEvents(initialData.events);
+        setupHomeAdPreview_();
         renderFeatures(initialData.features);
 
         try {

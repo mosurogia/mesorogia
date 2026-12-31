@@ -640,11 +640,6 @@
     font-size: .72rem;
 }
 
-.lethal-planner__beta-label {
-    flex: 0 0 100%;
-    text-align: right;
-}
-
 .lethal-planner__beta-actions {
     display: flex;
     flex-wrap: wrap;
@@ -692,6 +687,55 @@
     color: #b91c1c;
 }
 
+.lethal-report-dialog {
+    box-sizing: border-box;
+    width: min(400px, calc(100% - 24px));
+    max-height: calc(100% - 24px);
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    background: #fff;
+    color: #1f2937;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .24);
+}
+
+.lethal-report-dialog::backdrop { background: rgba(15, 23, 42, .48); }
+
+.lethal-report-dialog__header,
+.lethal-report-dialog__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.lethal-report-dialog__header { justify-content: space-between; }
+.lethal-report-dialog__header h3 { margin: 0; font-size: 1rem; }
+.lethal-report-dialog p { margin: 8px 0; font-size: .84rem; }
+
+.lethal-report-dialog__actions {
+    flex-wrap: wrap;
+    font-size: .82rem;
+}
+
+.lethal-report-dialog__actions .lethal-planner__beta-button {
+    padding: 7px 9px;
+    text-decoration: none;
+}
+
+.lethal-report-dialog__actions [data-lethal-report-copy] {
+    border-color: #991b1b;
+    background: #991b1b;
+    color: #fff;
+}
+
+.lethal-report-dialog__text {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 88px;
+    margin-top: 6px;
+    resize: vertical;
+}
+
 /* リーサル自動生成の手段選択 */
 body.lethal-auto-filter-open {
     overflow: hidden;
@@ -713,6 +757,7 @@ body.lethal-auto-filter-open {
 }
 
 .lethal-auto-filter-modal__dialog {
+    container: lethal-auto-dialog / inline-size;
     display: flex;
     width: min(720px, 100%);
     max-height: min(82vh, 760px);
@@ -779,51 +824,42 @@ body.lethal-auto-filter-open {
     cursor: pointer;
 }
 
-.lethal-auto-filter-modal__chips {
-    display: flex;
-    min-height: 43px;
-    max-height: 108px;
-    flex-wrap: wrap;
-    align-content: flex-start;
-    align-items: center;
-    gap: 6px;
-    padding: 9px 20px;
-    overflow-y: auto;
-    border-bottom: 1px solid rgba(15, 23, 42, .1);
+/* 通常のカード表示はそのまま、調整モードのときだけ枚数欄を表示する。 */
+.lethal-auto-filter-modal__bulk [data-lethal-auto-copy-adjust][aria-pressed="true"],
+.lethal-auto-filter-modal__bulk [data-lethal-auto-copy-adjust].has-copy-adjustment {
+    border-color: #b91c1c;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+.lethal-auto-filter-damage__copy-count {
+    display: none;
+    box-sizing: border-box;
+    width: 46px;
+    min-height: 36px;
+    padding: 2px 0;
+    border: 1px solid #94a3b8;
+    border-radius: 5px;
     background: #fff;
-    overscroll-behavior: contain;
-}
-
-.lethal-auto-filter-modal__chips-label,
-.lethal-auto-filter-modal__chips-empty {
-    color: #64748b;
-    font-size: .78rem;
-}
-
-.lethal-auto-filter-modal__chips-label {
-    margin-right: 2px;
-    font-weight: 800;
-}
-
-.lethal-auto-filter-modal__chips-empty {
-    opacity: .72;
-}
-
-.lethal-auto-filter-modal__selected-item {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 2px;
     color: #334155;
-    font-size: .84rem;
-    font-weight: 800;
-    line-height: 1.3;
-    white-space: nowrap;
+    font: inherit;
+    font-size: .75rem;
+    text-align: center;
+    cursor: pointer;
 }
 
-.lethal-auto-filter-modal__selected-count {
-    color: #64748b;
-    font-size: .68rem;
-    font-weight: 700;
+.lethal-auto-filter-modal.is-copy-adjusting .lethal-auto-filter-damage__copy-count {
+    display: block;
+}
+
+.lethal-auto-filter-damage__copy-count:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.lethal-auto-filter-modal__bulk [data-lethal-auto-copy-adjust]:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
 }
 
 .lethal-auto-filter-modal__cards {
@@ -831,8 +867,6 @@ body.lethal-auto-filter-open {
     gap: 10px;
     min-height: 0;
     padding: 14px 20px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
 }
 
 .lethal-auto-filter-card {
@@ -906,34 +940,239 @@ body.lethal-auto-filter-open {
     accent-color: var(--lethal-planner-accent, #b91c1c);
 }
 
-.lethal-auto-filter-modal__footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 9px;
-    padding: 13px 20px 16px;
-    border-top: 1px solid rgba(15, 23, 42, .1);
+
+.lethal-auto-filter-modal__body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
-.lethal-auto-filter-modal__cancel,
-.lethal-auto-filter-modal__generate {
-    min-height: 38px;
-    padding: 7px 14px;
-    border-radius: 7px;
+.lethal-auto-filter-modal__results {
+    padding: 12px 20px 16px;
+    border-top: 1px solid rgba(15, 23, 42, .1);
+    color: #1f2937;
+}
+
+.lethal-auto-filter-modal__results h4 {
+    margin: 0;
+    font-size: .95rem;
+}
+
+.lethal-auto-filter-modal__results p {
+    margin: 4px 0 9px;
+    color: #475569;
+    font-size: .78rem;
+}
+
+.lethal-auto-filter-modal__results [data-lethal-auto-status]:empty {
+    display: none;
+}
+
+.lethal-auto-filter-modal__candidates {
+    display: grid;
+    gap: 8px;
+    margin-top: 5px;
+}
+
+.lethal-auto-filter-modal__formula {
+    min-width: 0;
+    border: 1px solid #e7c4c4;
+    border-radius: 8px;
+    background: #fffafa;
+}
+
+.lethal-auto-filter-modal__formula-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 0;
+    padding: 8px 8px 5px;
+    color: #7f1d1d;
+    font-size: .82rem;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.lethal-auto-filter-modal__formula-heading strong {
+    flex: 0 0 auto;
+}
+
+.lethal-auto-filter-modal__formula-heading span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.lethal-auto-filter-modal__equation {
+    font-size: .98rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.lethal-auto-filter-modal__example {
+    display: grid;
+    gap: 3px;
+}
+
+.lethal-auto-filter-modal__example-label {
+    color: #475569;
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.lethal-auto-filter-modal__total {
+    margin-left: auto;
+    color: #991b1b;
+    font-size: 1.35rem;
+    font-weight: 800;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.lethal-auto-filter-modal__editor {
+    display: grid;
+    gap: 7px;
+    padding: 0 8px 8px;
+}
+
+.lethal-auto-filter-modal__replacements {
+    padding: 6px;
+    border: 1px solid #e7c4c4;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.lethal-auto-filter-modal__editor p {
+    margin: 0;
+}
+
+.lethal-auto-filter-modal__replacements p {
+    margin-bottom: 5px;
+}
+
+.lethal-auto-filter-modal__formula-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.lethal-auto-filter-modal__change {
+    padding: 7px 9px;
+    border: 1px solid #a75660;
+    border-radius: 6px;
+    background: #fff;
+    color: #991b1b;
     font: inherit;
+    font-size: .8rem;
     font-weight: 700;
     cursor: pointer;
 }
 
-.lethal-auto-filter-modal__cancel {
-    border: 1px solid rgba(15, 23, 42, .18);
-    background: #fff;
-    color: #475569;
+.lethal-auto-filter-modal__change[aria-expanded="true"] {
+    background: #f7dfdf;
 }
 
-.lethal-auto-filter-modal__generate {
-    border: 1px solid var(--lethal-planner-accent, #b91c1c);
-    background: var(--lethal-planner-accent, #b91c1c);
+.lethal-auto-filter-modal__apply {
+    padding: 7px 10px;
+    border: 1px solid #991b1b;
+    border-radius: 6px;
+    background: #991b1b;
     color: #fff;
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.lethal-auto-filter-modal__candidate-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.lethal-auto-filter-modal__slots {
+    gap: 5px 2px;
+}
+
+.lethal-auto-filter-modal__slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.lethal-auto-filter-modal__slot .lethal-auto-filter-modal__candidate-card {
+    border-color: #d4a3a3;
+}
+
+.lethal-auto-filter-modal__slot button.lethal-auto-filter-modal__candidate-card:hover,
+.lethal-auto-filter-modal__slot .lethal-auto-filter-modal__candidate-card[aria-expanded="true"] {
+    border-color: #991b1b;
+    background: #fef2f2;
+}
+
+.lethal-auto-filter-modal__edit-label {
+    width: 100%;
+    padding: 1px 0;
+    border-radius: 3px;
+    background: #f7dfdf;
+    color: #7f1d1d;
+    font-size: .64rem;
+    line-height: 1.35;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.lethal-auto-filter-modal__candidate-card[aria-expanded="true"] .lethal-auto-filter-modal__edit-label {
+    background: #991b1b;
+    color: #fff;
+}
+
+.lethal-auto-filter-modal__step-arrow {
+    color: #64748b;
+    font-size: .78rem;
+}
+
+.lethal-auto-filter-modal__candidate-card {
+    display: grid;
+    width: 43px;
+    gap: 2px;
+    justify-items: center;
+    color: #334155;
+    font-size: .68rem;
+    font-weight: 700;
+    padding: 2px;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.lethal-auto-filter-modal__candidate-card.is-preview {
+    cursor: default;
+    box-sizing: border-box;
+    border-color: transparent;
+    background: transparent;
+}
+
+.lethal-auto-filter-modal__candidate-card[aria-expanded="true"],
+.lethal-auto-filter-modal__candidate-card[aria-pressed="true"] {
+    border-color: #991b1b;
+}
+
+.lethal-auto-filter-modal__candidate-card:disabled {
+    cursor: default;
+    opacity: .58;
+    filter: grayscale(1);
+}
+
+.lethal-auto-filter-modal__candidate-card img {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    object-fit: contain;
+    border-radius: 4px;
 }
 
 .lethal-auto-filter-modal button:focus-visible,
@@ -985,7 +1224,7 @@ body.lethal-auto-filter-open {
 
     .lethal-auto-filter-modal__header,
     .lethal-auto-filter-modal__cards,
-    .lethal-auto-filter-modal__footer {
+    .lethal-auto-filter-modal__results {
         padding-right: 14px;
         padding-left: 14px;
     }
@@ -995,10 +1234,6 @@ body.lethal-auto-filter-open {
         padding-left: 14px;
     }
 
-    .lethal-auto-filter-modal__chips {
-        padding-right: 14px;
-        padding-left: 14px;
-    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1347,10 +1582,6 @@ body.lethal-auto-filter-open {
     padding-top: .55rem;
 }
 
-.post-lethal-planner .lethal-planner__beta-label {
-    line-height: 1.35;
-}
-
 .post-lethal-card-modal {
     align-items: center;
     justify-content: center;
@@ -1382,6 +1613,11 @@ body.lethal-auto-filter-open {
     margin-top: .75rem;
     padding-top: .65rem;
     border-top: 1px solid rgba(15, 23, 42, .1);
+}
+
+.post-lethal-modal-candidates[hidden],
+#post-lethal-card-modal-list[hidden] {
+    display: none;
 }
 
 .post-lethal-modal-candidates__header {
@@ -1681,4 +1917,589 @@ body.lethal-auto-filter-open {
 @container (max-width: 439px) {
     .lethal-planner__expression .lethal-planner__term { padding: 0 5px; }
     .lethal-planner__term-order { padding-left: 0; padding-right: 0; }
+}
+
+/* 打点計算タブでは組み立て中の式をひとまとまりに表示する。 */
+:is(#lethal-planner-expression, #post-lethal-expression) {
+    --lethal-expression-chip-height: 42px;
+    --lethal-card-slot-height: 92px;
+    gap: 9px 5px;
+    margin-top: 10px;
+    padding: 10px clamp(6px, 1.5vw, 12px) 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__order-slot {
+    padding-bottom: 0;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__order-slot:has(.lethal-planner__order-gap) {
+    padding-bottom: 30px;
+}
+
+/* 並べ替えを選択していないときは、先頭と合計の手前に空の挿入枠を残さない。 */
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__order-boundary:empty {
+    display: none;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .has-start-gap,
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__order-slot--total .lethal-planner__order-boundary:not(:empty) {
+    flex-basis: 20px;
+    width: 20px;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__order-gap {
+    left: 50%;
+    top: calc(100% + 2px);
+    width: 28px;
+    height: 28px;
+    align-items: center;
+    transform: translateX(-50%);
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__term {
+    background: #fff;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__term--buff {
+    background: #eff6ff;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__term.is-order-selected {
+    background: #dbeafe;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__term-order {
+    box-sizing: border-box;
+    min-height: calc(var(--lethal-expression-chip-height) - 2px);
+}
+
+/* 攻撃・効果のマークは数値と同じ列に置き、右上の削除ボタンと分離する。 */
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__term-order .lethal-planner__term-icon {
+    position: static;
+    flex: none;
+    font-size: .75em;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__term-remove {
+    top: -7px;
+    right: -5px;
+    border-radius: 50%;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__result {
+    box-sizing: border-box;
+    min-height: var(--lethal-expression-chip-height);
+    margin-left: 0;
+    padding-inline: 8px;
+    background: #e2e8f0;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__empty-slot {
+    box-sizing: border-box;
+    inline-size: 64px;
+    min-block-size: var(--lethal-expression-chip-height);
+    border: 1px dashed #94a3b8;
+    border-radius: 8px;
+    background: #fff;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__expression-footer {
+    display: flex;
+    flex: 0 0 100%;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__order-help {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    line-height: 1.45;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__expression-footer .lethal-planner__result {
+    min-height: 30px;
+}
+
+@container (min-width: 440px) {
+    :is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__term-order {
+        min-height: 40px;
+        padding-block: 4px;
+    }
+}
+
+/* 式の下に、数値とそのカードを縦に揃えた選択欄を表示する。 */
+.lethal-planner__add,
+.lethal-planner__reorder,
+.lethal-planner__picker-close {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 8px;
+    background: #fff;
+    color: #334155;
+    font: inherit;
+    cursor: pointer;
+}
+
+.lethal-planner__add {
+    min-height: var(--lethal-expression-chip-height);
+    border-style: dashed;
+    border-color: #a75660;
+    color: #7b3843;
+    font-size: .8rem;
+}
+
+.lethal-planner__add[aria-expanded="true"],
+.lethal-planner__reorder[aria-pressed="true"] {
+    background: #fcebed;
+    border-color: #a75660;
+    color: #7b3843;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__result {
+    margin-inline-start: auto;
+}
+
+.lethal-planner__reorder,
+.lethal-planner__picker-close {
+    min-height: 30px;
+    white-space: nowrap;
+    font-size: .75rem;
+}
+
+.lethal-planner__reorder:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+/* 打点枠はカードの下にアイコンと数値を横に並べる。 */
+:is(#lethal-planner-expression, #post-lethal-expression) [data-lethal-picker-chip] .lethal-planner__term {
+    padding: 0;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) [data-lethal-picker-chip] .lethal-planner__term-order {
+    display: grid;
+    grid-template-areas: "icon value";
+    grid-template-columns: auto auto;
+    align-content: center;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: 56px;
+    min-block-size: var(--lethal-card-slot-height);
+    padding: 4px 3px;
+    gap: 3px 4px;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) [data-lethal-picker-chip] .lethal-planner__term-order:has(.lethal-planner__term-card) {
+    grid-template-areas: "card card" "icon value";
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) [data-lethal-picker-chip] .lethal-planner__term-icon {
+    grid-area: icon;
+    justify-self: end;
+    font-size: .85rem;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) [data-lethal-picker-chip] .lethal-planner__term-value {
+    grid-area: value;
+    justify-self: start;
+    font-size: .94rem;
+    line-height: 1.1;
+    overflow-wrap: normal;
+    white-space: nowrap;
+}
+
+.lethal-planner__term-card {
+    grid-area: card;
+    justify-self: center;
+    display: block;
+    width: 46px;
+    height: 62px;
+    object-fit: contain;
+    border-radius: 3px;
+}
+
+.lethal-planner__picker {
+    container-type: inline-size;
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid #ead3d5;
+    border-radius: 8px;
+    background: #fffafb;
+}
+
+.lethal-planner__picker[hidden] {
+    display: none;
+}
+
+.lethal-planner__picker-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.lethal-planner__picker-heading h4,
+.lethal-planner__picker-help,
+.lethal-planner__picker-status {
+    margin: 0;
+}
+.lethal-planner__picker-help {
+    color: #475569;
+    font-size: .78rem;
+}
+/* 打点は左に縦一列。カードが多いときも右側の範囲だけで折り返す。 */
+.lethal-planner__picker-columns {
+    display: grid;
+    gap: 4px;
+    padding: 6px 2px 2px;
+}
+.lethal-planner__picker-column {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    padding: 4px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: #f1f5f9;
+}
+.lethal-planner__picker-card-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+}
+.lethal-planner__picker-value {
+    color: #334155;
+    text-align: center;
+    white-space: nowrap;
+    font-size: .8rem;
+    font-weight: 800;
+}
+.lethal-planner__picker-card {
+    display: block;
+    box-sizing: border-box;
+    width: 50px;
+    padding: 0;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+}
+.lethal-planner__picker-card img {
+    display: block;
+    width: 100%;
+    border-radius: inherit;
+}
+.lethal-planner__picker-status {
+    color: #991b1b;
+    font-size: .78rem;
+}
+.lethal-planner__picker-status:empty {
+    display: none;
+}
+.lethal-planner__picker button:focus-visible,
+.lethal-planner__add:focus-visible,
+.lethal-planner__reorder:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+}
+
+/* 枚数や条件で選べない候補は消さずに、モノクロで区別する。 */
+.lethal-planner__picker-card:disabled {
+    cursor: not-allowed;
+    opacity: .65;
+}
+.lethal-planner__picker-card:disabled img {
+    filter: grayscale(1);
+}
+
+/* 並べ替えは選んだ枠の移動先を、カード列の下に明示する。 */
+.lethal-planner__reorder-destinations {
+    display: flex;
+    flex: 0 0 100%;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+}
+
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__reorder-destinations .lethal-planner__order-help {
+    flex: 0 0 100%;
+}
+
+.lethal-planner__reorder-destinations .lethal-planner__reorder:not(:disabled) {
+    border-color: #a75660;
+    color: #7b3843;
+}
+
+/* 打点計算タブの式と常時表示の候補を近づける。 */
+:is(#lethal-planner-expression, #post-lethal-expression) {
+    gap: 5px 4px;
+    padding-block: 6px;
+    margin-top: 6px;
+}
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__expression-footer {
+    min-height: 30px;
+}
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__order-slot .is-damage-editing {
+    border-color: #a75660;
+    background: #fcebed;
+    box-shadow: 0 0 0 1px #a75660;
+}
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__reorder-destinations {
+    align-items: center;
+    gap: 4px;
+}
+:is(#lethal-planner-expression, #post-lethal-expression) .lethal-planner__reorder-destinations .lethal-planner__order-help {
+    flex: 0 1 auto;
+    white-space: normal;
+}
+:is(#lethal-planner-picker, #post-lethal-picker) {
+    margin-top: 4px;
+    padding: 4px 6px;
+}
+:is(#lethal-planner-picker, #post-lethal-picker) .lethal-planner__picker-heading {
+    min-height: 23px;
+    margin-bottom: 4px;
+    color: #7b3843;
+    font-size: .8rem;
+}
+:is(#lethal-planner-picker, #post-lethal-picker):not(.is-editing) .lethal-planner__picker-heading {
+    display: none;
+}
+:is(#lethal-planner-picker, #post-lethal-picker) .lethal-planner__picker-columns {
+    padding: 0;
+}
+:is(#lethal-planner-picker, #post-lethal-picker) .lethal-planner__picker-card {
+    position: relative;
+}
+:is(#lethal-planner-picker, #post-lethal-picker) .lethal-planner__picker-card:not(:disabled)::after {
+    content: "+";
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    z-index: 1;
+    width: 16px;
+    height: 16px;
+    display: grid;
+    place-items: center;
+    border: 1px solid #fff;
+    border-radius: 50%;
+    background: #426b52;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+    pointer-events: none;
+}
+:is(#lethal-planner-picker, #post-lethal-picker).is-editing .lethal-planner__picker-card:not(:disabled)::after {
+    content: "↻";
+    background: #a75660;
+}
+:is(#lethal-planner-picker, #post-lethal-picker) .lethal-planner__picker-card:not(:disabled):hover {
+    outline: 2px solid #527daa;
+    outline-offset: 1px;
+}
+.lethal-planner__empty-card {
+    box-sizing: border-box;
+    min-block-size: calc(var(--lethal-card-slot-height, 86px) + 2px);
+    padding: 4px 10px;
+    border: 1px dashed #aebac8;
+    border-radius: 6px;
+    background: #fff;
+    color: #64748b;
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    font-size: .75rem;
+}
+.lethal-planner__empty-card > span:first-child {
+    font-size: 1rem;
+    color: #52677a;
+}
+:is(#lethal-planner-expression, #post-lethal-expression).is-reordering .lethal-planner__term:not(.is-order-selected) {
+    border-style: dashed;
+    border-color: #527daa;
+}
+#lethal-planner-register:disabled {
+    background: #e2e8f0;
+    color: #64748b;
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+
+/* 基本は2列。カードが収まりきらない候補だけ、その行の横幅を使う。 */
+@container (min-width: 288px) {
+    .lethal-planner__picker-columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+    }
+}
+
+@container (288px <= width < 326px) {
+    .lethal-planner__picker-column:has(.lethal-planner__picker-card:nth-child(2)) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (326px <= width < 434px) {
+    .lethal-planner__picker-column:has(.lethal-planner__picker-card:nth-child(3)) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (434px <= width < 542px) {
+    .lethal-planner__picker-column:has(.lethal-planner__picker-card:nth-child(4)) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (542px <= width < 650px) {
+    .lethal-planner__picker-column:has(.lethal-planner__picker-card:nth-child(5)) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container (min-width: 650px) {
+    .lethal-planner__picker-column:has(.lethal-planner__picker-card:nth-child(6)) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* 自動生成の候補も打点を左、カード画像を右に並べる。 */
+.lethal-auto-filter-modal__cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+}
+
+.lethal-auto-filter-damage {
+    grid-template-columns: minmax(37px, auto) minmax(0, 1fr);
+    gap: 4px;
+}
+
+.lethal-auto-filter-damage__value {
+    padding: 3px;
+    color: #334155;
+    text-align: center;
+    font-weight: 800;
+    font-size: .8rem;
+    white-space: nowrap;
+}
+
+.lethal-auto-filter-damage__option {
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+}
+
+.lethal-auto-filter-damage__toggle {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: 46px;
+    border: 1px solid #94a3b8;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.lethal-auto-filter-damage__toggle input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+}
+
+.lethal-auto-filter-damage__toggle:has(input:focus-visible) {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.lethal-auto-filter-damage__toggle img {
+    display: block;
+    width: 100%;
+    border-radius: inherit;
+}
+
+.lethal-auto-filter-damage__toggle input:not(:checked) + img {
+    filter: grayscale(1);
+    opacity: .58;
+}
+
+.lethal-auto-filter-damage__toggle:has(input:checked) {
+    border-color: #a75660;
+}
+
+.lethal-auto-filter-damage__condition,
+.lethal-planner__picker-condition {
+    display: block;
+    text-align: center;
+    color: #334155;
+    font-size: .62rem;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+.lethal-auto-filter-damage__toggle:has(input:disabled) {
+    cursor: not-allowed;
+    border-color: #94a3b8;
+}
+.lethal-auto-filter-damage__toggle:has(input:disabled) .lethal-auto-filter-damage__condition {
+    color: #64748b;
+}
+
+.lethal-auto-filter-damage__option .lethal-auto-filter-card__repeat-control {
+    margin-left: 0;
+    gap: 2px;
+    font-size: .65rem;
+}
+
+.lethal-auto-filter-damage__option .lethal-auto-filter-card__repeat-control select {
+    min-width: 0;
+    padding: 2px;
+}
+
+/* モーダルの実幅で2列に切り替え、カードの多い打点だけ全幅にする。 */
+@container lethal-auto-dialog (min-width: 330px) {
+    .lethal-auto-filter-modal__cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lethal-auto-filter-damage.is-wide {
+        grid-column: 1 / -1;
+    }
+}
+
+@container lethal-auto-dialog (330px <= width < 430px) {
+    .lethal-auto-filter-damage:has(.lethal-auto-filter-damage__option:nth-child(3)) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container lethal-auto-dialog (430px <= width < 530px) {
+    .lethal-auto-filter-damage:has(.lethal-auto-filter-damage__option:nth-child(4)) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container lethal-auto-dialog (530px <= width < 630px) {
+    .lethal-auto-filter-damage:has(.lethal-auto-filter-damage__option:nth-child(5)) {
+        grid-column: 1 / -1;
+    }
+}
+
+@container lethal-auto-dialog (min-width: 630px) {
+    .lethal-auto-filter-damage:has(.lethal-auto-filter-damage__option:nth-child(6)) {
+        grid-column: 1 / -1;
+    }
 }

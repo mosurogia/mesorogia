@@ -135,7 +135,7 @@
                 );
             }
         } else {
-            cardDetail.append(putImage(card, 'history-figure', false, entry.snapshot));
+            cardDetail.append(putImage(card, 'history-figure carddetail-thumb', false, entry.snapshot));
             const rows = effects(card);
             const effectList = el('div', 'history-single-effects');
             for (const effect of rows.length ? rows : [null]) effectList.append(effectBox(effect));
@@ -265,17 +265,15 @@
         const list = el('div', 'history-list');
         const summary = el('summary', '', entry.type === 'pack' ? '収録カードを見る' : '調整カードを見る');
         details.append(summary, list);
-        if (entry.type === 'pack') {
-            const close = el('button', 'history-list-close', '収録カードを閉じる');
-            close.type = 'button';
-            close.addEventListener('click', () => {
-                details.open = false;
-                // 一覧が消えた後も、どのパックを見ていたか分かる位置に戻す。
-                summary.focus({ preventScroll: true });
-                details.closest('.history-entry')?.scrollIntoView({ behavior: 'instant', block: 'start' });
-            });
-            details.append(close);
-        }
+        const close = el('button', 'history-list-close', entry.type === 'pack' ? '収録カードを閉じる' : '調整カードを閉じる');
+        close.type = 'button';
+        close.addEventListener('click', () => {
+            details.open = false;
+            // 一覧が消えた後も、どの年表項目を見ていたか分かる位置に戻す。
+            summary.focus({ preventScroll: true });
+            details.closest('.history-entry')?.scrollIntoView({ behavior: 'instant', block: 'start' });
+        });
+        details.append(close);
         let loaded = false;
         details.addEventListener('toggle', async () => {
             if (!details.open || loaded) return;
@@ -381,10 +379,10 @@
             button.setAttribute('aria-haspopup', 'dialog');
             if (item.token) {
                 const face = el('span', 'history-token-face');
-                face.append(el('small', '', 'トークン'), el('span', '', item.card.name));
+                face.append(el('span', '', item.card.name));
                 button.append(face);
             } else {
-                button.append(putImage(item.before || item.card, '', true, item.before ? entry.before : entry.snapshot));
+                button.append(putImage(item.card, '', true, entry.snapshot));
             }
             button.addEventListener('click', () => showCard(entry, item, button));
             track.append(button);
@@ -428,15 +426,19 @@
         }
     }
 
-    // 画面に近づいた調整だけ、既存のカード順で先頭4枚を表示する。
+    // 画面に近づいた調整だけ、更新済みの画像を優先して最大4枚表示する。
     const adjustmentPreviews = new WeakMap();
     const previewObserver = new IntersectionObserver(entries => {
         for (const { target, isIntersecting } of entries) {
             if (!isIntersecting) continue;
             previewObserver.unobserve(target);
             const { entry, preview } = adjustmentPreviews.get(target);
-            loadCardsForEntry(entry).then(items => {
-                const visible = items.filter(item => !item.token).sort((a, b) => window.compareCards(a.card, b.card)).slice(0, 4);
+            loadCardsForEntry(entry).then(async items => {
+                const candidates = items.filter(item => !item.token).sort((a, b) => window.compareCards(a.card, b.card));
+                const updated = await Promise.all(candidates.map(item =>
+                    window.isCardImageUpdated(item.card, { snapshotDate: entry.snapshot })));
+                const updatedCards = candidates.filter((item, i) => updated[i]);
+                const visible = (updatedCards.length ? updatedCards : candidates).slice(0, 4);
                 if (!visible.length) return;
                 for (const item of visible) {
                     const label = item.card.name + 'の調整前後を比較';
@@ -487,7 +489,6 @@
         date.dateTime = entry.date;
         meta.append(date, el('span', 'history-type history-type--' + entry.type, pack ? '新カード' : 'カード調整'));
         if (!pack && entry.date > japanToday()) meta.append(el('span', 'history-status', '適用予定'));
-        if (!pack && entry.partial) meta.append(el('span', 'history-status', '先行掲載'));
         item.append(meta, el('h2', '', entry.title));
         item.append(el('p', 'history-note', pack ? [entry.seriesLabel, '収録' + entry.count + '枚'].filter(Boolean).join('・') :
             '調整カード ' + entry.count + '枚' + (entry.partial ? '（調整全体の一部）' : '')));

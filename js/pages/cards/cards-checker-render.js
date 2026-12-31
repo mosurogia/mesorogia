@@ -157,8 +157,8 @@ data-rarity="${esc(c.rarity)}" data-type="${esc(c.type)}" onclick="toggleOwnersh
   decoding="async"
   width="424"
   height="532"
-  src="img/${esc(c.cd)}.webp"
-  onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='img/00000.webp';}"
+  src="img/cards/${esc(c.cd)}.webp"
+  onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='img/cards/00000.webp';}"
 />
 <button type="button" class="zoom-btn checker-detail-zoom-btn" aria-label="カード詳細を開く">🔍</button>
 <div class="owned-mark"></div>
@@ -180,7 +180,7 @@ function buildPackSectionHTML(packEn, packJp, cardsGroupedByRace, packKey, packG
   html += `      <small class="pack-name-sub">${esc(packJp)}</small>`;
   html += `    </span>`;
   html += `    <a class="pack-tweet-link custom-tweet-button" href="#" target="_blank" rel="noopener">`;
-  html += `      <img src="img/x-logo.svg" alt="Post" class="tweet-icon">`;
+  html += `      <img src="img/icons/x-logo.svg" alt="Post" class="tweet-icon">`;
   html += `      <span>ポスト</span>`;
   html += `    </a>`;
   html += `  </h3>`;
@@ -232,8 +232,8 @@ function buildPackSectionHTML(packEn, packJp, cardsGroupedByRace, packKey, packG
                 decoding="async"
                 width="424"
                 height="532"
-                src="img/${esc(c.cd)}.webp"
-                onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='img/00000.webp';}"
+                src="img/cards/${esc(c.cd)}.webp"
+                onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='img/cards/00000.webp';}"
               />`;
       html += `          <button type="button" class="zoom-btn checker-detail-zoom-btn" aria-label="カード詳細を開く">🔎</button>`;
 

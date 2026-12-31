@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f8fafc"/><stop offset="1" stop-color="#7e22ce" stop-opacity=".23"/></linearGradient></defs>
+<rect width="640" height="360" fill="url(#bg)"/>
+<circle cx="600" cy="20" r="126" fill="#7e22ce" opacity=".09"/>
+<rect x="35" y="44" width="570" height="272" rx="23" fill="#fff" stroke="#d5deed"/>
+<path d="M57 44h526a22 22 0 0 1 22 22v13H35V66a22 22 0 0 1 22-22Z" fill="#eff3fa"/>
+<circle cx="57" cy="62" r="4" fill="#7e22ce"/><circle cx="71" cy="62" r="4" fill="#9aa9bd"/><circle cx="85" cy="62" r="4" fill="#b9c5d4"/>
+<g font-family="'Yu Gothic', Meiryo, sans-serif">
+<rect x="60" y="115" width="133" height="33" rx="16" fill="#7e22ce"/><text x="73" y="137" fill="white" font-size="15" font-weight="700">デッキ投稿</text>
+<text x="60" y="192" fill="#17253d" font-size="25" font-weight="700">ユーザータグ</text><text x="60" y="226" fill="#465774" font-size="17" font-weight="700">タグで探す</text>
+<rect x="319" y="88" width="240" height="175" rx="15" fill="#eef3fa"/>
+<rect x="340" y="107" width="88" height="32" rx="16" fill="#7e22ce"/><text x="350" y="129" fill="white" font-size="15" font-weight="700">初心者</text><rect x="437" y="107" width="95" height="32" rx="16" fill="#dce4f0"/><text x="447" y="129" fill="#243453" font-size="15" font-weight="700">ランク戦</text><rect x="340" y="152" width="105" height="32" rx="16" fill="#7e22ce"/><text x="350" y="174" fill="white" font-size="15" font-weight="700">デッキ相談</text><rect x="450" y="152" width="79" height="32" rx="16" fill="#dce4f0"/><text x="460" y="174" fill="#243453" font-size="15" font-weight="700">大会</text><rect x="340" y="197" width="124" height="32" rx="16" fill="#7e22ce"/><text x="350" y="219" fill="white" font-size="15" font-weight="700">研究・検証</text>
+<rect x="60" y="267" width="210" height="7" rx="4" fill="#dfe7f3"/><rect x="60" y="283" width="133" height="6" rx="3" fill="#e8eef7"/>
+</g>
+</svg>

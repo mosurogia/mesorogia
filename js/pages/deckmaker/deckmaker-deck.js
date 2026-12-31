@@ -34,7 +34,7 @@
   // =========================
   // 定数
   // =========================
-  const IMG_DIR = 'img/';
+  const IMG_DIR = 'img/cards/';
   const FALLBACK_IMG = IMG_DIR + '00000.webp';
 
   // メイン種族（統一版）
@@ -522,14 +522,14 @@
 
     info.innerHTML = `
       <span class="deck-summary-line">
-        <img class="deck-summary-icon" src="img/deckicon.webp" alt="デッキ枚数">${total}/30~40
+        <img class="deck-summary-icon" src="img/icons/deckicon.webp" alt="デッキ枚数">${total}/30~40
       </span><br>
       種族：${races.size > 0 ? Array.from(races).join('/') : '未定'}<br>
       旧神：${hasOldGod ? '採用中' : '未採用'}<br>
       <span class="deck-summary-type-line">
-        <span class="deck-summary-type-count"><img class="deck-summary-type-icon" src="img/type-charger.webp" alt="チャージャー">${(typeCount['チャージャー']|0)}</span>
-        <span class="deck-summary-type-count"><img class="deck-summary-type-icon" src="img/type-attacker.webp" alt="アタッカー">${(typeCount['アタッカー']|0)}</span>
-        <span class="deck-summary-type-count"><img class="deck-summary-type-icon" src="img/type-blocker.webp" alt="ブロッカー">${(typeCount['ブロッカー']|0)}</span>
+        <span class="deck-summary-type-count"><img class="deck-summary-type-icon" src="img/icons/type-charger.webp" alt="チャージャー">${(typeCount['チャージャー']|0)}</span>
+        <span class="deck-summary-type-count"><img class="deck-summary-type-icon" src="img/icons/type-attacker.webp" alt="アタッカー">${(typeCount['アタッカー']|0)}</span>
+        <span class="deck-summary-type-count"><img class="deck-summary-type-icon" src="img/icons/type-blocker.webp" alt="ブロッカー">${(typeCount['ブロッカー']|0)}</span>
       </span>
     `;
   }
@@ -1287,7 +1287,7 @@
   }
 
   // 確認後のリセットを先に永続化し、次回起動で投稿用入力が復活するのを防ぐ。
-  window.persistDeckmakerPostReset = () => {
+  window.persistDeckmakerPostReset = ({ preserveGameUserId = false } = {}) => {
     const keys = [AUTOSAVE_KEY, LEGACY_AUTOSAVE_KEY, RESCUE_KEY];
     let previous = null;
     try {
@@ -1296,11 +1296,11 @@
       const rescue = readStorageJson_(RESCUE_KEY);
       if (rescue) archiveState_(rescue, true);
       const next = { ...buildAutosavePayload_(), note: '', cardNotes: [], selectTags: [], userTags: [], lethalPlans: [], shareCode: '' };
-      delete next.gameUserId;
+      if (!preserveGameUserId) delete next.gameUserId;
       localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(next));
       localStorage.removeItem(LEGACY_AUTOSAVE_KEY);
       localStorage.removeItem(RESCUE_KEY);
-      window.CampaignUI?.writeCampaignGameUserId_?.('');
+      if (!preserveGameUserId) window.CampaignUI?.writeCampaignGameUserId_?.('');
       if (__autosaveTimer) clearTimeout(__autosaveTimer);
       __autosaveTimer = 0;
       __autosaveDirty = false;
@@ -1841,6 +1841,7 @@
       }
       clearRescueData_();
       closeRestoreModal_();
+      document.dispatchEvent(new Event('deckmaker:draft-restored'));
       try { scheduleAutosave(); } catch (_) {}
       return;
     }

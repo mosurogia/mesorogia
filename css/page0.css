@@ -23,6 +23,8 @@
 .home-hero,
 .home-section-grid,
 .home-feature-panel,
+.home-news-panel,
+.home-planned-panel,
 .home-page-guide,
 .home-app-guide {
     max-width: 1180px;
@@ -38,7 +40,7 @@
     border-radius: 8px;
     background:
         linear-gradient(135deg, rgba(17, 24, 39, .9), rgba(79, 70, 229, .78)),
-        url("../img/homehero.webp") center / cover;
+        url("../img/backgrounds/homehero.webp") center / cover;
     box-shadow: 0 14px 34px rgba(15, 23, 42, .18);
     overflow: hidden;
 }
@@ -129,7 +131,7 @@
     grid-template-columns: 1fr;
     gap: 16px;
     margin-top: 18px;
-    margin-bottom: 34px;
+    margin-bottom: 24px;
     min-width: 0;
 }
 
@@ -220,7 +222,7 @@
 }
 
 .home-event-request-mini {
-    display: none;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 26px;
@@ -273,8 +275,51 @@
     padding: 16px;
 }
 
-.home-section-grid + .home-feature-panel {
-    margin-top: -20px;
+/* よく使う入口とイベントは上に、補足情報は下にまとめる。 */
+.home-planned-panel,
+.home-news-panel {
+    margin-top: 18px;
+}
+
+.home-planned-panel {
+    display: block;
+    padding: 12px 16px;
+}
+
+.home-planned-panel h2 {
+    margin: 0;
+    color: var(--home-ink);
+    font-size: 1.1rem;
+}
+
+.home-planned-panel p {
+    margin: 8px 0 0;
+    color: var(--home-muted);
+}
+
+/* 仮枠はボタンやカルーセルに重ねず、通常のスクロールに含める。 */
+.home-ad-preview:not([hidden]) {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: min(100%, 720px);
+    min-height: 76px;
+    margin: 24px auto;
+    padding: 10px 12px;
+    border: 1px dashed #9ca9bc;
+    border-radius: var(--home-card-radius);
+    color: #475569;
+    background: #f1f5f9;
+    font-size: .8rem;
+    pointer-events: none;
+}
+
+@media (width < 768px) {
+    .home-ad-preview:not([hidden]) {
+        width: min(100%, 320px);
+        min-height: 56px;
+        margin: 20px auto;
+    }
 }
 
 .home-feature-stage {
@@ -460,37 +505,12 @@
     margin-bottom: 0;
 }
 
-.home-news-button {
-    position: relative;
-    grid-template-columns: 82px minmax(0, 1fr) auto;
-    align-items: center;
+.home-news-item {
+    grid-template-columns: 82px minmax(0, 1fr);
+    align-items: start;
     padding: 10px;
     border-left: 4px solid rgba(79, 70, 229, .42);
     background: linear-gradient(90deg, rgba(238, 242, 255, .74), #fff 120px);
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
-}
-
-.home-news-button:hover {
-    border-color: rgba(37, 99, 235, .55);
-    box-shadow: 0 8px 18px rgba(15, 23, 42, .1);
-    transform: translateY(-1px);
-}
-
-.home-news-button:hover .home-news-action,
-.home-news-button:focus-visible .home-news-action {
-    color: var(--home-accent);
-}
-
-.home-news-button:active {
-    transform: translateY(0);
-}
-
-.home-news-button:focus-visible {
-    outline: 3px solid rgba(37, 99, 235, .3);
-    outline-offset: 2px;
 }
 
 .home-news-body {
@@ -545,37 +565,81 @@
     --news-category-text: #475569;
 }
 
-.home-news-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    min-height: 24px;
-    padding: 0;
-    border: 0;
-    background: transparent;
+.home-news-archive:not([hidden]) {
+    margin-top: 12px;
+    border: 1px solid var(--home-border);
+    border-radius: var(--home-card-radius);
+    padding: 8px 10px;
+}
+
+.home-news-archive:not([open]) > :not(summary) {
+    display: none;
+}
+
+.home-news-archive summary,
+.home-news-detail summary {
+    cursor: pointer;
     color: var(--home-accent-strong);
-    font-size: .76rem;
-    font-weight: 900;
-    line-height: 1.2;
-    white-space: nowrap;
-    transition: color .16s ease;
+    font-weight: 800;
 }
 
-.home-news-action::before {
-    content: "› ";
+.home-news-archive > summary {
+    padding: 5px 3px;
 }
 
-.home-list-item.home-news-button time {
+.home-news-archive-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 9px 0;
+}
+
+.home-news-archive-filter button {
+    cursor: pointer;
+}
+
+.home-news-archive-filter button[aria-pressed="true"] {
+    background: var(--news-category-active-bg, #e0e7ff);
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.home-news-archive summary:focus-visible,
+.home-news-detail summary:focus-visible,
+.home-news-archive-filter button:focus-visible {
+    outline: 2px solid var(--home-accent);
+    outline-offset: 2px;
+}
+
+.home-news-detail {
+    margin-top: 5px;
+    font-size: .84rem;
+}
+
+.home-news-item .home-news-copy {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.home-news-detail .home-news-copy,
+.home-news-detail a {
+    margin-block: 6px;
+}
+
+.home-news-detail a {
+    display: inline-block;
+    color: var(--home-accent-strong);
+}
+
+.home-list-item.home-news-item time {
     font-size: .8rem;
 }
 
-.home-list-item.home-news-button h3 {
+.home-list-item.home-news-item h3 {
     font-size: .9rem;
     line-height: 1.4;
 }
 
-.home-list-item.home-news-button p {
+.home-list-item.home-news-item p {
     font-size: .84rem;
     line-height: 1.55;
 }
@@ -947,6 +1011,10 @@
     box-shadow: 0 0 0 2px #fff;
 }
 
+.home-event-tab-badge--sale {
+    background: #2563eb;
+}
+
 .home-event-desktop-tab.is-active .home-event-tab-badge {
     box-shadow: 0 0 0 2px #eef2ff;
 }
@@ -995,12 +1063,32 @@
         linear-gradient(135deg, var(--home-event-mobile-bg-soft, rgba(79, 70, 229, .08)), rgba(255, 255, 255, .98));
 }
 
+/* 右側の画像はカードの高さ・幅の両方に収めて、上下を切り取らない。 */
 .home-event-desktop-card.has-card-image {
-    background:
-        linear-gradient(90deg, rgba(255, 255, 255, .96), rgba(255, 255, 255, .78) 52%, rgba(255, 255, 255, .12)),
-        var(--home-event-card-image) right center / min(60%, 280px) auto no-repeat,
-        linear-gradient(90deg, var(--home-event-mobile-bg-start, rgba(238, 242, 255, .82)), rgba(255, 255, 255, .96) 120px),
-        linear-gradient(135deg, var(--home-event-mobile-bg-soft, rgba(79, 70, 229, .08)), rgba(255, 255, 255, .98));
+    isolation: isolate;
+    overflow: hidden;
+}
+.home-event-desktop-card .home-event-card-art {
+    position: absolute;
+    inset: 0 0 0 auto;
+    height: 100%;
+    width: auto;
+    max-width: 60%;
+    object-fit: contain;
+    object-position: right center;
+    mask-image: linear-gradient(90deg, transparent 0%, rgba(0, 0, 0, .5) 18%, rgba(0, 0, 0, .85) 35%, #000 52%);
+    pointer-events: none;
+    z-index: 0;
+}
+.home-event-desktop-card.has-card-image .home-event-desktop-card__body {
+    position: relative;
+    z-index: 1;
+}
+
+/* 長い説明が画像に重なる場合も文字の周囲だけ明るくする。 */
+.home-event-desktop-card.has-card-image .home-event-desktop-card__description,
+.home-event-desktop-card.has-card-image .home-event-desktop-card__meta strong {
+    text-shadow: 0 0 2px #fff, 0 0 4px #fff, 0 0 6px #fff;
 }
 
 body.is-pwa-standalone .home-event-desktop-card {
@@ -1014,13 +1102,6 @@ body.is-pwa-standalone .home-event-desktop-card {
         0 3px 10px rgba(15, 23, 42, .06);
 }
 
-body.is-pwa-standalone .home-event-desktop-card.has-card-image {
-    background:
-        linear-gradient(90deg, rgba(255, 255, 255, .96), rgba(255, 255, 255, .78) 52%, rgba(255, 255, 255, .12)),
-        var(--home-event-card-image) right center / min(60%, 280px) auto no-repeat,
-        linear-gradient(90deg, var(--home-event-mobile-bg-start, rgba(238, 242, 255, .82)), rgba(255, 255, 255, .96) 120px),
-        linear-gradient(135deg, var(--home-event-mobile-bg-soft, rgba(79, 70, 229, .08)), rgba(255, 255, 255, .98));
-}
 
 body.is-pwa-standalone .home-event-calendar-summary__list {
     gap: 7px;
@@ -1579,358 +1660,7 @@ body.is-pwa-standalone .home-event-calendar-summary__item.has-summary-image:firs
     }
 }
 
-.home-news-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 6000;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
-    padding: 18px;
-    background: rgba(15, 23, 42, .58);
-    backdrop-filter: blur(4px);
-}
-
-.home-news-modal-content {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    width: min(900px, 100%);
-    height: min(88vh, 820px);
-    padding: 0;
-    border: 1px solid rgba(255, 255, 255, .72);
-    border-radius: 18px;
-    background: #fff;
-    box-shadow: 0 24px 70px rgba(15, 23, 42, .34);
-    overflow: hidden;
-}
-
-.home-news-modal-screen {
-    flex: 1 1 auto;
-    min-height: 0;
-}
-
-.home-news-modal-list-screen,
-.home-news-modal-detail-screen {
-    display: flex;
-    flex-direction: column;
-}
-
-.home-news-modal-screen[hidden] {
-    display: none;
-}
-
-.home-news-modal-close {
-    position: absolute;
-    top: 14px;
-    right: 14px;
-    z-index: 2;
-    display: grid;
-    place-items: center;
-    width: 38px;
-    aspect-ratio: 1 / 1;
-    border: 1px solid rgba(15, 23, 42, .12);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, .92);
-    color: #111827;
-    font-size: 1.25rem;
-    line-height: 1;
-    cursor: pointer;
-    box-shadow: 0 8px 18px rgba(15, 23, 42, .12);
-}
-
-.home-news-modal-close:hover {
-    background: #fff;
-}
-
-.home-news-modal-close:focus-visible,
-.home-news-modal-back:focus-visible,
-.home-news-modal-filter-button:focus-visible,
-.home-news-modal-list-card:focus-visible {
-    outline: 3px solid rgba(37, 99, 235, .34);
-    outline-offset: 2px;
-}
-
-.home-news-modal-list-head {
-    padding: 24px 64px 16px 24px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, .96), rgba(224, 231, 255, .9));
-    color: #1f1b4f;
-}
-
-.home-news-modal-list-head h3 {
-    margin: 0;
-    font-size: clamp(1.35rem, 3vw, 1.8rem);
-}
-
-.home-news-modal-filter {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 14px 24px;
-    border-bottom: 1px solid rgba(148, 163, 184, .22);
-}
-
-.home-news-modal-filter-button {
-    min-height: 34px;
-    padding: 6px 12px;
-    border: 1px solid var(--news-category-border, rgba(79, 70, 229, .18));
-    border-radius: 999px;
-    background: var(--news-category-bg, #eef2ff);
-    color: var(--news-category-text, #3730a3);
-    font: inherit;
-    font-size: .84rem;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.home-news-modal-filter-button:hover {
-    border-color: var(--news-category-border, rgba(79, 70, 229, .42));
-    background: var(--news-category-hover-bg, #e0e7ff);
-    color: var(--news-category-text, #3730a3);
-}
-
-.home-news-modal-filter-button.is-active,
-.home-news-modal-filter-button.is-active:hover {
-    border-color: var(--news-category-border, var(--home-accent));
-    background: var(--news-category-active-bg, #c7d2fe);
-    color: var(--news-category-text, #3730a3);
-}
-
-.home-news-modal-list {
-    display: grid;
-    gap: 12px;
-    padding: 16px 24px 24px;
-    overflow-y: auto;
-}
-
-.home-news-modal-list-card {
-    display: grid;
-    gap: 8px;
-    width: 100%;
-    padding: 16px;
-    border: 1px solid rgba(148, 163, 184, .28);
-    border-left: 4px solid rgba(79, 70, 229, .55);
-    border-radius: 14px;
-    background: #fff;
-    color: #273244;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
-}
-
-.home-news-modal-list-card:hover {
-    border-left-color: var(--home-accent);
-    box-shadow: 0 8px 18px rgba(15, 23, 42, .1);
-    transform: translateY(-1px);
-}
-
-.home-news-modal-list-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
-
-.home-news-modal-list-meta time {
-    color: var(--home-muted);
-    font-size: .84rem;
-    font-weight: 800;
-}
-
-.home-news-modal-list-category {
-    padding: 3px 8px;
-    border-radius: 999px;
-    font-size: .76rem;
-    font-weight: 800;
-}
-
-.home-news-modal-list-card h4,
-.home-news-modal-list-card p {
-    margin: 0;
-}
-
-.home-news-modal-list-card h4 {
-    color: #1e293b;
-    font-size: 1rem;
-}
-
-.home-news-modal-list-card p {
-    color: #64748b;
-    font-size: .9rem;
-    line-height: 1.7;
-}
-
-.home-news-modal-list-action {
-    color: var(--home-accent-strong);
-    font-size: .84rem;
-    font-weight: 900;
-}
-
-.home-news-modal-list-action::before {
-    content: "› ";
-}
-
-.home-news-modal-back {
-    align-self: flex-start;
-    margin: 14px 64px 0 16px;
-    padding: 7px 9px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--home-accent-strong);
-    font: inherit;
-    font-size: .88rem;
-    font-weight: 900;
-    cursor: pointer;
-}
-
-.home-news-modal-back:hover {
-    background: rgba(79, 70, 229, .08);
-}
-
-.home-news-modal-hero {
-    padding: 24px 64px 18px 24px;
-    background:
-        linear-gradient(135deg, rgba(255, 255, 255, .9), rgba(238, 242, 255, .86) 48%, rgba(199, 210, 254, .82)),
-        linear-gradient(135deg, rgba(79, 70, 229, .18), rgba(124, 58, 237, .24)),
-        url("../img/homehero.webp") center 34% / cover no-repeat;
-    background-blend-mode: normal, screen, normal;
-    color: #1f1b4f;
-}
-
-.home-news-modal-hero h3 {
-    margin: 0;
-    font-size: clamp(1.35rem, 3vw, 2rem);
-    line-height: 1.35;
-    letter-spacing: .01em;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, .65);
-}
-
-.home-news-modal-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-}
-
-.home-news-modal-meta time,
-.home-news-modal-meta span {
-    display: inline-flex;
-    align-items: center;
-    min-height: 28px;
-    padding: 4px 10px;
-    border: 1px solid rgba(79, 70, 229, .2);
-    border-radius: 999px;
-    background: rgba(224, 231, 255, .9);
-    color: #3730a3;
-    box-shadow: 0 6px 18px rgba(79, 70, 229, .1);
-    font-size: .82rem;
-    font-weight: 800;
-}
-
-.home-news-modal-meta .home-news-category {
-    border-color: var(--news-category-border);
-    background: var(--news-category-bg);
-    color: var(--news-category-text);
-}
-
-.home-news-modal-body {
-    padding: 20px 24px 24px;
-    overflow-y: auto;
-}
-
-.home-news-modal-note {
-    color: #273244;
-    font-size: .98rem;
-    line-height: 1.95;
-    white-space: pre-wrap;
-}
-
-.home-news-modal-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 42px;
-    margin-top: 22px;
-    padding: 10px 16px;
-    border-radius: 12px;
-    background: var(--home-accent);
-    color: #fff;
-    font-weight: 900;
-    text-decoration: none;
-}
-
-.home-news-modal-link[hidden] {
-    display: none;
-}
-
-.home-news-modal-link:hover {
-    background: var(--home-accent-strong);
-    text-decoration: none;
-}
-
 @media (max-width: 480px) {
-    .home-news-modal {
-        padding: 10px;
-    }
-
-    .home-news-modal-content {
-        height: 92vh;
-        border-radius: 14px;
-    }
-
-    .home-news-modal-close {
-        top: 10px;
-        right: 10px;
-        width: 34px;
-        border-radius: 10px;
-    }
-
-    .home-news-modal-hero {
-        padding: 22px 52px 18px 18px;
-    }
-
-    .home-news-modal-list-head {
-        padding: 20px 52px 14px 18px;
-    }
-
-    .home-news-modal-filter {
-        gap: 6px;
-        padding: 12px 14px;
-    }
-
-    .home-news-modal-filter-button {
-        min-height: 32px;
-        padding: 5px 10px;
-        font-size: .78rem;
-    }
-
-    .home-news-modal-list {
-        gap: 10px;
-        padding: 12px 14px 16px;
-    }
-
-    .home-news-modal-list-card {
-        padding: 13px;
-    }
-
-    .home-news-modal-back {
-        margin: 10px 48px 0 10px;
-    }
-
-    .home-news-modal-body {
-        padding: 16px 18px 18px;
-    }
-
-    .home-news-modal-note {
-        font-size: .94rem;
-        line-height: 1.85;
-    }
-
     .home-event-calendar-modal {
         padding: 10px;
     }
@@ -2545,7 +2275,7 @@ body.is-pwa-standalone .home-event-calendar-summary__item.has-summary-image:firs
         gap: 4px;
     }
 
-    .home-news-button {
+    .home-news-item {
         grid-template-columns: minmax(0, 1fr);
         gap: 7px 10px;
     }
@@ -2556,12 +2286,6 @@ body.is-pwa-standalone .home-event-calendar-summary__item.has-summary-image:firs
 
     .home-news-body {
         grid-column: 1 / -1;
-    }
-
-    .home-news-action {
-        grid-column: 1 / -1;
-        justify-self: end;
-        align-self: start;
     }
 }
 
@@ -2574,9 +2298,7 @@ body.is-pwa-standalone .home-event-calendar-summary__item.has-summary-image:firs
         transform: none;
     }
 
-    .home-quick-link,
-    .home-news-button,
-    .home-news-modal-list-card {
+    .home-quick-link {
         transition: none;
     }
 
@@ -2584,9 +2306,7 @@ body.is-pwa-standalone .home-event-calendar-summary__item.has-summary-image:firs
         transition: none;
     }
 
-    .home-quick-link:hover,
-    .home-news-button:hover,
-    .home-news-modal-list-card:hover {
+    .home-quick-link:hover {
         transform: none;
     }
 
@@ -2608,4 +2328,376 @@ body.is-pwa-standalone .home-event-calendar-summary__item.has-summary-image:firs
     color: #fff;
     background: var(--home-accent-strong);
     border-color: var(--home-accent-strong);
+}
+
+/* =========================
+ * ホームカレンダーの切り替え
+ * ========================= */
+#events > [hidden] { display: none !important; }
+/* 月間に切り替えたら、スマホでも日付をすぐ選べるようにする。 */
+@media (max-width: 1024px) {
+    #events > .home-event-layout:not([hidden]) { display: grid; }
+    #events .home-event-calendar-inline { display: block; }
+}
+
+.home-event-calendar--named .home-event-calendar__event {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+/* =========================
+ * 月間カレンダーの帯と重なり件数
+ * ========================= */
+.home-month-bands {
+    border: 1px solid #dee5ee;
+    border-radius: 8px;
+    overflow: hidden;
+    min-width: 0;
+}
+.home-month-bands__head,
+.home-month-bands__week {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.home-month-bands__head {
+    background: #eef3f8;
+    color: #394f6b;
+    text-align: center;
+    font-size: .83rem;
+    font-weight: 750;
+}
+.home-month-bands__head span { padding: 5px 0; }
+.home-month-bands__week {
+    grid-template-rows: 27px repeat(var(--month-lanes), 23px);
+    align-items: stretch;
+    border-top: 1px solid #dee5ee;
+    isolation: isolate;
+}
+.home-month-bands__cell {
+    z-index: -1;
+    grid-row: 1 / -1;
+    border-right: 1px solid #e5eaf1;
+    background: #fafbfc;
+}
+.home-month-bands__cell.is-blank { background: #f1f4f8; }
+.home-month-bands__day,
+.home-month-bands__more,
+.home-month-bands__event {
+    background: transparent;
+    border: 0;
+    min-width: 0;
+    font: inherit;
+}
+.home-month-bands button { cursor: pointer; }
+.home-month-bands button:focus-visible { z-index: 1; outline: 2px solid #1854a2; outline-offset: -2px; }
+.home-month-bands__day {
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1px;
+    min-width: 0;
+    width: 100%;
+    padding: 0 2px;
+    color: #21334b;
+    text-align: left;
+    font-size: .8rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+.home-month-bands__day-number {
+    flex: 0 0 auto;
+    padding: 1px 3px;
+    border-radius: 5px;
+    line-height: 1.25;
+}
+.home-month-bands__day.is-today .home-month-bands__day-number { background: #dce9fb; }
+.home-month-bands__day.is-selected .home-month-bands__day-number { background: #274b75; color: #fff; }
+.home-month-bands__event {
+    position: relative;
+    margin: 1px 3px;
+    padding: 0 6px;
+    border-radius: 5px;
+    background: color-mix(in srgb, currentColor 12%, #fff);
+    text-align: center;
+    font-size: .72rem;
+    font-weight: 800;
+    overflow: hidden;
+    white-space: nowrap;
+}
+.home-month-bands__event.continues-before { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.home-month-bands__event.continues-after { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.home-month-bands__event.continues-before::before,
+.home-month-bands__event.continues-after::after {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: .65rem;
+}
+.home-month-bands__event.continues-before::before { content: "◀"; left: 3px; }
+.home-month-bands__event.continues-after::after { content: "▶"; right: 3px; }
+.home-month-bands__name,
+.home-month-bands__short,
+.home-month-bands__tag {
+    position: absolute;
+    width: max-content;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    visibility: hidden;
+}
+.home-month-bands__event.has-room .home-month-bands__name,
+.home-month-bands__event:not(.has-room).has-short-room .home-month-bands__short { visibility: visible; }
+.home-month-bands__tag { font-size: .65rem; }
+.home-month-bands__event:not(.has-room):not(.has-short-room).has-tag-room .home-month-bands__tag { visibility: visible; }
+.home-month-bands__more {
+    flex: 0 0 auto;
+    padding: 1px 2px;
+    border-radius: 5px;
+    background: #e8eef8;
+    color: #304e76;
+    font-size: .68rem;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+@media (max-width: 480px) {
+    .home-month-bands__day { padding-inline: 1px; gap: 1px; }
+    .home-month-bands__day-number { padding-inline: 1px; }
+    .home-month-bands__more { padding-inline: 1px; }
+}
+@media (max-width: 360px) {
+    .home-month-bands__day { font-size: .76rem; }
+    .home-month-bands__more { font-size: .64rem; }
+}
+
+/* 販売タブではグループ見出しの下に既存の画像付きカードを並べる。 */
+.home-sale-card-group { display: grid; gap: 6px; min-width: 0; }
+.home-sale-card-group > h3, .home-sale-card-group > summary { margin: 0; padding: 4px 3px; color: #283c58; font-size: .88rem; font-weight: 800; }
+.home-sale-card-group > summary { cursor: pointer; }
+
+/* スマホでは今日・販売・大会・カレンダーを同じ場所から切り替える。 */
+.home-event-layout--switchable .home-event-desktop-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.home-event-layout--switchable .home-event-desktop-tab {
+    min-height: 36px;
+    padding: 6px 4px;
+    gap: 4px;
+    white-space: nowrap;
+    line-height: 1.2;
+}
+.home-event-layout--switchable .home-event-tab-badge {
+    flex: 0 0 auto;
+}
+.home-event-today-heading {
+    margin: 0;
+    padding: 3px 2px;
+    color: var(--home-ink);
+    font-size: .9rem;
+    font-weight: 800;
+}
+/* 見出しはPCでイベント名とタグを左右に配置し、期間は次の行に置く。 */
+.home-event-desktop-card__meta.has-exact-schedule {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title tags" "date date";
+    gap: 4px 7px;
+    align-items: start;
+}
+.home-event-desktop-card__meta.has-exact-schedule strong {
+    grid-area: title;
+    align-self: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.has-exact-schedule .home-event-desktop-card__date {
+    grid-area: date;
+    justify-self: start;
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
+}
+.has-exact-schedule .home-event-desktop-card__details {
+    grid-area: tags;
+    justify-content: flex-end;
+    justify-self: end;
+    max-width: 10rem;
+    gap: 3px;
+}
+@media (max-width: 1024px) {
+    .home-event-desktop-card__meta.has-exact-schedule {
+        grid-template-areas: "title title" "date tags";
+        align-items: center;
+    }
+    .has-exact-schedule .home-event-desktop-card__details {
+        max-width: 8rem;
+    }
+}
+@media (max-width: 1024px) {
+    .home-event-layout.home-event-layout--switchable {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+    }
+    .home-event-layout--switchable > .home-event-desktop-tabs {
+        grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)) minmax(0, 1.5fr);
+        gap: 5px;
+    }
+    .home-event-layout--switchable > .home-event-calendar {
+        display: none;
+        margin-bottom: 0;
+    }
+    .home-event-layout--switchable[data-event-view="calendar"] > .home-event-calendar {
+        display: block;
+    }
+    .home-event-layout--switchable .home-event-list-column {
+        height: auto;
+        gap: 0;
+    }
+    .home-event-layout--switchable .home-event-desktop-panel {
+        height: auto;
+        grid-template-rows: auto;
+        gap: 8px;
+    }
+    .home-event-layout--switchable .home-event-desktop-list {
+        overflow-y: visible;
+    }
+    .home-event-layout--switchable .home-event-list-month-controls {
+        margin-bottom: 1px;
+    }
+}
+@media (max-width: 360px) {
+    .home-event-layout--switchable .home-event-desktop-tab {
+        padding-inline: 2px;
+        font-size: .75rem;
+        gap: 3px;
+    }
+}
+
+/* 月移動は左右端、年月と今日ボタンは中央に並べる。 */
+.home-event-calendar-controls--compact {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) 34px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+.home-event-calendar-controls__center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+}
+.home-event-calendar-controls--compact .home-event-calendar-today {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 42px;
+    height: 34px;
+    padding-inline: 7px;
+    font-size: .76rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* 日付詳細モーダルは見出しを固定し、内容だけスクロールする。 */
+.home-event-day-dialog {
+    box-sizing: border-box;
+    width: min(440px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 0;
+    margin: auto;
+    border: 1px solid var(--home-border, #d8e2ee);
+    border-radius: 13px;
+    background: #fff;
+    color: var(--home-ink, #162c49);
+    box-shadow: 0 12px 36px rgba(15, 23, 42, .22);
+    overflow: hidden;
+}
+.home-event-day-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+.home-event-day-dialog::backdrop {
+    background: rgba(15, 23, 42, .48);
+}
+body:has(.home-event-day-dialog[open]) {
+    overflow: hidden;
+}
+.home-event-day-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+    gap: 8px;
+    padding: 12px;
+    border-bottom: 1px solid var(--home-border, #d8e2ee);
+}
+.home-event-day-dialog__head h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 800;
+}
+.home-event-day-dialog__close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--home-border, #d8e2ee);
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font-size: 1.3rem;
+    cursor: pointer;
+}
+.home-event-day-dialog__close:focus-visible {
+    outline: 2px solid var(--home-accent, #4f46e5);
+    outline-offset: 2px;
+}
+.home-event-day-dialog__list {
+    min-height: 0;
+    padding: 10px 12px 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+/* イベント掲載申請は見出しに集約する。 */
+#events .home-section-head {
+    align-items: center;
+}
+.home-event-request-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+}
+.home-event-request-head__note {
+    font-size: .8rem;
+    color: var(--home-muted);
+    white-space: nowrap;
+}
+.home-event-request-head .home-event-request-mini {
+    cursor: pointer;
+}
+@media (max-width: 1024px) {
+    .home-event-request-head__note { display: none; }
+}
+
+/* PCの少数イベントはカレンダーより高くなっても全件を表示する。 */
+@media (min-width: 1025px) {
+    .home-event-layout--switchable .home-event-list-column.is-short-event-list {
+        height: auto;
+        min-height: var(--home-event-calendar-height, 0px);
+    }
+    .home-event-layout--switchable .is-short-event-list .home-event-desktop-panel {
+        height: auto;
+        grid-template-rows: auto auto;
+    }
+    .home-event-layout--switchable .is-short-event-list .home-event-desktop-list {
+        overflow-y: visible;
+    }
 }

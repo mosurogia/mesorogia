@@ -2,7 +2,6 @@
 <html lang="ja">
 
 <head>
-    <meta name="robots" content="noindex">
     <!-- ===== 基本設定 ===== -->
     <meta charset="UTF-8">
     <script>
@@ -32,7 +31,7 @@
     <!-- ===== OGP ===== -->
     <meta property="og:title" content="神託のメソロギア デッキメーカー・デッキ構築・カード検索｜モスロギア">
     <meta property="og:description" content="神託のメソロギアのデッキメーカー。カード検索をしながらデッキ構築、デッキ分析、デッキ投稿ができます。スマホ対応。">
-    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/deckmakerOGP.png">
+    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/deckmakerOGP.png">
     <meta property="og:url" content="https://mosurogia.github.io/mesorogia-cards/deckmaker.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="モスロギア">
@@ -41,15 +40,15 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="神託のメソロギア デッキメーカー・デッキ構築・カード検索｜モスロギア">
     <meta name="twitter:description" content="神託のメソロギアのデッキメーカー。カード検索をしながらデッキ構築、デッキ分析、デッキ投稿ができます。スマホ対応。">
-    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/deckmakerOGP.png">
+    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/deckmakerOGP.png">
 
     <!-- ===== CSS ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-12-09-app-chrome-001">
-    <link rel="stylesheet" href="css/common-page124.css?v=2026-10-31-k-pack-001">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-31-l-pack-images-001">
+    <link rel="stylesheet" href="css/common-page124.css?v=2026-12-31-l-pack-images-001">
     <link rel="stylesheet" href="css/common-page234.css?v=2026-05-05-007">
     <link rel="stylesheet" href="css/common-page24.css?v=2026-05-05-007">
-    <link rel="stylesheet" href="css/page2.css?v=2026-12-09-saved-deck-rename-001">
-    <link rel="stylesheet" href="css/lethal-planner.css?v=2026-09-10-005">
+    <link rel="stylesheet" href="css/page2.css?v=2026-12-23-damage-help-001">
+    <link rel="stylesheet" href="css/lethal-planner.css?v=2026-12-23-damage-picker-007">
 
     <!-- ===== 外部リソース（必要なら） ===== -->
     <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -119,22 +118,22 @@
     </div>
     <nav class="header-nav">
         <a href="cards.html">
-            <img src="img/header_icon_1.webp" alt="">
+            <img src="img/icons/header_icon_1.webp" alt="">
             <span>図鑑</span>
         </a>
 
         <a class="active-page" href="deckmaker.html">
-            <img src="img/header_icon_2.webp" alt="">
+            <img src="img/icons/header_icon_2.webp" alt="">
             <span>デッキメーカー</span>
         </a>
 
         <a href="deck-post.html">
-            <img src="img/header_icon_3.webp" alt="">
+            <img src="img/icons/header_icon_3.webp" alt="">
             <span>デッキ投稿</span>
         </a>
 
         <a class="header-nav-tier" href="tier.html">
-            <img src="img/header_icon_5.webp" alt="">
+            <img src="img/icons/header_icon_5.webp" alt="">
             <span>Tier表</span>
         </a>
     </nav>
@@ -168,14 +167,14 @@
         <strong>イノセント＆旧神</strong>
         <small><span>対象カードを見に行く👀</span><span>カードグループで未所持もチェック</span></small>
     </div>
-    <img src="img/innocent_oldgod_pack.webp" alt="" loading="eager">
+    <img src="img/banners/innocent_oldgod_pack.webp" alt="" loading="eager">
 </a>
 
-<a class="home-event-banner home-event-banner--adjustment" href="cards.html?adjustment=2026-12-11" aria-label="12月11日実装の調整カードをカード図鑑で見る">
+<a class="home-event-banner home-event-banner--curiosities" href="cards.html?pack=land-of-curiosities" aria-label="小さな不思議の国の新カード50種をカード図鑑で見る">
     <div class="home-event-banner__text">
-        <span>12/11実装</span>
-        <strong>メソロギア超大型調整アップデート</strong>
-        <small>調整カードを見に行く👀</small>
+        <span>12/28実装・新カード50種</span>
+        <strong>Land of Curiosities</strong>
+        <small>新カードを見る👀</small>
     </div>
 </a>
 
@@ -218,16 +217,16 @@
                 <!-- 役割（タイプ）即時フィルター -->
                 <div class="type-quick-filter">
                     <button type="button" class="type-icon-btn is-active" data-type="">
-                        <img src="img/type-all.webp" alt="All">
+                        <img src="img/icons/type-all.webp" alt="All">
                     </button>
                     <button type="button" class="type-icon-btn" data-type="チャージャー">
-                        <img src="img/type-charger.webp" alt="Charger">
+                        <img src="img/icons/type-charger.webp" alt="Charger">
                     </button>
                     <button type="button" class="type-icon-btn" data-type="アタッカー">
-                        <img src="img/type-attacker.webp" alt="Attacker">
+                        <img src="img/icons/type-attacker.webp" alt="Attacker">
                     </button>
                     <button type="button" class="type-icon-btn" data-type="ブロッカー">
-                        <img src="img/type-blocker.webp" alt="Blocker">
+                        <img src="img/icons/type-blocker.webp" alt="Blocker">
                     </button>
                 </div>
             </div>
@@ -288,11 +287,14 @@
 
 <!-- デッキ構築の操作と種族選択 -->
 <div class="deck-filter-bar">
-    <button type="button" class="filter-toggle-button deck-filter-action deck-filter-action-hand" onclick="goToDeckInfoTab()" aria-label="デッキ分析タブへ移動">分析へ</button>
-    <div id="mulligan-analysis-guide" class="mulligan-analysis-guide" role="status" hidden>
-        マリガンを試してみよう！
+    <button type="button" class="filter-toggle-button deck-filter-action deck-filter-action-hand" onclick="goToDeckInfoTab()">分析＆投稿</button>
+    <div id="dm-restored-deck-guide" class="dm-restored-deck-guide" role="status" hidden>
+        自分のデッキを<wbr><span>分析＆投稿してみよう</span>
     </div>
-    <button type="button" class="filter-toggle-button deck-filter-action deck-filter-action-post" onclick="goToAnalyzeTab()" aria-label="デッキ投稿タブへ移動">投稿へ</button>
+    <button type="button" class="filter-toggle-button deck-filter-action deck-filter-action-mulligan" onclick="goToDeckMulliganTab()" aria-controls="mulligan-trainer">マリガン</button>
+    <div id="mulligan-analysis-guide" class="mulligan-analysis-guide" role="status" hidden>
+        組んだデッキで、<wbr><span>初期手札を回してみよう！</span>
+    </div>
     <button id="resetDeckButton" type="button" class="filter-toggle-button deck-filter-action deck-filter-action-danger">リセット</button>
     <button id="toggle-invalid-race" type="button" class="filter-toggle-button deck-filter-action deck-filter-action-invalid"
         aria-haspopup="dialog" aria-controls="dm-race-picker">
@@ -300,6 +302,9 @@
         <span class="dm-race-picker-indicator" aria-hidden="true">▾</span>
         <span class="dm-race-picker-clear" aria-hidden="true">×</span>
     </button>
+    <div id="dm-race-guide" class="dm-race-guide" role="status" hidden>
+        デッキの種族を選択できます
+    </div>
 </div>
 
 </div>
@@ -410,7 +415,15 @@
         <!--デッキリストゾーン-->
         <div class="deck-section deck-list-section">
             <div class="tab-bar subtab-bar deck-list-header">
-                <span>🃏 デッキリスト</span>
+                <div class="deck-list-view-tabs">
+                    <div class="deck-list-view-tablist" role="tablist" aria-label="デッキリスト・マリガン・打点計算">
+                        <button type="button" class="deck-list-view-tab" id="deck-list-view-tab" role="tab" aria-selected="true" aria-controls="deck-card-list"><svg class="deck-list-view-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></svg>デッキリスト</button>
+                        <button type="button" class="deck-list-view-tab" id="deck-mulligan-view-tab" role="tab" aria-selected="false" aria-controls="mulligan-trainer" tabindex="-1"><svg class="deck-list-view-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c4 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c1.2 0 2.3-1.1 3.4-2.6M14.6 8.6C15.7 7.1 16.8 6 18 6h3m-3-3 3 3-3 3"/></svg>マリガン</button>
+                        <button type="button" class="deck-list-view-tab" id="deck-damage-view-tab" role="tab" aria-selected="false" aria-controls="deck-damage-panel" tabindex="-1"><svg class="deck-list-view-tab-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM8 7h8M8 12h2m4 0h2m-8 4h2m4 0h2"/></svg>打点計算</button>
+                    </div>
+                    <button type="button" id="mulligan-help-btn" class="help-button" aria-label="マリガンの使い方" aria-haspopup="dialog" aria-controls="mulligan-help">？</button>
+                    <button type="button" id="lethal-help-btn" class="help-button" aria-label="打点計算の使い方" aria-haspopup="dialog" aria-controls="lethal-help">？</button>
+                </div>
                 <div class="deck-list-actions">
                     <button type="button" class="deck-count-adjust-toggle">＋－ ボタン：ON</button>
                     <div class="deck-list-menu">
@@ -424,9 +437,72 @@
                     </div>
                 </div>
             </div>
-            <div id="deck-card-list" >
+            <div id="deck-card-list" role="tabpanel" aria-labelledby="deck-list-view-tab">
                 <div id="deckcard-empty-message">デッキがここに表示されます</div>
                 <!-- カード一覧（5列グリッド） -->
+            </div>
+            <!--マリガン練習 -->
+            <div class="mulligan-trainer" id="mulligan-trainer" role="tabpanel" aria-labelledby="deck-mulligan-view-tab" hidden>
+                <div class="mull-layout">
+                    <!-- 手札4枚 -->
+                    <div class="hand-area" id="mull-hand">
+                        <!-- JSで4枚分のカードが入ります -->
+                    </div>
+
+                    <!-- デッキ不足メッセージ -->
+                    <div class="mull-warning" id="mull-warning" hidden>
+                        デッキにカードを追加してください（30枚以上が必要です）
+                    </div>
+
+                    <!-- 残り山札（枚数） -->
+                    <div class="mull-hand-chips" aria-label="残りの山札（役割別）">
+                        <span class="mull-hand-chips-label">残りの山札：</span>
+                        <ul id="mull-remaining-by-type" class="mull-remaining-list"></ul>
+                    </div>
+
+                    <!-- 操作画面 -->
+                    <div class="mull-actions">
+                        <button type="button" id="btn-mull-or-reset" class="btn-mulligan" disabled>手札リセット</button>
+
+                        <!-- ✅ リセットボタン直下：マリガン後手札構成（常時表示） -->
+                        <div id="mull-outcome-probs" class="mull-outcome">
+                            <div class="mull-remaining-title">初期手札パターンの目安</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="deck-damage-panel" id="deck-damage-panel" role="tabpanel" aria-labelledby="deck-damage-view-tab" hidden>
+                <!-- リーサルプラン仮組 -->
+                <section class="lethal-planner" id="lethal-planner" aria-labelledby="lethal-planner-title">
+                    <div class="lethal-planner__header">
+                        <h3 class="lethal-planner__title" id="lethal-planner-title">
+                            打点計算
+                        </h3>
+                        <button class="lethal-planner__auto-button" id="lethal-planner-auto" type="button">
+                            自動生成
+                        </button>
+                    </div>
+                    <div class="lethal-planner__expression" id="lethal-planner-expression">
+                        = 0
+                    </div>
+                    <div id="lethal-planner-groups" hidden></div>
+                    <div id="lethal-planner-card-list" hidden></div>
+                    <section class="lethal-planner__picker" id="lethal-planner-picker"
+                        aria-labelledby="lethal-planner-picker-title">
+                        <div class="lethal-planner__picker-heading">
+                            <h4 id="lethal-planner-picker-title">打点候補</h4>
+                            <button type="button" class="lethal-planner__picker-close" data-lethal-picker-close>追加に戻る</button>
+                        </div>
+                        <div class="lethal-planner__picker-columns" id="lethal-planner-picker-columns"></div>
+                        <p class="lethal-planner__picker-status" id="lethal-planner-picker-status" role="status"></p>
+                    </section>
+                    <div class="lethal-planner__beta-report" aria-label="リーサル機能の不具合報告">
+                        <div class="lethal-planner__beta-actions">
+                            <button type="button" class="lethal-planner__beta-button"
+                                data-lethal-report aria-haspopup="dialog">リーサルがおかしい場合</button>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
 
@@ -436,7 +512,7 @@
         <!-- サブタブ -->
         <div class="tab-bar subtab-bar">
                 <div class="info-tab-bar tab active" onclick="switchTab('info-tab', this)">
-                    <span>📋 デッキ分析・マリガン</span>
+                    <span>📋 デッキ分析</span>
                 </div>
                 <div class="post-tab-bar tab" onclick="switchTab('post-tab', this)">
                     <span>📤 デッキ投稿</span>
@@ -525,89 +601,6 @@
                     <div class="info-label">平均チャージ量</div>
                     <div class="info-value"><span id="avg-charge">-</span></div>
                 </div>
-
-                <!--マリガン練習 -->
-                <div class="mulligan-trainer" id="mulligan-trainer">
-                    <div class="mull-remaining-title">マリガンシミュレーション</div>
-
-                    <!-- ✅ タイトル直下：説明（mull-hint） -->
-                    <div class="mull-topinfo">
-                        <div class="mull-hint">
-                            画像をタップで選択／解除できます。※選択したカードはマリガン対象から除外されます。
-                        </div>
-                    </div>
-
-                    <!-- デッキ不足メッセージ -->
-                    <div class="mull-warning" id="mull-warning" hidden>
-                        デッキにカードを追加してください（30枚以上が必要です）
-                    </div>
-
-                    <div class="mull-layout">
-                        <!-- 残り山札（枚数） -->
-                        <div class="mull-hand-chips" aria-label="残りの山札（役割別）">
-                            <span class="mull-hand-chips-label">残りの山札：</span>
-                            <ul id="mull-remaining-by-type" class="mull-remaining-list"></ul>
-                        </div>
-                        <!-- 手札4枚 -->
-                        <div class="hand-area" id="mull-hand">
-                            <!-- JSで4枚分のカードが入ります -->
-                        </div>
-
-                        <!-- 操作画面 -->
-                        <div class="mull-actions">
-                            <button type="button" id="btn-mull-or-reset" class="btn-mulligan" disabled>手札リセット</button>
-
-                            <!-- ✅ リセットボタン直下：マリガン後手札構成（常時表示） -->
-                            <div id="mull-outcome-probs" class="mull-outcome">
-                                <div class="mull-remaining-title">初期手札パターンの目安</div>
-                                <div class="mull-outcome-note">ここに初期手札パターンの目安が表示されます</div>
-                            </div>
-                            <div class="mull-hint">
-                                ※デッキの傾向を把握するための参考表示です。<br>
-                                ※マリガンの正解・推奨を示すものではありません。<br>
-                                ※計算はこの端末内で完結します。（サーバ送信なし）
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- リーサルプラン仮組 -->
-                <section class="lethal-planner" id="lethal-planner" aria-labelledby="lethal-planner-title">
-                    <div class="lethal-planner__header">
-                        <h3 class="lethal-planner__title" id="lethal-planner-title">
-                            リーサルプラン
-                        </h3>
-                        <button class="lethal-planner__auto-button" id="lethal-planner-auto" type="button">
-                            自動生成
-                        </button>
-                    </div>
-                    <div class="lethal-planner__auto-results" id="lethal-planner-auto-results"
-                        aria-live="polite"></div>
-                    <div class="lethal-planner__expression" id="lethal-planner-expression">
-                        = 0
-                    </div>
-                    <div class="lethal-planner__groups" id="lethal-planner-groups"></div>
-                    <div class="lethal-planner__cards">
-                        <h4 class="lethal-planner__cards-title">候補カード</h4>
-                        <div class="lethal-planner__card-list" id="lethal-planner-card-list">
-                            式に追加すると候補カードを表示します
-                        </div>
-                        <p class="lethal-planner__cards-guide">
-                            実際に使用するアタッカーなどを、カードの<span class="lethal-planner__operation lethal-planner__operation--mobile">タップ</span><span class="lethal-planner__operation lethal-planner__operation--desktop">クリック</span>で選択できます。
-                        </p>
-                    </div>
-                    <div class="lethal-planner__beta-report" aria-label="リーサル機能の不具合報告">
-                        <span class="lethal-planner__beta-label">
-                            候補や計算が違う場合は、情報をコピーして報告できます。
-                        </span>
-                        <div class="lethal-planner__beta-actions">
-                            <button type="button" class="lethal-planner__beta-button"
-                                data-lethal-report>情報をコピーして報告</button>
-                        </div>
-                        <span class="lethal-planner__copy-status" data-lethal-copy-status
-                            role="status" aria-live="polite"></span>
-                    </div>
-                </section>
 
                 <!--グラフ分布-->
                 <div class="deckmaker-charts">
@@ -1060,19 +1053,27 @@
                         <button type="button" id="post-draft-toggle" aria-expanded="false" aria-controls="post-draft-menu">下書き・復元 <span aria-hidden="true">▾</span></button>
                         <div id="post-draft-menu" class="post-draft-menu" hidden>
                             <section class="post-draft-section" aria-labelledby="post-draft-heading">
-                                <div class="post-draft-heading"><h3 id="post-draft-heading">手動下書き保存</h3></div>
-                                <p class="post-draft-help">任意のタイミングで保存できます（最大1件）</p>
-                                <button type="button" id="post-draft-save">現在の内容を保存</button>
-                                <button type="button" id="post-draft-restore"><span>下書き保存読み込み</span><span id="post-draft-status" class="post-draft-status">保存された下書きはありません</span></button>
+                                <div class="post-draft-heading">
+                                    <h3 id="post-draft-heading">手動下書き</h3>
+                                    <span class="post-draft-limit">最大1件</span>
+                                </div>
+                                <div id="post-draft-status" class="post-draft-status" aria-live="polite">保存された下書きはありません</div>
+                                <div class="post-draft-buttons">
+                                    <button type="button" id="post-draft-save">保存</button>
+                                    <button type="button" id="post-draft-restore">復元</button>
+                                </div>
                             </section>
                             <section class="post-draft-section" aria-labelledby="post-history-heading">
                                 <div class="post-draft-heading">
-                                    <h3 id="post-history-heading">自動下書き保存履歴</h3>
+                                    <h3 id="post-history-heading">自動保存履歴</h3>
+                                    <span class="post-draft-limit">直近20件</span>
                                 </div>
-                                <p class="post-draft-help">内容が消えた時のバックアップ用です（直近20件）</p>
                                 <select id="post-history-select" aria-label="復元するバックアップ"></select>
-                                <button type="button" id="post-history-restore">選択中の履歴を読み込む</button>
+                                <button type="button" id="post-history-restore">選択した履歴を復元</button>
                             </section>
+                            <div class="post-draft-section post-draft-reset-section">
+                                <button type="button" id="post-input-reset">投稿内容をリセット</button>
+                            </div>
                         </div>
                     </div>
                     <span class="post-submit-wrap" id="post-submit-wrap" data-tooltip="投稿するには投稿同意にチェックしてください。">
@@ -1094,7 +1095,7 @@
         <div class="note-full-body">
             <!-- 左：テキスト側（プリセット分類 ＋ 本文） -->
             <div class="text-side">
-                <div class="note-full-body-title">フォーマット</div>
+                <div class="note-full-body-title">デッキ解説</div>
                 <div class="note-preset-wrap">
                     <div class="note-presets-grid">
                         <button type="button" class="note-preset-menu-btn" data-preset-menu="templates">記事構成を追加</button>
@@ -1126,9 +1127,8 @@
             </h3>
             <button type="button" class="lethal-planner__auto-button" id="post-lethal-auto">自動生成</button>
         </div>
-        <div class="lethal-planner__auto-results" id="post-lethal-auto-results" aria-live="polite"></div>
         <div class="lethal-planner__expression" id="post-lethal-expression">= 0</div>
-        <div class="lethal-planner__groups" id="post-lethal-groups"></div>
+        <section class="lethal-planner__picker" id="post-lethal-picker" aria-label="打点を選択" hidden></section>
         <div class="post-lethal-modal-candidates">
             <div class="post-lethal-modal-candidates__header">
                 <h4 class="lethal-planner__cards-title">アタッカー構成</h4>
@@ -1139,10 +1139,8 @@
         <div id="post-lethal-card-modal-list" class="lethal-planner__card-list"></div>
         <button type="button" class="lethal-planner__register-button" id="lethal-planner-register">選択した組み合わせを登録</button>
         <div class="lethal-planner__beta-report" aria-label="リーサル機能の不具合報告">
-            <span class="lethal-planner__beta-label">候補や計算が違う場合は、情報をコピーして報告できます。</span>
             <div class="lethal-planner__beta-actions"><button type="button" class="lethal-planner__beta-button"
-                    data-lethal-report>情報をコピーして報告</button></div>
-            <span class="lethal-planner__copy-status" data-lethal-copy-status role="status" aria-live="polite"></span>
+                    data-lethal-report aria-haspopup="dialog">リーサルがおかしい場合</button></div>
         </div>
     </div>
 </div>
@@ -1298,7 +1296,7 @@
 <iframe name="auth-login-save-frame" style="display:none;"></iframe>
 
 <!--上部に戻るボタン-->
-<button id="scrollTopFixed" onclick="scrollToTop()">▲</button>
+<button id="scrollTopFixed" type="button" aria-label="ページ上部へ戻る" onclick="scrollToTop()">▲</button>
 
 <!--フッター-->
 <footer class="site-footer" role="contentinfo">
@@ -1395,11 +1393,45 @@
     </div>
 </div>
 
+<!-- マリガンの使い方 -->
+<dialog id="mulligan-help" class="mulligan-help-dialog" aria-labelledby="mulligan-help-title">
+    <form method="dialog">
+        <button class="modal-close-x" type="submit" aria-label="閉じる" autofocus>×</button>
+    </form>
+    <h3 id="mulligan-help-title">マリガンガイド</h3>
+    <h4>マリガンとは？</h4>
+    <p>対戦が始まる前に、最初の手札4枚から不要なカードを選んで引き直すことです。序盤に使いたいカードを狙ったり、手札の組み合わせを整えたりできます。</p>
+    <h4>マリガンシミュレーションの使い方</h4>
+    <ol class="flow-steps">
+        <li>デッキを30枚以上にすると、初期手札4枚が表示されます。</li>
+        <li>引き直したいカードを選び、「マリガンする」を押します。選ばなかったカードは手札に残ります。</li>
+        <li>別の初期手札を試すときは「手札リセット」を押します。</li>
+    </ol>
+    <p class="flow-note">※デッキの傾向を把握するための参考表示です。</p>
+    <p class="flow-note">※マリガンの正解・推奨を示すものではありません。</p>
+    <p class="flow-note">※計算はこの端末内で完結します。（サーバ送信なし）</p>
+</dialog>
+
+<!-- 打点計算の使い方 -->
+<dialog id="lethal-help" class="mulligan-help-dialog" aria-labelledby="lethal-help-title">
+    <form method="dialog">
+        <button class="modal-close-x" type="submit" aria-label="閉じる" autofocus>×</button>
+    </form>
+    <h3 id="lethal-help-title">打点計算ガイド</h3>
+    <h4>打点計算とは？</h4>
+    <p>デッキ内の攻撃やバーン、パワー増加を組み合わせて合計打点を確認できます。</p>
+    <h4>手動で打点計算</h4>
+    <p>カードを押して追加・変更。「並び替え」で順番を調整できます。</p>
+    <p class="flow-note">※選択できないカードはモノクロで表示されます。</p>
+    <h4>リーサルを自動生成</h4>
+    <p>30点以上の組み合わせを自動生成。使用カードを選び、生成されたリーサルからカードの組み合わせを調整できます。</p>
+</dialog>
+
 <!-- スクリプト群 -->
 <!-- 共通処理 -->
 <script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
 <script src="js/common/core/event-features.js?v=2026-10-31-k-pack-001"></script>
-<script src="js/common/core/card-core.js?v=2026-12-08-deck-analysis-image-001"></script>
+<script src="js/common/core/card-core.js?v=2026-12-16-dated-card-archives-001"></script>
 <script src="js/common/core/app-helpers.js?v=2026-10-25-004"></script>
 <script src="js/common/core/card-sort.js?v=2026-11-01-row-display-order-001"></script>
 
@@ -1410,13 +1442,13 @@
 <!-- アカウント関係 -->
 <script src="js/common/account/auth-core.js?v=2026-10-26-name-rules-001"></script>
 <script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
-<script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
+<script src="js/common/account/account.js?v=2026-12-16-image-folders-001"></script>
 <script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
-<script src="js/common/pwa/cache-config.js?v=2026-12-08-deck-analysis-image-001"></script>
-<script src="js/common/pwa/offline-cards.js?v=2026-05-06-003"></script>
-<script src="js/common/account/account-data-manager.js?v=2026-05-14-001"></script>
+<script src="js/common/pwa/cache-config.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/pwa/offline-cards.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/account/account-data-manager.js?v=2026-12-31-offline-cards-002"></script>
 <script src="js/common/account/account-match-results.js?v=2026-05-05-007"></script>
-<script src="js/common/ui/header-menu.js?v=2026-12-08-history-001"></script>
+<script src="js/common/ui/header-menu.js?v=2026-12-16-image-folders-001"></script>
 <script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
 <script src="js/common/ui/floating-button.js?v=2026-06-14-001"></script>
 
@@ -1425,9 +1457,9 @@
 
 <!-- カード共通 -->
 <script src="js/common/card/cardGrid.js?v=2026-11-01-row-display-order-001"></script>
-<script src="js/common/card/card-detail.js?v=2026-10-26-001"></script>
+<script src="js/common/card/card-detail.js?v=2026-12-16-card-detail-actions-002"></script>
 <script src="js/common/card/card-image-viewer.js?v=2026-05-05-007"></script>
-<script src="js/common/card/card-pick-modal.js?v=2026-07-18-001"></script>
+<script src="js/common/card/card-pick-modal.js?v=2026-12-16-image-folders-001"></script>
 
 <script src="js/common/filter/keyword-filter.js?v=2026-12-09-search-perf-001"></script>
 <script src="js/common/filter/chip-bar.js?v=2026-05-05-007"></script>
@@ -1436,21 +1468,21 @@
 
 <!-- デッキ保存 -->
 <script src="js/common/storage/deck-saved-store.js?v=2026-12-09-saved-deck-rename-001"></script>
-<script src="js/common/ui/deck-saved-ui.js?v=2026-12-09-saved-deck-rename-001"></script>
+<script src="js/common/ui/deck-saved-ui.js?v=2026-12-16-image-folders-001"></script>
 
 <!-- 画像生成 -->
 <script src="js/common/deck/deck-peek.js?v=2026-05-05-007"></script>
 <script src="js/common/deck/image-export.js?v=2026-05-05-007"></script>
 <script src="js/common/deck/deck-analysis.js?v=2026-05-05-007"></script>
 <script src="js/common/deck/deck-note-presets.js?v=2026-06-13-001"></script>
-<script src="js/common/deck/post-result-modal.js?v=2026-05-10-001"></script>
+<script src="js/common/deck/post-result-modal.js?v=2026-12-16-image-folders-001"></script>
 <script defer src="js/common/deck/screenshot-panel.js?v=2026-05-05-007"></script>
 
 <!-- デッキメーカーページ専用 -->
-<script src="js/common/deck/lethal-planner.js?v=2026-09-10-005"></script>
-<script src="js/pages/deckmaker/deckmaker-loader.js?v=2026-12-09-app-deck-return-001"></script>
-<script src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
-<script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
+<script src="js/common/deck/lethal-planner.js?v=2026-12-23-damage-help-001"></script>
+<script src="js/pages/deckmaker/deckmaker-loader.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/pwa/install-ui.js?v=2026-12-16-image-folders-001"></script>
+<script src="js/common/pwa/register.js?v=2026-12-31-offline-cards-002"></script>
 
 </body>
 </html>

@@ -6,6 +6,49 @@
 (function () {
   'use strict';
 
+  // デッキリストとマリガンは同じ枠を使う。表示だけを切り替え、手札は作り直さない。
+  function setupDeckListTabs() {
+    const group = document.querySelector('.deck-list-view-tabs');
+    if (!group) return;
+    const tabs = Array.from(group.querySelectorAll('[role="tab"]'));
+    const actions = document.querySelector('#deck-layout .deck-list-actions');
+
+    function activate(tab) {
+      tabs.forEach((item) => {
+        const active = item === tab;
+        item.setAttribute('aria-selected', String(active));
+        item.tabIndex = active ? 0 : -1;
+        const panel = document.getElementById(item.getAttribute('aria-controls'));
+        if (panel) panel.hidden = !active;
+      });
+      if (actions) actions.hidden = tab.id !== 'deck-list-view-tab';
+      if (tab.id === 'deck-list-view-tab' && typeof window.autoscaleAllBadges === 'function') {
+        requestAnimationFrame(window.autoscaleAllBadges);
+      }
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => activate(tab));
+      tab.addEventListener('keydown', (event) => {
+        const next =
+          event.key === 'Home' ? 0 :
+          event.key === 'End' ? tabs.length - 1 :
+          event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length :
+          event.key === 'ArrowRight' ? (index + 1) % tabs.length : -1;
+        if (next < 0) return;
+        event.preventDefault();
+        activate(tabs[next]);
+        tabs[next].focus();
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupDeckListTabs, { once: true });
+  } else {
+    setupDeckListTabs();
+  }
+
   const MULLIGAN_ANALYSIS_GUIDE_KEY = 'deckmaker_mulligan_analysis_guide_seen_at';
   const MULLIGAN_ANALYSIS_GUIDE_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
   const MULLIGAN_ANALYSIS_GUIDE_HIDE_MS = 10000;
@@ -21,6 +64,63 @@
     return Object.values(window.deck || {}).reduce((sum, count) => sum + (count | 0), 0);
   }
 
+  const RACE_GUIDE_KEY = 'deckmaker_race_guide_seen_at';
+  const RACE_GUIDE_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
+  let raceGuideTimer = 0;
+
+  function hideRaceGuide() {
+    const guide = document.getElementById('dm-race-guide');
+    if (guide) guide.hidden = true;
+    clearTimeout(raceGuideTimer);
+    raceGuideTimer = 0;
+  }
+
+  // 起動処理と下書き確認の後、空のデッキを開いたときだけ案内する。
+  document.addEventListener('deckmaker:initial-view-ready', () => {
+    const guide = document.getElementById('dm-race-guide');
+    const button = document.getElementById('toggle-invalid-race');
+    if (!guide || !button || getDeckCardCount() !== 0 ||
+        !document.getElementById('build')?.classList.contains('active') ||
+        button.classList.contains('active') ||
+        document.querySelector('#dmRestoreModal, dialog[open]')) return;
+
+    try {
+      const now = Date.now();
+      const last = Number(localStorage.getItem(RACE_GUIDE_KEY) || 0);
+      if (last > 0 && now - last < RACE_GUIDE_INTERVAL_MS) return;
+      localStorage.setItem(RACE_GUIDE_KEY, String(now));
+    } catch (_) {
+      return; // 履歴を保存できないときは毎回表示しない。
+    }
+
+    guide.hidden = false;
+    raceGuideTimer = window.setTimeout(hideRaceGuide, 10000);
+    button.addEventListener('click', hideRaceGuide, { once: true });
+  }, { once: true });
+
+  let restoredDeckGuideHasPriority = false;
+  let restoredDeckGuideTimer = 0;
+
+  function hideRestoredDeckGuide() {
+    const guide = document.getElementById('dm-restored-deck-guide');
+    if (guide) guide.hidden = true;
+    clearTimeout(restoredDeckGuideTimer);
+    restoredDeckGuideTimer = 0;
+  }
+
+  document.addEventListener('deckmaker:draft-restored', () => {
+    const guide = document.getElementById('dm-restored-deck-guide');
+    if (!guide || getDeckCardCount() < 30 ||
+        !document.getElementById('build')?.classList.contains('active')) return;
+
+    // 復元直後は分析・投稿だけを案内し、同じデッキにマリガン案内を続けて出さない。
+    restoredDeckGuideHasPriority = true;
+    updateMulliganAnalysisGuide_();
+    hideRestoredDeckGuide();
+    guide.hidden = false;
+    restoredDeckGuideTimer = window.setTimeout(hideRestoredDeckGuide, 10000);
+  });
+
   function hasRecentlyShownMulliganAnalysisGuide_() {
     if (MULLIGAN_ANALYSIS_GUIDE_DISABLE_RECENT_CHECK) return false;
     try {
@@ -32,12 +132,19 @@
   }
 
   function updateMulliganAnalysisGuide_() {
+    const isBuildVisible = document.getElementById('build')?.classList.contains('active');
+    const deckCount = getDeckCardCount();
+    if (raceGuideTimer && (deckCount > 0 || !isBuildVisible)) hideRaceGuide();
+    if (deckCount < 30) restoredDeckGuideHasPriority = false;
+    if (restoredDeckGuideTimer && (deckCount < 30 || !isBuildVisible)) hideRestoredDeckGuide();
+
     const guide = document.getElementById('mulligan-analysis-guide');
     if (!guide) return;
 
-    const isBuildVisible = document.getElementById('build')?.classList.contains('active');
     const shouldShow = isBuildVisible
-      && getDeckCardCount() >= 30
+      && deckCount >= 30
+      && !restoredDeckGuideHasPriority
+      && !document.getElementById('dmRestoreModal')
       && !hasRecentlyShownMulliganAnalysisGuide_();
 
     if (mulliganAnalysisGuideTimer) {
@@ -158,6 +265,15 @@
 
   window.goToAnalyzeTab ??= function goToAnalyzeTab() {
     goToAnalyzeSubtab('post-tab', 'post-tab-bar');
+  };
+
+  // 構築から既存のマリガンタブを直接開く。
+  window.goToDeckMulliganTab = function goToDeckMulliganTab() {
+    const tab = document.getElementById('deck-mulligan-view-tab');
+    if (!tab) return;
+    goToAnalyzeSubtab('info-tab', 'info-tab-bar');
+    tab.click();
+    tab.focus({ preventScroll: true });
   };
 
   window.updateMulliganAnalysisGuide = updateMulliganAnalysisGuide_;

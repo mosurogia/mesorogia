@@ -30,6 +30,14 @@
         "date": "2026-12-11",
         "power": 8,
         "sha256": "e92b67ba89f9c3b581a8eb07cbfeb2e1a7f572f71c21634001e30a670c40bee0"
+      },
+      "history": {
+        "2025-10-21": {
+          "cost": 20,
+          "date": "2025-05-30",
+          "power": 6,
+          "sha256": "fbb8fd01d167b1bcaf0c9f2f3a891736c1c0cfc1c12e6346105377d4a91a5c76"
+        }
       }
     },
     "10005": {
@@ -236,8 +244,22 @@
       "current": {
         "cost": 16,
         "date": "2026-12-11",
-        "power": 11,
-        "sha256": "91b3a0c44825dfd3fe26388409b249ac3af5b6eebd18d09f94412368f7cc09be"
+        "power": 8,
+        "sha256": "1307866e041e6866823b3400f5d506372aca95a0899a8e83f2134a729aa69466"
+      },
+      "history": {
+        "2026-09-04": {
+          "cost": 20,
+          "date": "2025-05-30",
+          "power": 10,
+          "sha256": "edb8f14268e288325426e22d62571e3cd59b06a969d17419e98d08bc562b9d41"
+        },
+        "2026-12-11": {
+          "cost": 16,
+          "date": "2026-09-04",
+          "power": 11,
+          "sha256": "91b3a0c44825dfd3fe26388409b249ac3af5b6eebd18d09f94412368f7cc09be"
+        }
       }
     },
     "10101": {
@@ -340,8 +362,16 @@
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 6,
-        "sha256": "73b4795e2c475c7c23be5a65c909552813e551d3a02a93519a34e92ae71578ff"
+        "power": 7,
+        "sha256": "3223e710de9a3d770f472b18ab551c8ec648e02a7aa0793b1841a70284830441"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2025-10-23",
+          "power": 6,
+          "sha256": "73b4795e2c475c7c23be5a65c909552813e551d3a02a93519a34e92ae71578ff"
+        }
       }
     },
     "10303": {
@@ -506,18 +536,34 @@
     },
     "10410": {
       "current": {
-        "cost": 12,
+        "cost": 10,
         "date": "2026-12-11",
-        "power": 9,
-        "sha256": "7a26692c9527786b0f24596b1e9fbd4b24123ca8c87aa2c85b086de79aca286c"
+        "power": 8,
+        "sha256": "8676e871223d98c823ae5613c583a524ed82255242a4dbac7d08072d8a65b5e4"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2026-01-01",
+          "power": 9,
+          "sha256": "7a26692c9527786b0f24596b1e9fbd4b24123ca8c87aa2c85b086de79aca286c"
+        }
       }
     },
     "10411": {
       "current": {
         "cost": 12,
         "date": "2026-12-11",
-        "power": 6,
-        "sha256": "a4b057ef0bb6356682e6296f9d82c7902e06a89e4cd484eb20b3bc9b350e0521"
+        "power": 10,
+        "sha256": "5d9219aacba0b36c05f9e183ba07b1c0cf086d2627398d5aba00710f5a21aecb"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2026-01-01",
+          "power": 6,
+          "sha256": "a4b057ef0bb6356682e6296f9d82c7902e06a89e4cd484eb20b3bc9b350e0521"
+        }
       }
     },
     "10412": {
@@ -548,8 +594,16 @@
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 6,
-        "sha256": "403882b93b54558064b8edba5fa894213dad67bb727dbd8b1e0778d5295fc4dc"
+        "power": 7,
+        "sha256": "4da2b6fb8fdcb7f9f085d9b284087e4a745a7b1e9750e280cddb55c5eec21987"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-02-17",
+          "power": 6,
+          "sha256": "403882b93b54558064b8edba5fa894213dad67bb727dbd8b1e0778d5295fc4dc"
+        }
       }
     },
     "10503": {
@@ -580,24 +634,48 @@
       "current": {
         "cost": 12,
         "date": "2026-12-11",
-        "power": 8,
-        "sha256": "397a1979f9c3a7abba9a3dfc4548c36095677e4d471147c4a8e8ab86b75d8de3"
+        "power": 10,
+        "sha256": "44ab044ff49b761eefa2c6bd7f0b005de2e201b1cafc05882006c5fde2622b5b"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2026-10-31",
+          "power": 8,
+          "sha256": "397a1979f9c3a7abba9a3dfc4548c36095677e4d471147c4a8e8ab86b75d8de3"
+        }
       }
     },
     "10601": {
       "current": {
-        "cost": 20,
+        "cost": 18,
         "date": "2026-12-11",
         "power": 12,
-        "sha256": "62941ac90073f53a7c2ba2bb260b256ec1dcca3e13380ac78bfa052c2aacc4c9"
+        "sha256": "8f75e38886c3480164691eac63d3fbdd6fc3a8fa52964b7c82fb219f41e743d0"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 20,
+          "date": "2026-04-07",
+          "power": 12,
+          "sha256": "62941ac90073f53a7c2ba2bb260b256ec1dcca3e13380ac78bfa052c2aacc4c9"
+        }
       }
     },
     "10602": {
       "current": {
-        "cost": 12,
+        "cost": 10,
         "date": "2026-12-11",
         "power": 8,
-        "sha256": "b6c2c43549ed89c15788a0e5fef8f5938b0f5ca0db9d22a77639db5b02c42382"
+        "sha256": "764fd14b97719fb01c343c3da8c67f28cb8a0bd6071d7e3e09754883823b117c"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2026-04-07",
+          "power": 8,
+          "sha256": "b6c2c43549ed89c15788a0e5fef8f5938b0f5ca0db9d22a77639db5b02c42382"
+        }
       }
     },
     "10603": {
@@ -626,10 +704,18 @@
     },
     "10606": {
       "current": {
-        "cost": 10,
+        "cost": 8,
         "date": "2026-12-11",
         "power": 8,
-        "sha256": "0f74c96488c3ae2a8c19225deabfcab9c2fb163d7ee2fc0cfe87f0a462bbd568"
+        "sha256": "a1e176a3c65bd5e8369ba725e045e04c845b95ccb8c3d7e6003485fab89ad9d4"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 10,
+          "date": "2026-04-07",
+          "power": 8,
+          "sha256": "0f74c96488c3ae2a8c19225deabfcab9c2fb163d7ee2fc0cfe87f0a462bbd568"
+        }
       }
     },
     "10701": {
@@ -692,16 +778,32 @@
       "current": {
         "cost": 8,
         "date": "2026-12-11",
-        "power": 6,
-        "sha256": "5c2244760e3bae53751e0a9d3599acf043bcebb41d51906d24c0107a73db439a"
+        "power": 7,
+        "sha256": "4548446439628cb0867b1e9f76dec348731359b454668337c9c742b3fa26e8a7"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-06-01",
+          "power": 6,
+          "sha256": "5c2244760e3bae53751e0a9d3599acf043bcebb41d51906d24c0107a73db439a"
+        }
       }
     },
     "10709": {
       "current": {
         "cost": 16,
         "date": "2026-12-11",
-        "power": 11,
-        "sha256": "94938d4df77abba059cbed684452e37039fa5f82cda08f6ae29b8c21910fe36a"
+        "power": 12,
+        "sha256": "3e50edbfbdec24f6dd2d2e7f47c455cad11a64c00003bcdb16798a31826cbba8"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 16,
+          "date": "2026-06-01",
+          "power": 11,
+          "sha256": "94938d4df77abba059cbed684452e37039fa5f82cda08f6ae29b8c21910fe36a"
+        }
       }
     },
     "10710": {
@@ -725,8 +827,17 @@
         "cost": 8,
         "date": "2026-12-11",
         "power": 8,
-        "sha256": "be37063dc15281408e0d0a3868d2275d6c589daa8b4eeacdba89ad89641e2119"
-      }
+        "sha256": "fa3e3fc1fe992056c91d350caf69c6ccb1027d0583331de80f11b804fbebb056"
+      },
+      "revisions": [
+        {
+          "cost": 8,
+          "date": "2026-12-11",
+          "path": "img/調整前/2026-12-11/差し替え履歴/10712-be37063dc1528140.webp",
+          "power": 8,
+          "sha256": "be37063dc15281408e0d0a3868d2275d6c589daa8b4eeacdba89ad89641e2119"
+        }
+      ]
     },
     "10713": {
       "current": {
@@ -960,6 +1071,69 @@
         "sha256": "19ec59c56aaaa391a68766a11d668b7e9df2d09b145ee7b4332824e61a8c8513"
       }
     },
+    "11101": {
+      "current": {
+        "cost": 12,
+        "date": "2026-12-28",
+        "power": 10,
+        "sha256": "40c1dc13a7a9475dd8ed6b8b9720e264c392515a6d274161cb41457f2cf18e27"
+      },
+      "history": {}
+    },
+    "11102": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "60c8bb6c20a8aeb0e03e2c201e1bf73bd876a47492df029c46fd262ba0edf92e"
+      },
+      "history": {}
+    },
+    "11103": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "3c5ffa42f0f689b21f56c885499c9ab7c20b0c5b6d2591c38c81f7fecff7bd30"
+      },
+      "history": {}
+    },
+    "11104": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "6b91b9282969d5cc917b69aec9a84d914af9c3619b4d3bf158e35bfe6776d7f2"
+      },
+      "history": {}
+    },
+    "11105": {
+      "current": {
+        "cost": 8,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "c19420b4a3550a2282abe440157c5a67affa2b73a0ba3b931a5787c8fb952180"
+      },
+      "history": {}
+    },
+    "11106": {
+      "current": {
+        "cost": 10,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "8c98be8b7e08f329de2783df3fc1a4ed1b53cf04988dbfe2f25812e95166cc9f"
+      },
+      "history": {}
+    },
+    "11107": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 16,
+        "sha256": "9dab2194847482f4cd8822a472a79bc0f359b062c4143f668c762b38fc7354ed"
+      },
+      "history": {}
+    },
     "20001": {
       "current": {
         "cost": 4,
@@ -1082,10 +1256,18 @@
     },
     "20016": {
       "current": {
-        "cost": 6,
+        "cost": 10,
         "date": "2026-12-11",
         "power": 16,
-        "sha256": "83b8a57a30a73619d9db6ed995cfe7c37a7c2cb288519c9d223fbdb55d8b552a"
+        "sha256": "5c0fa47323dead344846624653729ed572b4460c7dcfaba4f8360937141e12a1"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 6,
+          "date": "2025-05-30",
+          "power": 16,
+          "sha256": "83b8a57a30a73619d9db6ed995cfe7c37a7c2cb288519c9d223fbdb55d8b552a"
+        }
       }
     },
     "20017": {
@@ -1110,6 +1292,14 @@
         "date": "2026-12-11",
         "power": 10,
         "sha256": "c6d6216be94411b2dd75290ff3a20b9f33e390673ac70bb1d24b5da568862e7b"
+      },
+      "history": {
+        "2026-09-04": {
+          "cost": 8,
+          "date": "2025-05-30",
+          "power": 8,
+          "sha256": "2247c72c1c8f7ce7d2a12f97b0de194e60d0dcc8d323afbaf45f53db21ab1cf9"
+        }
       }
     },
     "20020": {
@@ -1286,6 +1476,14 @@
         "date": "2026-12-11",
         "power": 8,
         "sha256": "bb358d2d0522f1f6b765735270e86567138aa84e97cb2a46822435ccb340276f"
+      },
+      "history": {
+        "2025-10-21": {
+          "cost": 10,
+          "date": "2025-09-15",
+          "power": 8,
+          "sha256": "4a0ceb93f9b4a30cfc1d622d519d208b1da623dcc8652a6f886e9d87cf3a249c"
+        }
       }
     },
     "20206": {
@@ -1294,6 +1492,14 @@
         "date": "2026-12-11",
         "power": 8,
         "sha256": "2ce337313248f6e8a2f9a9deee83872f27dfb91d070873624fbd0336b9bc3a3c"
+      },
+      "history": {
+        "2025-10-21": {
+          "cost": 10,
+          "date": "2025-09-15",
+          "power": 8,
+          "sha256": "f75543534e5270b26a1f4afc2fbb1bc64012983119eea4b506fb2c887519ec83"
+        }
       }
     },
     "20207": {
@@ -1364,8 +1570,16 @@
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 5,
-        "sha256": "8a0a625caebe0eb5f2cf141801676e592d95d288d7e56aa0766e9dfb0607fd6c"
+        "power": 6,
+        "sha256": "192432a40dfdcf1800cfca1832b2b534aa1092e4ac53d9aa8bc48075ef83fb46"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2025-10-23",
+          "power": 5,
+          "sha256": "8a0a625caebe0eb5f2cf141801676e592d95d288d7e56aa0766e9dfb0607fd6c"
+        }
       }
     },
     "20303": {
@@ -1524,8 +1738,16 @@
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 4,
-        "sha256": "1cff974d07dea4ad5f8f1541fc365aa3b425e628985db8428c5417cb469d0fb4"
+        "power": 6,
+        "sha256": "a6935b78f1815b236ba1de7c46d2de2b28746fc76e23c9a79f4bdeeb6a18557c"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-02-17",
+          "power": 4,
+          "sha256": "1cff974d07dea4ad5f8f1541fc365aa3b425e628985db8428c5417cb469d0fb4"
+        }
       }
     },
     "20512": {
@@ -1578,10 +1800,18 @@
     },
     "20605": {
       "current": {
-        "cost": 12,
+        "cost": 10,
         "date": "2026-12-11",
         "power": 8,
-        "sha256": "b723502c6f6f5e8dc6f70a96cff613571f9784ca33f01599ee4b49c96adc2ed4"
+        "sha256": "1478c7236db9d9290060a1fdfabd539aa18da04a40f73027a2ea119420aeb130"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2026-04-07",
+          "power": 8,
+          "sha256": "b723502c6f6f5e8dc6f70a96cff613571f9784ca33f01599ee4b49c96adc2ed4"
+        }
       }
     },
     "20606": {
@@ -1666,18 +1896,34 @@
     },
     "20710": {
       "current": {
-        "cost": 4,
+        "cost": 6,
         "date": "2026-12-11",
         "power": 14,
-        "sha256": "0868125130c50a8f7f84b88eb7b6fb96fe244ebcb1e303ab4572dded2ca8d66d"
+        "sha256": "928fc9f67459e9d09b35aef09b60864a3f45110c1523f08601c0bb2193ac61c4"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 4,
+          "date": "2026-06-01",
+          "power": 14,
+          "sha256": "0868125130c50a8f7f84b88eb7b6fb96fe244ebcb1e303ab4572dded2ca8d66d"
+        }
       }
     },
     "20711": {
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 5,
-        "sha256": "7bfb520c035ccc62d2a4e4c1c8897cd0e58a6a8c8b2a6c1d33cbd3daa833dd4b"
+        "power": 7,
+        "sha256": "ae5ad8dedaf6f0c075613f60aaeaa7cbc09ef9505fca27c4ffe71b559b8f76ee"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-06-01",
+          "power": 5,
+          "sha256": "7bfb520c035ccc62d2a4e4c1c8897cd0e58a6a8c8b2a6c1d33cbd3daa833dd4b"
+        }
       }
     },
     "20712": {
@@ -1700,8 +1946,16 @@
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 5,
-        "sha256": "aec10c8582db3bb21c4d39e7cda1d0e0977c9b603bc0f41eee11092f857a5368"
+        "power": 7,
+        "sha256": "e5bf8b5241292b27e3b05f20e168ef488b7cb329cdd5e376ce13cf6223f7aaa1"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-07-16",
+          "power": 5,
+          "sha256": "aec10c8582db3bb21c4d39e7cda1d0e0977c9b603bc0f41eee11092f857a5368"
+        }
       }
     },
     "20802": {
@@ -1850,11 +2104,154 @@
     },
     "21007": {
       "current": {
-        "cost": 10,
+        "cost": 12,
         "date": "2026-12-11",
-        "power": 8,
-        "sha256": "fec18434e9ce7c64e267181be05b16bf58fc1d0b3b819bc086a783d63e016878"
+        "power": 10,
+        "sha256": "ba637db6d5df4e7c4aa31bd82827909692971e09fba14103a5bd0bb6f1d50f6f"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 10,
+          "date": "2026-10-31",
+          "power": 8,
+          "sha256": "fec18434e9ce7c64e267181be05b16bf58fc1d0b3b819bc086a783d63e016878"
+        }
       }
+    },
+    "21101": {
+      "current": {
+        "cost": 16,
+        "date": "2026-12-28",
+        "power": 12,
+        "sha256": "8875dacca0ace39f8f805ca6ff826e6da6a3df13df465b5ac12f33de818966c4"
+      },
+      "history": {}
+    },
+    "21102": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "0cc2c94e0073b7c512fde04426076298a2e3bf9e87004727210eb18c56808242"
+      },
+      "history": {}
+    },
+    "21103": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "f8f9ede1961368170746c535950cbbb48dc4a29e1af3ec0d533ba7f1111dd658"
+      },
+      "history": {}
+    },
+    "21104": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "6c5eec6e5b5009f71da9fad2e442fb8d008c5d7c1f9c92ae9c8d87f0f7669c77"
+      },
+      "history": {}
+    },
+    "21105": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "56c062979b056cd30ccc2eec8e861b85267becab006d300dcd190e8897f5ee9e"
+      },
+      "history": {}
+    },
+    "21106": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "33e29cb72f1d2b9256c76542997bbec69e092479c6c2e92c06b66368c40b5e44"
+      },
+      "history": {}
+    },
+    "21107": {
+      "current": {
+        "cost": 10,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "6af7b057243afb399b05a9127ea14a3f67333f7c77ce16e67a48f63e698bd5a5"
+      },
+      "history": {}
+    },
+    "21108": {
+      "current": {
+        "cost": 12,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "445dbdfac8fd46bdd8c6d87d2eeceb21bc803aaf6dda44f1ef83e3077277ddc1"
+      },
+      "history": {}
+    },
+    "21109": {
+      "current": {
+        "cost": 12,
+        "date": "2026-12-28",
+        "power": 10,
+        "sha256": "7e05a7f71986de88981abb46e88bbda8d6467e2ef3adfeb96a95c12dc7341247"
+      },
+      "history": {}
+    },
+    "21110": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 14,
+        "sha256": "85f29fdb5e708546ae89594fc34fc7552e8b2793ca2b97825a158445915f1be8"
+      },
+      "history": {}
+    },
+    "21111": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "671e3c9372467aa8894500717a66b046343612235f822db5b2dc979aab200f9a"
+      },
+      "history": {}
+    },
+    "21112": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "f713a27de48741b34fc6d16ffcdd5c23ea1a8377b386e6f12d470837da942be5"
+      },
+      "history": {}
+    },
+    "21113": {
+      "current": {
+        "cost": 8,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "192289106a3db4186bd67cb099c8ca91daed4c58d444004fc2d4da9cab5eaba1"
+      },
+      "history": {}
+    },
+    "21114": {
+      "current": {
+        "cost": 16,
+        "date": "2026-12-28",
+        "power": 12,
+        "sha256": "bf99c1890f4bd7045d640a29aa15ab1ad5e8d74440079cb7270be2f2de7a9baf"
+      },
+      "history": {}
+    },
+    "21115": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 14,
+        "sha256": "529d686f2dec54fa20f76c892fe50ef2c5d11bfde754546f30a75f0ea59bb849"
+      },
+      "history": {}
     },
     "30001": {
       "current": {
@@ -1942,6 +2339,14 @@
         "date": "2026-12-11",
         "power": 10,
         "sha256": "d2978a28e3638e3f6896b7ccfb84c900f3523e58b65640bd04285bf505dcee19"
+      },
+      "history": {
+        "2026-09-04": {
+          "cost": 4,
+          "date": "2025-05-30",
+          "power": 8,
+          "sha256": "610f3c8d52483d201d1c437b50acd891e8e6ccedd15e77ac67271987b5433c06"
+        }
       }
     },
     "30012": {
@@ -2098,10 +2503,18 @@
     },
     "30101": {
       "current": {
-        "cost": 12,
-        "date": "2026-10-31",
-        "power": 16,
-        "sha256": "84a47b3485eb06a942d950b6431e12488e4a366e18aaa8a02244c00c7dec98ca"
+        "cost": 4,
+        "date": "2026-12-11",
+        "power": 10,
+        "sha256": "e86950facba4e7cf10facf655a6aaacaf95e1358b735f27983a7da970121d7bb"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2025-07-16",
+          "power": 16,
+          "sha256": "84a47b3485eb06a942d950b6431e12488e4a366e18aaa8a02244c00c7dec98ca"
+        }
       }
     },
     "30102": {
@@ -2202,10 +2615,18 @@
     },
     "30201": {
       "current": {
-        "cost": 4,
-        "date": "2026-10-31",
-        "power": 16,
-        "sha256": "fd27a6375154d71046813d7b79235f86d5a5f26910824f37b52fcbbb93bd6296"
+        "cost": 2,
+        "date": "2026-12-11",
+        "power": 14,
+        "sha256": "b008fc8fa5b6805919038c0c1db4ed9bb8867a8e16b0b668d230fc2473329943"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 4,
+          "date": "2025-09-15",
+          "power": 16,
+          "sha256": "fd27a6375154d71046813d7b79235f86d5a5f26910824f37b52fcbbb93bd6296"
+        }
       }
     },
     "30202": {
@@ -2258,18 +2679,34 @@
     },
     "30302": {
       "current": {
-        "cost": 6,
-        "date": "2026-10-31",
-        "power": 0,
-        "sha256": "13abff27abd9f98f06e8a7a50fd75edc985d798b7f47def3c91ad8099544ca46"
+        "cost": 4,
+        "date": "2026-12-11",
+        "power": 6,
+        "sha256": "262696cd4df02fa7176ab379641eaa78d401c2c08594d1cfbc60b3b833b798d9"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 6,
+          "date": "2025-10-23",
+          "power": 0,
+          "sha256": "13abff27abd9f98f06e8a7a50fd75edc985d798b7f47def3c91ad8099544ca46"
+        }
       }
     },
     "30303": {
       "current": {
         "cost": 8,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "9a1f579bfcef6d212158ca3707baaf5da525de40e064bb471100c04d9923436a"
+        "date": "2026-12-11",
+        "power": 7,
+        "sha256": "28ab687a18f171bc59425cd8240ec4f3a561b4ccce9470887067aa8163f91882"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2025-10-23",
+          "power": 6,
+          "sha256": "9a1f579bfcef6d212158ca3707baaf5da525de40e064bb471100c04d9923436a"
+        }
       }
     },
     "30304": {
@@ -2323,9 +2760,17 @@
     "30405": {
       "current": {
         "cost": 6,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "59ba46cea9af1c44e38eea1903e7589402e4526763c64eff32d71bf032174591"
+        "date": "2026-12-11",
+        "power": 7,
+        "sha256": "af7e7415531dae4cef308851759fda64e7fe45bdca9574877d214f5cf9da5797"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 6,
+          "date": "2026-01-01",
+          "power": 6,
+          "sha256": "59ba46cea9af1c44e38eea1903e7589402e4526763c64eff32d71bf032174591"
+        }
       }
     },
     "30406": {
@@ -2379,17 +2824,33 @@
     "30412": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "75f00472ec1f226da72ec2c445ecc9cac280a3045b297d26355f8ec138ecbb07"
+        "date": "2026-12-11",
+        "power": 5,
+        "sha256": "10d3be26ccead4310488bf11f4806b5fe2cd07fb387100fc82f4e70a9eb44567"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-01-01",
+          "power": 6,
+          "sha256": "75f00472ec1f226da72ec2c445ecc9cac280a3045b297d26355f8ec138ecbb07"
+        }
       }
     },
     "30413": {
       "current": {
-        "cost": 6,
-        "date": "2026-10-31",
-        "power": 4,
-        "sha256": "312e7bf8fa771bd0b0b9b048f8116e6ed51cb48f0dbbb5481a2c8253de01abbf"
+        "cost": 10,
+        "date": "2026-12-11",
+        "power": 6,
+        "sha256": "f6b3bd6a234c71b80d3dd2d7357c8ea1a09250330426c27b6c5817887835e896"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 6,
+          "date": "2026-01-01",
+          "power": 4,
+          "sha256": "312e7bf8fa771bd0b0b9b048f8116e6ed51cb48f0dbbb5481a2c8253de01abbf"
+        }
       }
     },
     "30501": {
@@ -2419,9 +2880,17 @@
     "30504": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "d0e676753a5ba467aa1fa27664897097c0532c1bb33a2a44519e157994db8aee"
+        "date": "2026-12-11",
+        "power": 7,
+        "sha256": "3ed42fd4a3258125b56f89a40c0a94465b6f0272815077714cb10994b3a3ee91"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-02-17",
+          "power": 6,
+          "sha256": "d0e676753a5ba467aa1fa27664897097c0532c1bb33a2a44519e157994db8aee"
+        }
       }
     },
     "30505": {
@@ -2619,9 +3088,17 @@
     "30804": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "1464e3c9afc9e09b32fda2687ff43e4db78e0bad3f80419ce9166350ed62871c"
+        "date": "2026-12-11",
+        "power": 7,
+        "sha256": "90c089b77b28c1a48e06bad9d2e272bb99f46083b808525e39a234c556749200"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-07-16",
+          "power": 6,
+          "sha256": "1464e3c9afc9e09b32fda2687ff43e4db78e0bad3f80419ce9166350ed62871c"
+        }
       }
     },
     "30805": {
@@ -2731,9 +3208,17 @@
     "31005": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "41a37c93dbfbbbcbbb0a55025144861535b4e9802a73cf8e5b17475d9dfddc87"
+        "date": "2026-12-11",
+        "power": 7,
+        "sha256": "b5dcfa646fa8e6f2b4dac055f7490e3dc99f2f91852b586328b0f4142717bf90"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-10-31",
+          "power": 6,
+          "sha256": "41a37c93dbfbbbcbbb0a55025144861535b4e9802a73cf8e5b17475d9dfddc87"
+        }
       }
     },
     "31006": {
@@ -2816,6 +3301,69 @@
         "sha256": "bb57bbfc61b6bfd154f4e87d81ec4714730fc7cb8b13de1af0dc45cb7a66c024"
       }
     },
+    "31101": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 16,
+        "sha256": "032a518d6858b53e43077eab7af24179219cb69ca7a60a6eb97b3c53433ceb18"
+      },
+      "history": {}
+    },
+    "31102": {
+      "current": {
+        "cost": 6,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "0ad89eb8230be66e63090707404e271dedc457b794ccfdab77330365ef15ff83"
+      },
+      "history": {}
+    },
+    "31103": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "8c9e7a4e2eb9220aeace0b42c23738255b3fea9ab26da957f227ad32b32ba1a7"
+      },
+      "history": {}
+    },
+    "31104": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "68bcbadb0b5d7b02224cf55595b5b2c6a75706cb112c2ee42ebea43e47442c48"
+      },
+      "history": {}
+    },
+    "31105": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "2861187bf9973673a9b5407bca4ef7fd14253428f942152fefa90baf7e439dde"
+      },
+      "history": {}
+    },
+    "31106": {
+      "current": {
+        "cost": 8,
+        "date": "2026-12-28",
+        "power": 12,
+        "sha256": "466a6d4b0086083c00ad2fe3aa77c84d11ebb95543d9d69c6bd90b4ef6bf4173"
+      },
+      "history": {}
+    },
+    "31107": {
+      "current": {
+        "cost": 6,
+        "date": "2026-12-28",
+        "power": 16,
+        "sha256": "61ae46c7011f53a814094bda0d8111c5572f3d3bbb452e97cc465e261bb043a6"
+      },
+      "history": {}
+    },
     "40001": {
       "current": {
         "cost": 66,
@@ -2852,8 +3400,16 @@
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 6,
-        "sha256": "d26af9bff7b54e128c2adc791789841db70fcb832d55022b789e6b273cc3ebab"
+        "power": 5,
+        "sha256": "d178e0383ccec5ed282c7c1be8a21646863f516330c5de6f983b6a7c9d970e35"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2025-05-30",
+          "power": 6,
+          "sha256": "d26af9bff7b54e128c2adc791789841db70fcb832d55022b789e6b273cc3ebab"
+        }
       }
     },
     "40006": {
@@ -2882,10 +3438,18 @@
     },
     "40009": {
       "current": {
-        "cost": 10,
+        "cost": 8,
         "date": "2026-12-11",
-        "power": 14,
-        "sha256": "abb919de350c554195c05904e6eee70b2d5a9a4d1490680856976f81acd5f5f9"
+        "power": 16,
+        "sha256": "d4eafdee8ed5b5f4fd25d9205d7ce3c3bef7a33442df3f2a8ba1dd0ce8adcb61"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 10,
+          "date": "2025-05-30",
+          "power": 14,
+          "sha256": "abb919de350c554195c05904e6eee70b2d5a9a4d1490680856976f81acd5f5f9"
+        }
       }
     },
     "40010": {
@@ -2894,6 +3458,14 @@
         "date": "2026-12-11",
         "power": 20,
         "sha256": "218969972462271f732f5456c339562f295ece1de7c4d72f679bee75f54890e1"
+      },
+      "history": {
+        "2026-03-11": {
+          "cost": 14,
+          "date": "2025-05-30",
+          "power": 20,
+          "sha256": "7bc42d22dee8ec6770427e2373372a0128ba3ebea06d79496e00f3d70a9b9190"
+        }
       }
     },
     "40011": {
@@ -2926,6 +3498,14 @@
         "date": "2026-12-11",
         "power": 9,
         "sha256": "2ba4508c7fde72ad28697d5a7e72ad82fc66da9d18ee251e53a60085afe75b03"
+      },
+      "history": {
+        "2026-10-16": {
+          "cost": 4,
+          "date": "2025-05-30",
+          "power": 8,
+          "sha256": "784bd98b9203bbc964af25f0515f4e1814c39b85ce6037747746a610efa2f348"
+        }
       }
     },
     "40015": {
@@ -3134,6 +3714,14 @@
         "date": "2026-12-11",
         "power": 16,
         "sha256": "1f476c12264bc350ae1d42fde004cdc102d7382f8aac3d242f655d0688b3ec52"
+      },
+      "history": {
+        "2026-03-11": {
+          "cost": 4,
+          "date": "2025-07-16",
+          "power": 16,
+          "sha256": "bf424f35d7a360ae32c651a11b289aa1c5b4713518815a0bd7a9117c3072c43c"
+        }
       }
     },
     "40111": {
@@ -3254,6 +3842,14 @@
         "date": "2026-12-11",
         "power": 10,
         "sha256": "547f18c0274ebb43b7a120d6f2ee8e243c01ed65c21a9627acf390580c4bcc0c"
+      },
+      "history": {
+        "2026-09-04": {
+          "cost": 12,
+          "date": "2025-10-23",
+          "power": 8,
+          "sha256": "1b5390a7325e6ae9405148dcd79407dff95b71aa51e87e38dff43ba8fb44c25e"
+        }
       }
     },
     "40307": {
@@ -3380,8 +3976,16 @@
       "current": {
         "cost": 0,
         "date": "2026-12-11",
-        "power": 6,
-        "sha256": "c1ed6d7529dcfae84d6f5d6db1bdcdc9065519fd1073713086ee846e75e501aa"
+        "power": 7,
+        "sha256": "f373f1182738da9e6845aae94f0f978d8b6ad32224b62fb9715cfb5f9bad7543"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-02-17",
+          "power": 6,
+          "sha256": "c1ed6d7529dcfae84d6f5d6db1bdcdc9065519fd1073713086ee846e75e501aa"
+        }
       }
     },
     "40504": {
@@ -3422,6 +4026,14 @@
         "date": "2026-12-11",
         "power": 8,
         "sha256": "6d654fc7758b16a5bb3fcf3e705715e6f21b255fe53e32f520698beefb43b3b2"
+      },
+      "history": {
+        "2026-10-16": {
+          "cost": 0,
+          "date": "2026-04-07",
+          "power": 6,
+          "sha256": "1f15db8caec8bb7e0d68d75b3d5906edf51d5df9f61f4e278675b93a3cb1bd3d"
+        }
       }
     },
     "40603": {
@@ -3458,10 +4070,18 @@
     },
     "40607": {
       "current": {
-        "cost": 16,
+        "cost": 12,
         "date": "2026-12-11",
         "power": 8,
-        "sha256": "60d2f00ef11a9eee63d0887e1e6c56269c8b7d03e8c349cc82f54d2931a927d2"
+        "sha256": "69d500c244b218a902c266ea4ea247f2c8fc3d56d9a9c52b126d7a488e58971e"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 16,
+          "date": "2026-04-07",
+          "power": 8,
+          "sha256": "60d2f00ef11a9eee63d0887e1e6c56269c8b7d03e8c349cc82f54d2931a927d2"
+        }
       }
     },
     "40608": {
@@ -3482,10 +4102,18 @@
     },
     "40610": {
       "current": {
-        "cost": 10,
+        "cost": 8,
         "date": "2026-12-11",
         "power": 14,
-        "sha256": "9e06acd3d88df7f219df7a60906cba0957493437d0389f0c0055a328dc619674"
+        "sha256": "2d03deb13dd73e2be4ff4371913c8d5a86608636f311dfc2eeead185c8edd29b"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 10,
+          "date": "2026-04-07",
+          "power": 14,
+          "sha256": "9e06acd3d88df7f219df7a60906cba0957493437d0389f0c0055a328dc619674"
+        }
       }
     },
     "40611": {
@@ -3562,10 +4190,18 @@
     },
     "40801": {
       "current": {
-        "cost": 8,
+        "cost": 6,
         "date": "2026-12-11",
         "power": 12,
-        "sha256": "833fc50e7a71c132d2c3d4bcd0cd3da54f72d8580ef41932aa7c966d6174f7b6"
+        "sha256": "e60770e11471d7f501c1eac43d6232fb4f15c5754be5d76081be39472ec4f619"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-07-16",
+          "power": 12,
+          "sha256": "833fc50e7a71c132d2c3d4bcd0cd3da54f72d8580ef41932aa7c966d6174f7b6"
+        }
       }
     },
     "40802": {
@@ -3620,8 +4256,16 @@
       "current": {
         "cost": 8,
         "date": "2026-12-11",
-        "power": 6,
-        "sha256": "aa14548fc3f49f727018de2727bb5bd331226021d1bbb5d89e0ae64dfa251cdc"
+        "power": 7,
+        "sha256": "7a6760ac0e0cd640164bd08484afa5e27a8b66b103929cdc76785afe5c6c28f1"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-07-16",
+          "power": 6,
+          "sha256": "aa14548fc3f49f727018de2727bb5bd331226021d1bbb5d89e0ae64dfa251cdc"
+        }
       }
     },
     "40809": {
@@ -3716,8 +4360,16 @@
       "current": {
         "cost": 8,
         "date": "2026-12-11",
-        "power": 10,
-        "sha256": "7c5b179fa54d8a01bf4d1f9681c34d39609b8d92e0d55e9dc24ddfdd2bf56109"
+        "power": 14,
+        "sha256": "dc0eba53f19862fbca3f11330c1cf57877351a7b31364084bd97b009f8a9159c"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-09-04",
+          "power": 10,
+          "sha256": "7c5b179fa54d8a01bf4d1f9681c34d39609b8d92e0d55e9dc24ddfdd2bf56109"
+        }
       }
     },
     "41001": {
@@ -3776,20 +4428,99 @@
         "sha256": "a73769e0cfd16fa9d595c3e14f0244ef3809e7f236c3147c586039c21f7ad2ed"
       }
     },
+    "41101": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "9951bfeca2d196784cd3929a1d38e1c93ac338b46c4bd870e9cead820a5380c3"
+      },
+      "history": {}
+    },
+    "41102": {
+      "current": {
+        "cost": 14,
+        "date": "2026-12-28",
+        "power": 10,
+        "sha256": "c988b50100bbbdbe97d8ab946991ef45c44d8c1f97dc87b2fe726635e86d46f9"
+      },
+      "history": {}
+    },
+    "41103": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "41ec0d3699a8adef6cd310f870964eeac9ab50b81fc0bcc84d3cd48e1779021e"
+      },
+      "history": {}
+    },
+    "41104": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "02086cbce2e2dfbe3027e70409abf9ce491aaa9ccbcc77640f4e0411161a42ac"
+      },
+      "history": {}
+    },
+    "41105": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "a2d0e9e577b22976125a3ddbb22039c85aa44f2eab4ce7ab6066951a997750dd"
+      },
+      "history": {}
+    },
+    "41106": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "f0bc6a2d58193562a8c311b731563c8b47d1951cfc335782b46133a7873c8a8d"
+      },
+      "history": {}
+    },
+    "41107": {
+      "current": {
+        "cost": 2,
+        "date": "2026-12-28",
+        "power": 16,
+        "sha256": "bab9b7275eccde42b3b8d670b8217623b7d61326750789265550c64ed01d2b1d"
+      },
+      "history": {}
+    },
     "50001": {
       "current": {
-        "cost": 8,
-        "date": "2026-10-31",
-        "power": 8,
-        "sha256": "95e34268b06b35db83591b70f612bf67fc3990e64d3f3b6845997eb2ec58267d"
+        "cost": 12,
+        "date": "2026-12-11",
+        "power": 10,
+        "sha256": "01ef30375b9ef7e5ee1402ad535f093967bb06f949034a17e979b6ac24d4bb38"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2025-05-30",
+          "power": 8,
+          "sha256": "95e34268b06b35db83591b70f612bf67fc3990e64d3f3b6845997eb2ec58267d"
+        }
       }
     },
     "50002": {
       "current": {
-        "cost": 8,
-        "date": "2026-10-31",
-        "power": 8,
-        "sha256": "83b611ef71d66eeb198383378c1560fa0a55ea5f5bcc421436c524d7c2cbbd21"
+        "cost": 12,
+        "date": "2026-12-11",
+        "power": 10,
+        "sha256": "4df72423f7e70d146e62064b573c56e5e1f8287e9fedcd7c1bc40d0d5caabebe"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2025-05-30",
+          "power": 8,
+          "sha256": "83b611ef71d66eeb198383378c1560fa0a55ea5f5bcc421436c524d7c2cbbd21"
+        }
       }
     },
     "50003": {
@@ -3862,6 +4593,14 @@
         "date": "2026-12-11",
         "power": 10,
         "sha256": "6def0602ca2ed7207b304bbc7b15ba5c9577690f5883904a6d8bfceed6636ee3"
+      },
+      "history": {
+        "2026-09-04": {
+          "cost": 8,
+          "date": "2025-05-30",
+          "power": 8,
+          "sha256": "0e884720dea12ef5dfb55799d6ac59e96f27ab794bde86332c3b3c7c875f0fb1"
+        }
       }
     },
     "50012": {
@@ -3922,18 +4661,34 @@
     },
     "50019": {
       "current": {
-        "cost": 14,
-        "date": "2026-10-31",
+        "cost": 12,
+        "date": "2026-12-11",
         "power": 6,
-        "sha256": "799a913005f92fd8cd993908af07b102d0ed72d962d44b43f1e67865ced2ae42"
+        "sha256": "5ea35933e6b2ca43eb971144adb1d2ee2136f7bcea0311255b07da2b9f696b63"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 14,
+          "date": "2025-05-30",
+          "power": 6,
+          "sha256": "799a913005f92fd8cd993908af07b102d0ed72d962d44b43f1e67865ced2ae42"
+        }
       }
     },
     "50020": {
       "current": {
-        "cost": 10,
-        "date": "2026-10-31",
-        "power": 8,
-        "sha256": "61d49c250fda5530cf57857d06617386e3b68460dd17dd7162f6457857484967"
+        "cost": 12,
+        "date": "2026-12-11",
+        "power": 10,
+        "sha256": "1eaeebef3ecc228423b8a53506ec37de905f9f87cf74f1d3f1cb4d57f166b27c"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 10,
+          "date": "2025-05-30",
+          "power": 8,
+          "sha256": "61d49c250fda5530cf57857d06617386e3b68460dd17dd7162f6457857484967"
+        }
       }
     },
     "50021": {
@@ -4030,6 +4785,14 @@
         "date": "2026-12-11",
         "power": 8,
         "sha256": "2b1240d6e9d4a9fd8e791255b6a261e763effa7472b471c44b3fd9cac46571da"
+      },
+      "history": {
+        "2026-09-04": {
+          "cost": 4,
+          "date": "2025-07-16",
+          "power": 6,
+          "sha256": "ae7fa7145775bba099f3be4afaf04def18ab7ccaff7d38a162332966348e224a"
+        }
       }
     },
     "50102": {
@@ -4043,9 +4806,17 @@
     "50103": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 7,
-        "sha256": "6f6ea46f8774f9c1172e7005df58ae3818d021e93d95b16673a130c96a3da417"
+        "date": "2026-12-11",
+        "power": 8,
+        "sha256": "16de674633563227deb3c25cbc54ac754cdd6d55bf0abda1b8d7e640aa098a16"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2025-07-16",
+          "power": 7,
+          "sha256": "6f6ea46f8774f9c1172e7005df58ae3818d021e93d95b16673a130c96a3da417"
+        }
       }
     },
     "50104": {
@@ -4154,10 +4925,18 @@
     },
     "50212": {
       "current": {
-        "cost": 20,
-        "date": "2026-10-31",
+        "cost": 16,
+        "date": "2026-12-11",
         "power": 12,
-        "sha256": "cc4ff85ac8d3aa1a9301e75c09ded8dea47fbf789b4df691e060913ed577cd64"
+        "sha256": "68724f9cd5931f412c02014c2dd1fb61b126f9b646c0311a5d7698304d92bc9c"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 20,
+          "date": "2025-09-15",
+          "power": 12,
+          "sha256": "cc4ff85ac8d3aa1a9301e75c09ded8dea47fbf789b4df691e060913ed577cd64"
+        }
       }
     },
     "50213": {
@@ -4234,34 +5013,66 @@
     },
     "50403": {
       "current": {
-        "cost": 8,
-        "date": "2026-10-31",
-        "power": 7,
-        "sha256": "0ea08757c80d23557f2bba7d9af4098d2fb0488a4912219d6f8cb5e0e7327a42"
+        "cost": 12,
+        "date": "2026-12-11",
+        "power": 10,
+        "sha256": "46b00d35d47bcdd4bd9358c082b5396531a0d14c317681c923b596190e9245b9"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-01-01",
+          "power": 7,
+          "sha256": "0ea08757c80d23557f2bba7d9af4098d2fb0488a4912219d6f8cb5e0e7327a42"
+        }
       }
     },
     "50404": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "4819d183d889e8263a8b5681268aa46a377b5c1ee67b54eb9387361aa96bd55e"
+        "date": "2026-12-11",
+        "power": 8,
+        "sha256": "9755c06dbf1532e8f39d5cb86d28fae04ed6ac487fc88244772bdf6ecb2156de"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-01-01",
+          "power": 6,
+          "sha256": "4819d183d889e8263a8b5681268aa46a377b5c1ee67b54eb9387361aa96bd55e"
+        }
       }
     },
     "50405": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "45654904b5b5b4aa2c0a05b841a22ad5abb94d3119cf6f3fdee6517adb13589e"
+        "date": "2026-12-11",
+        "power": 8,
+        "sha256": "df304563255dd2d46087d6ebdb95a951e1f995652777e56643698d0076918443"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-01-01",
+          "power": 6,
+          "sha256": "45654904b5b5b4aa2c0a05b841a22ad5abb94d3119cf6f3fdee6517adb13589e"
+        }
       }
     },
     "50406": {
       "current": {
         "cost": 12,
-        "date": "2026-10-31",
-        "power": 8,
-        "sha256": "5d6ca4d871e4a9b4d3ade8555c021ea08f5f98e035ee5f2ffe8d0aa67b900635"
+        "date": "2026-12-11",
+        "power": 10,
+        "sha256": "25ad9034037ea67be913582d6c21170b486efcc24470922f55a6dab9f1a71a70"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2026-10-31",
+          "power": 8,
+          "sha256": "5d6ca4d871e4a9b4d3ade8555c021ea08f5f98e035ee5f2ffe8d0aa67b900635"
+        }
       }
     },
     "50501": {
@@ -4275,9 +5086,17 @@
     "50502": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 5,
-        "sha256": "ce2574d4caea33a316ee4de438dcd9f9a08b879d3815b1c9a86df4a4f5f3fbdc"
+        "date": "2026-12-11",
+        "power": 6,
+        "sha256": "4966a1ce95d01537c56e7764641dfd5dd34d7423cb03273d9ea7fbfbdb5b930d"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-02-17",
+          "power": 5,
+          "sha256": "ce2574d4caea33a316ee4de438dcd9f9a08b879d3815b1c9a86df4a4f5f3fbdc"
+        }
       }
     },
     "50503": {
@@ -4314,10 +5133,18 @@
     },
     "50507": {
       "current": {
-        "cost": 14,
-        "date": "2026-10-31",
+        "cost": 12,
+        "date": "2026-12-11",
         "power": 6,
-        "sha256": "1d4373cb80a1e014fffbf1bbd7f51e5b4b91a2e4ae3524124b3c1109714c45aa"
+        "sha256": "af97726655beb23303f03903ed4d18aec1c2b35fc89c458df095a2227798fe79"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 14,
+          "date": "2026-02-17",
+          "power": 6,
+          "sha256": "1d4373cb80a1e014fffbf1bbd7f51e5b4b91a2e4ae3524124b3c1109714c45aa"
+        }
       }
     },
     "50508": {
@@ -4410,10 +5237,18 @@
     },
     "50606": {
       "current": {
-        "cost": 16,
-        "date": "2026-10-31",
+        "cost": 14,
+        "date": "2026-12-11",
         "power": 10,
-        "sha256": "b2d5f612fc0070d404993baf5a8e227c38ec20f738461059f77b7501f73e9d52"
+        "sha256": "a11f3a359071b85f5625693645d703afa066d515c0cfdcc0b2c49b68386b6798"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 16,
+          "date": "2026-04-07",
+          "power": 10,
+          "sha256": "b2d5f612fc0070d404993baf5a8e227c38ec20f738461059f77b7501f73e9d52"
+        }
       }
     },
     "50701": {
@@ -4562,10 +5397,18 @@
     },
     "50813": {
       "current": {
-        "cost": 14,
-        "date": "2026-10-31",
+        "cost": 16,
+        "date": "2026-12-11",
         "power": 10,
-        "sha256": "846c7a398195ceecd842361fd57961cc1e5e2cdedd7014ed0944e7c95c453423"
+        "sha256": "8677bce8da2fc054f7066d78d9e0f912b4045ad859fbf7744b1ca05f0e3e6006"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 14,
+          "date": "2026-07-16",
+          "power": 10,
+          "sha256": "846c7a398195ceecd842361fd57961cc1e5e2cdedd7014ed0944e7c95c453423"
+        }
       }
     },
     "50901": {
@@ -4602,10 +5445,18 @@
     },
     "50905": {
       "current": {
-        "cost": 10,
-        "date": "2026-10-31",
+        "cost": 12,
+        "date": "2026-12-11",
         "power": 16,
-        "sha256": "d7eb96b027b2edac24d5ffbb975bc07bde4e6ed99ba56ff668149c0d5de1b2d1"
+        "sha256": "168d407eda4a5366b0436546c99aac6fe3c1baa9c0bfa1917e34be807b2173ec"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 10,
+          "date": "2026-09-04",
+          "power": 16,
+          "sha256": "d7eb96b027b2edac24d5ffbb975bc07bde4e6ed99ba56ff668149c0d5de1b2d1"
+        }
       }
     },
     "50906": {
@@ -4618,10 +5469,18 @@
     },
     "50907": {
       "current": {
-        "cost": 8,
-        "date": "2026-10-31",
+        "cost": 10,
+        "date": "2026-12-11",
         "power": 16,
-        "sha256": "3cd702c2f7ed8fdd83033aee5ab7312d9574241b53e7164dd5c5ea6a095b5254"
+        "sha256": "aa9e227fe6ceeafc0a9f078dc8b37098dce38f1cc266be50b1ad2a26c3e8dddc"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-09-04",
+          "power": 16,
+          "sha256": "3cd702c2f7ed8fdd83033aee5ab7312d9574241b53e7164dd5c5ea6a095b5254"
+        }
       }
     },
     "50908": {
@@ -4666,10 +5525,18 @@
     },
     "51005": {
       "current": {
-        "cost": 10,
-        "date": "2026-10-31",
-        "power": 10,
-        "sha256": "61af27083af80d2bdde8f04b74e3f2df3a8c98dddcebea938dbcdf6bafc596c6"
+        "cost": 4,
+        "date": "2026-12-11",
+        "power": 8,
+        "sha256": "fc4a7d48ae3a383618aaa92f2f27229b07bac80ed6283a4924d5bcb592f0822d"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 10,
+          "date": "2026-10-31",
+          "power": 10,
+          "sha256": "61af27083af80d2bdde8f04b74e3f2df3a8c98dddcebea938dbcdf6bafc596c6"
+        }
       }
     },
     "51006": {
@@ -4687,6 +5554,69 @@
         "power": 10,
         "sha256": "0dadc83b9ccbc6d662d4ab68c600fe775cf3dd13544eca02370e946954976e84"
       }
+    },
+    "51101": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 14,
+        "sha256": "84dc46c410137ab1ba5ed08c8dc162104d201592acb3543fea6bd226c5d5f46a"
+      },
+      "history": {}
+    },
+    "51102": {
+      "current": {
+        "cost": 8,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "5db38941402f58440cb96bc2bcc4111eb7a4f2fdc67582abe44a4167219ee95b"
+      },
+      "history": {}
+    },
+    "51103": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 16,
+        "sha256": "f9de9420c4ad185de4301933c9639d96fe972376400ea667f9ac52049ef1f440"
+      },
+      "history": {}
+    },
+    "51104": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 6,
+        "sha256": "ce4155776b60bcfc813804dd1b582c46b95ec013ae2152fa228110b6dd937c91"
+      },
+      "history": {}
+    },
+    "51105": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "154c6eba4388558368450a6c0482536bc845f692711ba09eac81db03a8ac0a2b"
+      },
+      "history": {}
+    },
+    "51106": {
+      "current": {
+        "cost": 10,
+        "date": "2026-12-28",
+        "power": 11,
+        "sha256": "5f4b48c92261279d70dee6f5f689cf28d0806cac36e9d88a9cd58f9d5232b5a0"
+      },
+      "history": {}
+    },
+    "51107": {
+      "current": {
+        "cost": 8,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "0458de13981b49156ab4c136420552bfdf7d8ab45e3959b15509157acec8f5e6"
+      },
+      "history": {}
     },
     "80001": {
       "current": {
@@ -4899,9 +5829,17 @@
     "80101": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 5,
-        "sha256": "e07ae795b5b1b1a4193a1cf9e6f835d0ee81d8ae9c3c65b3d3ab5a6634f9521e"
+        "date": "2026-12-11",
+        "power": 6,
+        "sha256": "193648cbb321084cca51a6661bbd9ddcc67438e9a5404fa37232af3057859d5d"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2025-07-16",
+          "power": 5,
+          "sha256": "e07ae795b5b1b1a4193a1cf9e6f835d0ee81d8ae9c3c65b3d3ab5a6634f9521e"
+        }
       }
     },
     "80102": {
@@ -5006,14 +5944,30 @@
         "date": "2026-12-11",
         "power": 10,
         "sha256": "9af6ba838a0abf9f908bd13f2e6f2e80e982c090aed0beb2f34af102afe0c212"
+      },
+      "history": {
+        "2026-09-04": {
+          "cost": 12,
+          "date": "2025-09-15",
+          "power": 10,
+          "sha256": "3da2a958eea1eb911d05609afc700bebc2a4992450857cc8202306780a888442"
+        }
       }
     },
     "80207": {
       "current": {
-        "cost": 20,
-        "date": "2026-10-31",
+        "cost": 16,
+        "date": "2026-12-11",
         "power": 10,
-        "sha256": "62f0fd5204c6580e59757c48a48aba05e919e2ca1c49c27fa4c5b33e21802584"
+        "sha256": "c809515c1e983a9114103d33c682a30197d978f6f43c9600bf64a16e3f328057"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 20,
+          "date": "2025-09-15",
+          "power": 10,
+          "sha256": "62f0fd5204c6580e59757c48a48aba05e919e2ca1c49c27fa4c5b33e21802584"
+        }
       }
     },
     "80208": {
@@ -5046,6 +6000,14 @@
         "date": "2026-12-11",
         "power": 7,
         "sha256": "e69eccb01dbd1e497b1955a250065f571c90855f574ed9fe7c45ab7c5991c080"
+      },
+      "history": {
+        "2026-02-17": {
+          "cost": 0,
+          "date": "2025-10-23",
+          "power": 8,
+          "sha256": "970090a727c5115adc510fdb7880338ca0ea7da02aa66785e8a1a2578f56f28a"
+        }
       }
     },
     "80304": {
@@ -5082,10 +6044,18 @@
     },
     "80308": {
       "current": {
-        "cost": 6,
-        "date": "2026-10-31",
-        "power": 10,
-        "sha256": "6ce40a7a844f2d5cd53f5e24b7572b9b0ed9a81d8f894663c9393cad8b617f37"
+        "cost": 10,
+        "date": "2026-12-11",
+        "power": 16,
+        "sha256": "89d8f6f3a7a88933e94fd7364cfb1a7342a21754ca0e54d0a414fd9e201c1430"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 6,
+          "date": "2025-10-23",
+          "power": 10,
+          "sha256": "6ce40a7a844f2d5cd53f5e24b7572b9b0ed9a81d8f894663c9393cad8b617f37"
+        }
       }
     },
     "80309": {
@@ -5154,10 +6124,18 @@
     },
     "80503": {
       "current": {
-        "cost": 8,
-        "date": "2026-10-31",
+        "cost": 6,
+        "date": "2026-12-11",
         "power": 12,
-        "sha256": "e900e3b1d9fade2ff5b3ad4f714c37825bcfc5d52fb2c5228737d8274f435e02"
+        "sha256": "7b3f9d42f76fad79f2b7ee3a88550c9ae4b54e231c3ef9d36907525e7903607c"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-02-17",
+          "power": 12,
+          "sha256": "e900e3b1d9fade2ff5b3ad4f714c37825bcfc5d52fb2c5228737d8274f435e02"
+        }
       }
     },
     "80504": {
@@ -5187,9 +6165,17 @@
     "80601": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "9ad5e8ad44c662e44e65a854e27c29d7ce62075789068df71b3469f3a754f2f3"
+        "date": "2026-12-11",
+        "power": 7,
+        "sha256": "156f29c8b5525bcf394aa20669b88ef65ff4c1a6a3a36e9074490974e8b832eb"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-04-07",
+          "power": 6,
+          "sha256": "9ad5e8ad44c662e44e65a854e27c29d7ce62075789068df71b3469f3a754f2f3"
+        }
       }
     },
     "80602": {
@@ -5210,10 +6196,18 @@
     },
     "80604": {
       "current": {
-        "cost": 12,
-        "date": "2026-10-31",
-        "power": 8,
-        "sha256": "68ef8698b3c09827b4bc4632c854d46a23f27bf1c9f3ab293378bd96cda8f1c8"
+        "cost": 14,
+        "date": "2026-12-11",
+        "power": 10,
+        "sha256": "719fcf0bb8d0a9ffb424007e6b2c36c7a6341f76721f5431f0ff4304d736e352"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 12,
+          "date": "2026-04-07",
+          "power": 8,
+          "sha256": "68ef8698b3c09827b4bc4632c854d46a23f27bf1c9f3ab293378bd96cda8f1c8"
+        }
       }
     },
     "80605": {
@@ -5275,9 +6269,17 @@
     "80802": {
       "current": {
         "cost": 4,
-        "date": "2026-10-31",
-        "power": 10,
-        "sha256": "cf3090a2e967c01d03822af72bf449d7cf17a8ad457432ff970676017208678b"
+        "date": "2026-12-11",
+        "power": 11,
+        "sha256": "7575b8d598d66a598cd79d6668b97a3fb5661bd0f49e2bdea034990c6b322989"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 4,
+          "date": "2026-07-16",
+          "power": 10,
+          "sha256": "cf3090a2e967c01d03822af72bf449d7cf17a8ad457432ff970676017208678b"
+        }
       }
     },
     "80803": {
@@ -5322,10 +6324,18 @@
     },
     "80903": {
       "current": {
-        "cost": 8,
-        "date": "2026-10-31",
+        "cost": 10,
+        "date": "2026-12-11",
         "power": 12,
-        "sha256": "3ecb57df23155d9694cb377a9f7f4c9acde50a14b0bbdd71224cc5d5c7423988"
+        "sha256": "3b8ceee4fc6827eaa340dc72128068485a5d516bbab01395a82a2c6f692b6c4d"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 8,
+          "date": "2026-10-31",
+          "power": 12,
+          "sha256": "3ecb57df23155d9694cb377a9f7f4c9acde50a14b0bbdd71224cc5d5c7423988"
+        }
       }
     },
     "80904": {
@@ -5355,9 +6365,17 @@
     "81002": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 8,
-        "sha256": "4381df350c4319999462b47a10c25a32bde2bb491c8bc7c41c9fd8c785f87798"
+        "date": "2026-12-11",
+        "power": 6,
+        "sha256": "b61f2aff3c579bc23cdb1a20e697276611172064fd257363d33061cace96a0db"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2026-10-31",
+          "power": 8,
+          "sha256": "4381df350c4319999462b47a10c25a32bde2bb491c8bc7c41c9fd8c785f87798"
+        }
       }
     },
     "81003": {
@@ -5383,6 +6401,51 @@
         "power": 11,
         "sha256": "3b7f4a8a4617f123ed783e619d4235bffed9537a051db413ac649a29430ae10a"
       }
+    },
+    "81101": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "da0c7d2179e83dac456ee07a5ff0075a8e700fe0ce5b9760dac5f217d36c416f"
+      },
+      "history": {}
+    },
+    "81102": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 7,
+        "sha256": "acd2d35933bb27d10302bae443b20d4f948306cab44f87367075b555f5d95ab7"
+      },
+      "history": {}
+    },
+    "81103": {
+      "current": {
+        "cost": 0,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "21e00ab1e067e0006a92fd3288db0de69dbb8b1867b84a4500431e3cb243986a"
+      },
+      "history": {}
+    },
+    "81104": {
+      "current": {
+        "cost": 8,
+        "date": "2026-12-28",
+        "power": 8,
+        "sha256": "4a32761439a66a964adb7a522b91dcbbe507ede290862d335abd75d467d6c4c8"
+      },
+      "history": {}
+    },
+    "81105": {
+      "current": {
+        "cost": 2,
+        "date": "2026-12-28",
+        "power": 12,
+        "sha256": "aeeac5661b6e4d7f6fb682dc87567cda4a99673aa960505a46d62870a141afcb"
+      },
+      "history": {}
     },
     "90001": {
       "current": {
@@ -5419,9 +6482,17 @@
     "90005": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "9136b650b4b30b3f5f8f296030fdc64a888c16b18fe44838ba156c2791a492f0"
+        "date": "2026-12-11",
+        "power": 7,
+        "sha256": "9d8e9d4397a6ebcc07c920e42bdf40f3707f4b8623df98a89ecbe35746845f9d"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2025-05-30",
+          "power": 6,
+          "sha256": "9136b650b4b30b3f5f8f296030fdc64a888c16b18fe44838ba156c2791a492f0"
+        }
       }
     },
     "90006": {
@@ -5443,9 +6514,17 @@
     "90008": {
       "current": {
         "cost": 0,
-        "date": "2026-10-31",
-        "power": 6,
-        "sha256": "c83af5238ec28405c9c933ee9aee57ee26f987ed07a2e6aca8e1c3ef0abd8b36"
+        "date": "2026-12-11",
+        "power": 8,
+        "sha256": "cf063f88832e0a8c9130ef3967f8053398c188fc0716f20dbe65f2af6417d248"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 0,
+          "date": "2025-05-30",
+          "power": 6,
+          "sha256": "c83af5238ec28405c9c933ee9aee57ee26f987ed07a2e6aca8e1c3ef0abd8b36"
+        }
       }
     },
     "90009": {
@@ -5459,9 +6538,17 @@
     "90011": {
       "current": {
         "cost": 24,
-        "date": "2026-10-31",
-        "power": 10,
-        "sha256": "b2bee6168cfc37b9f9bd2fcac0129d6b7fcdcca401ec8687f26a80aae14dc911"
+        "date": "2026-12-11",
+        "power": 11,
+        "sha256": "f6de48022734d49f7d7e7193d6f163f596b13b01cdd15f57cfd91cd4258645e8"
+      },
+      "history": {
+        "2026-12-11": {
+          "cost": 24,
+          "date": "2025-05-30",
+          "power": 10,
+          "sha256": "b2bee6168cfc37b9f9bd2fcac0129d6b7fcdcca401ec8687f26a80aae14dc911"
+        }
       }
     },
     "90101": {
@@ -5506,10 +6593,18 @@
     },
     "90601": {
       "current": {
-        "cost": 12,
-        "date": "2026-12-11",
+        "cost": 26,
+        "date": "2026-12-14",
         "power": 10,
-        "sha256": "50c043ea7e0e8ddc88468cf79f78d14d3c01371fa71fc05ca21bfbbbd043dfd6"
+        "sha256": "e3db61c83878cb02dd60529b330ecd465d48ff91dde64c56ef0c082fdc75561e"
+      },
+      "history": {
+        "2026-12-14": {
+          "cost": 12,
+          "date": "2026-04-07",
+          "power": 10,
+          "sha256": "50c043ea7e0e8ddc88468cf79f78d14d3c01371fa71fc05ca21bfbbbd043dfd6"
+        }
       }
     },
     "90701": {
@@ -5567,6 +6662,24 @@
         "power": 12,
         "sha256": "7ebfe94a262d7e4cce285917a5e056a23cd98a3a4ea8d0e3c5ff20c0b86100ba"
       }
+    },
+    "91101": {
+      "current": {
+        "cost": 8,
+        "date": "2026-12-28",
+        "power": 12,
+        "sha256": "f5a9ec40add26fa3b35e413af696cd3b291c422a60db9787c6bce1b57a7663a7"
+      },
+      "history": {}
+    },
+    "91102": {
+      "current": {
+        "cost": 4,
+        "date": "2026-12-28",
+        "power": 14,
+        "sha256": "3471f812fa8eb1f8fd4cbd3183cf6bc04d4ec9d705b7ab8d950de6ac09cdd056"
+      },
+      "history": {}
     }
   }
 }

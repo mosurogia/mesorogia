@@ -1548,10 +1548,10 @@ function rebuildFilteredItems(){
         <button type="button" class="card-pick-item" data-cd="${cd5}">
           <img
             class="card-pick-img"
-            src="img/${cd5}.webp"
+            src="img/cards/${cd5}.webp"
             alt=""
             loading="lazy"
-            onerror="this.onerror=null;this.src='img/00000.webp';"
+            onerror="this.onerror=null;this.src='img/cards/00000.webp';"
           >
         </button>
       `;

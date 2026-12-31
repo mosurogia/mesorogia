@@ -3,7 +3,7 @@
   'use strict';
 
   window.createLethalPlanner = function ({ deck, getCard, normCd5, imgSrcOf, getDeckEntriesSorted }) {
-  const FALLBACK_IMG = 'img/00000.webp';
+  const FALLBACK_IMG = 'img/cards/00000.webp';
   // =========================
   // リーサルプラン仮組
   // =========================
@@ -16,24 +16,23 @@
   let lethalPlannerEventsBound = false;
   let lethalPlannerDragIndex = null;
   let lethalPlannerOrderStepId = null;
+  let lethalPlannerReordering = false;
+  // 0 は追加、それ以外の正数は変更対象の打点枠。表示時は未設定も追加扱い。
+  let lethalPlannerPickerStepId = null;
   let lethalPlannerIgnoreOrderClickUntil = 0;
   let lethalPlannerStepId = 0;
-  let lethalPlannerAutoPlans = [];
-  let lethalPlannerAutoSearched = false;
-  let lethalPlannerAutoExpanded = false;
+  let lethalAutoPreviewTimer = null;
   let allowedAutoLethalOptions = null;
   let allowedAutoLethalRepeatCounts = new Map();
+  let allowedAutoLethalCardCopyLimits = new Map();
   let lethalPlannerAutoFilterActive = false;
   let lethalCandidateTooltip = null;
   let lethalCandidateTooltipTimer = null;
   let lethalCandidateTooltipButton = null;
-  let lethalAutoCardsPopup = null;
-  let lethalAutoCardsPopupButton = null;
   let lethalAutoFilterModal = null;
   let lethalAutoFilterLastFocus = null;
-  let lethalCopyStatusTimer = null;
+  let lethalReportDialog = null;
   const LETHAL_REPORT_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSd_-3T97rnhaAKVS76-0YDzYM4Lp9T1XdBrH0Hf4ksjB2y_Nw/viewform?usp=header';
-  const LETHAL_PLANNER_AUTO_INITIAL_RESULT_LIMIT = 3;
   const LETHAL_PLANNER_AUTO_RESULT_LIMIT = 10;
   const LETHAL_PLANNER_AUTO_BEAM_WIDTH = 50;
   const LETHAL_CANDIDATE_TOOLTIP_DELAY = 200;
@@ -308,7 +307,7 @@
         buffSelection.linkedAttackStepId === selection.stepId
       );
       if (alreadyLinked) continue;
-      if (selection.locked && selection.cardId !== lethalBuffSource.cardId) continue;
+      if ((selection.locked || selection.pinnedCardId) && selection.cardId !== lethalBuffSource.cardId) continue;
 
       const candidateSource = selection.candidateSources?.find(source =>
         source.cardId === lethalBuffSource.cardId
@@ -382,7 +381,7 @@
       ) {
         continue;
       }
-      if (!source.cardId) continue;
+      if (!source.cardId || (step.pinnedCardId && step.pinnedCardId !== source.cardId)) continue;
       if (!cards.has(source.cardId)) {
         cards.set(source.cardId, {
           cd: source.cardId,
@@ -409,7 +408,7 @@
     }));
   }
 
-  function canAssignLethalPlannerSteps_(steps, forcedStepId, forcedCardId) {
+  function canAssignLethalPlannerSteps_(steps, forcedStepId, forcedCardId, onAssignment) {
     const linkedTriggerSteps = steps.filter(step =>
       (step.sourceKind === 'lethalBuff' || step.sourceKind === 'lethalBurn') &&
       step.linkedAttackStepId != null
@@ -459,7 +458,15 @@
     };
 
     const assignStep = (index) => {
-      if (index >= consumingSteps.length) return isCompleteAssignmentValid();
+      if (index >= consumingSteps.length) {
+        if (!isCompleteAssignmentValid()) return false;
+        if (!onAssignment) return true;
+        const resolved = new Map([...assignments].map(([id, card]) => [id, card.cd]));
+        for (const step of linkedTriggerSteps) {
+          resolved.set(step.stepId, resolved.get(step.linkedAttackStepId));
+        }
+        return onAssignment(resolved);
+      }
       const step = consumingSteps[index];
       const forcedCardForStep =
         step.stepId === forcedStepId
@@ -522,7 +529,8 @@
 
   function getAvailableLethalPlannerSource_(
     candidate,
-    availableCards = getAvailableCardsForLethalCandidate_(candidate)
+    availableCards = getAvailableCardsForLethalCandidate_(candidate),
+    preferredCardId = null
   ) {
     const availableCardIds = new Set(
       availableCards.map(card => card.cd)
@@ -530,6 +538,7 @@
     return sortLethalPlannerSources_(
       [...(candidate?.sources.values() || [])].filter(source =>
         availableCardIds.has(source.cardId) &&
+        (!preferredCardId || preferredCardId === source.cardId) &&
         isLethalPlannerSourceUnlocked_(source)
       )
     )[0] || null;
@@ -539,7 +548,7 @@
     return `${source.cardId}|${source.sourceVariantKey}|${source.candidateKey}`;
   }
 
-  function getLethalPlannerAutoSourceGroups_(enabledOptionKeys = null) {
+  function getLethalPlannerAutoSourceGroups_(enabledOptionKeys, repeatCounts, cardCopyLimits = new Map()) {
     const groups = new Map();
     for (const candidate of lethalPlannerCandidates.values()) {
       for (const source of candidate.sources.values()) {
@@ -549,7 +558,7 @@
         }
         if (!groups.has(source.sourceKey)) {
           const repeatCount = source.isRepeat
-            ? allowedAutoLethalRepeatCounts.get(getLethalPlannerAutoOptionKey_(source))
+            ? repeatCounts.get(getLethalPlannerAutoOptionKey_(source))
             : null;
           groups.set(source.sourceKey, {
             sourceKey: source.sourceKey,
@@ -557,7 +566,7 @@
             cardId: source.cardId,
             count: Number.isInteger(repeatCount)
               ? Math.min(source.count, Math.max(1, repeatCount))
-              : source.count,
+              : Math.min(source.count, source.isRepeat ? Infinity : (cardCopyLimits.get(source.cardId) ?? source.deckCount)),
             sources: [],
           });
         }
@@ -565,6 +574,22 @@
       }
     }
     return [...groups.values()];
+  }
+
+  // 自動計算のON/OFFは生成条件だけに適用し、手動差し替えでは全カードを対象にする。
+  function getLethalPlannerAutoReplacementGroups_(repeatCounts, cardCopyLimits) {
+    const allOptionKeys = new Set();
+    const allRepeatCounts = new Map(repeatCounts);
+    for (const candidate of lethalPlannerCandidates.values()) {
+      for (const source of candidate.sources.values()) {
+        const key = getLethalPlannerAutoOptionKey_(source);
+        allOptionKeys.add(key);
+        if (source.isRepeat && !allRepeatCounts.has(key)) {
+          allRepeatCounts.set(key, Math.min(LETHAL_PLANNER_DEFAULT_REPEAT_COUNT, source.count));
+        }
+      }
+    }
+    return getLethalPlannerAutoSourceGroups_(allOptionKeys, allRepeatCounts, cardCopyLimits);
   }
 
   function getLethalPlannerAutoStateScore_(state) {
@@ -592,22 +617,47 @@
       .join('|');
   }
 
-  function getLethalPlannerAutoPlanSignature_(plan) {
-    const damageParts = plan.items
-      .filter(item => item.type !== 'buff')
-      .map(item => item.display || String(item.value))
-      .sort();
-    const buffParts = plan.items
-      .filter(item => item.type === 'buff')
-      .map(item => item.value)
-      .sort((a, b) => b - a);
-    return `${damageParts.join('|')}|buff:${buffParts.join('+')}|total:${plan.total}`;
+  function getLethalAutoFormula_(plan) {
+    return plan.items.map(item => ({
+      rank: item.type === 'buff' ? 2 : item.sourceKind === 'freeBurn' ? 1 : 0,
+      value: item.value,
+      label: item.type === 'buff' ? '(+' + item.value + ')'
+        : item.sourceKind === 'freeBurn' ? '🔥' + item.value
+        : item.lethalBurnValue != null ? '(' + item.detailDisplay + ')' : String(item.value),
+    }))
+      .sort((a, b) => a.rank - b.rank || a.value - b.value || a.label.localeCompare(b.label))
+      .map(item => item.label).join(' + ');
+  }
+
+  // 同じ打点式の表示例は、同名カードの重複が少ない組み合わせを優先する。
+  // 重複が必要な式や、ユーザーが指定した枚数・差し替え条件は除外しない。
+  function getLethalAutoDuplicateNameCount_(plan) {
+    const names = new Set(plan.items.map(item => item.cardName || getCard(item.cardId)?.name || item.cardId));
+    return plan.items.length - names.size;
+  }
+
+  function groupLethalAutoPlans_(plans) {
+    const groups = new Map();
+    for (const plan of plans) {
+      const formula = getLethalAutoFormula_(plan);
+      const key = plan.total + '|' + formula;
+      const existing = groups.get(key);
+      if (existing) {
+        if (getLethalAutoDuplicateNameCount_(plan) < getLethalAutoDuplicateNameCount_(existing.plan)) {
+          existing.plan = plan;
+        }
+      } else if (groups.size < LETHAL_PLANNER_AUTO_RESULT_LIMIT) {
+        groups.set(key, { formula, total: plan.total, plan });
+      }
+    }
+    return [...groups.values()];
   }
 
   function deduplicateLethalPlannerAutoPlans_(plans) {
     const representativePlans = new Map();
     for (const plan of plans) {
-      const signature = getLethalPlannerAutoPlanSignature_(plan);
+      // 同じ打点でも、使うカードが違う組み合わせは別候補にする。
+      const signature = getLethalPlannerAutoStateKey_(plan);
       const current = representativePlans.get(signature);
       if (!current || getLethalPlannerAutoStateScore_(plan) < getLethalPlannerAutoStateScore_(current)) {
         representativePlans.set(signature, plan);
@@ -628,12 +678,23 @@
         uniqueStates.set(key, state);
       }
     }
-    return [...uniqueStates.values()]
-      .sort((a, b) =>
-        getLethalPlannerAutoStateScore_(a) - getLethalPlannerAutoStateScore_(b)
-        || a.items.length - b.items.length
-      )
-      .slice(0, LETHAL_PLANNER_AUTO_BEAM_WIDTH);
+    const sorted = [...uniqueStates.values()].sort((a, b) =>
+      getLethalPlannerAutoStateScore_(a) - getLethalPlannerAutoStateScore_(b)
+      || a.items.length - b.items.length
+    );
+    if (sorted.length <= LETHAL_PLANNER_AUTO_BEAM_WIDTH) return sorted;
+    // 探索の上限が同じ式のカード違いで埋まらないようにする。
+    const leaders = new Map();
+    for (const state of sorted) {
+      const key = getLethalAutoFormula_(state);
+      const current = leaders.get(key);
+      if (!current || getLethalAutoDuplicateNameCount_(state) < getLethalAutoDuplicateNameCount_(current)) {
+        leaders.set(key, state);
+      }
+    }
+    const leaderSet = new Set(leaders.values());
+    const variants = sorted.filter(state => !leaderSet.has(state));
+    return [...leaders.values(), ...variants].slice(0, LETHAL_PLANNER_AUTO_BEAM_WIDTH);
   }
 
   function expandLethalPlannerAutoGroup_(group) {
@@ -660,8 +721,9 @@
     return variants;
   }
 
-  function hasValidLethalPlannerAutoBuffs_(items) {
-    if (!items.some(item => item.type !== 'buff')) return false;
+  // 自動生成では同じカードの使用枚数を制限する。繰り返し効果は従来どおり1枚として数える。
+  function hasValidLethalPlannerAutoBuffs_(items, cardCopyLimits = new Map(), allowIncomplete = false) {
+    if (!allowIncomplete && !items.some(item => item.type !== 'buff')) return false;
     const attackCounts = new Map();
     const lethalBuffCounts = new Map();
     const copyUseCounts = new Map();
@@ -694,13 +756,13 @@
       if (!counts) continue;
       counts.set(item.cardId, (counts.get(item.cardId) || 0) + 1);
     }
-    return [...lethalBuffCounts].every(([cardId, count]) =>
+    return (allowIncomplete || [...lethalBuffCounts].every(([cardId, count]) =>
       (attackCounts.get(cardId) || 0) >= count
-    ) && [...deckCounts].every(([cardId, deckCount]) =>
+    )) && [...deckCounts].every(([cardId, deckCount]) =>
       Math.max(
         copyUseCounts.get(cardId) || 0,
         triggerUseCounts.get(cardId) || 0
-      ) <= deckCount
+      ) <= Math.min(deckCount, cardCopyLimits.get(cardId) ?? deckCount)
     );
   }
 
@@ -728,6 +790,8 @@
           )
       ),
     };
+    // 手動で選んだ自動生成対象外のカードも、確定後の割り当てで有効なままにする。
+    selection.autoOptionKeys.add(getLethalPlannerAutoOptionKey_(source));
     if (source.sourceKind === 'attack') {
       const candidate = lethalPlannerCandidates.get(candidateKey);
       selection.candidateSources = [...(candidate?.sources.values() || [])]
@@ -762,9 +826,9 @@
     return selections;
   }
 
-  function generateLethalPlannerAutoPlans_(enabledOptionKeys = null) {
+  function generateLethalPlannerAutoPlans_(enabledOptionKeys, repeatCounts, cardCopyLimits = new Map()) {
     let statesByTotal = new Map([[0, [{ total: 0, items: [] }]]]);
-    for (const group of getLethalPlannerAutoSourceGroups_(enabledOptionKeys)) {
+    for (const group of getLethalPlannerAutoSourceGroups_(enabledOptionKeys, repeatCounts, cardCopyLimits)) {
       const variants = expandLethalPlannerAutoGroup_(group);
       const nextByTotal = new Map();
       for (const states of statesByTotal.values()) {
@@ -773,11 +837,11 @@
             // 成立したプランには追加せず、必要打点を超える一撃も候補に残す。
             if (variant.items.length && state.total >= LETHAL_PLANNER_TARGET && hasValidLethalPlannerAutoBuffs_(state.items)) continue;
             const total = state.total + variant.total;
+            const items = [...state.items, ...variant.items];
+            // 発動元が後から加わる可能性を残しつつ、枚数超過は探索の段階で除外する。
+            if (!hasValidLethalPlannerAutoBuffs_(items, cardCopyLimits, true)) continue;
             if (!nextByTotal.has(total)) nextByTotal.set(total, []);
-            nextByTotal.get(total).push({
-              total,
-              items: [...state.items, ...variant.items],
-            });
+            nextByTotal.get(total).push({ total, items });
           }
         }
       }
@@ -790,24 +854,26 @@
     for (const [total, states] of statesByTotal) {
       if (total < LETHAL_PLANNER_TARGET) continue;
       for (const state of states) {
-        if (!hasValidLethalPlannerAutoBuffs_(state.items)) continue;
+        if (!hasValidLethalPlannerAutoBuffs_(state.items, cardCopyLimits)) continue;
         // グループの探索順にかかわらず、不要な追加打点を含む候補を除く。
         const hasRedundantStep = state.items.some((item, index) =>
           total - item.value >= LETHAL_PLANNER_TARGET &&
-          hasValidLethalPlannerAutoBuffs_(state.items.filter((_, itemIndex) => itemIndex !== index))
+          hasValidLethalPlannerAutoBuffs_(state.items.filter((_, itemIndex) => itemIndex !== index), cardCopyLimits)
         );
         if (!hasRedundantStep) plans.push(state);
       }
     }
-    return deduplicateLethalPlannerAutoPlans_(plans)
-      .slice(0, LETHAL_PLANNER_AUTO_RESULT_LIMIT);
+    return groupLethalAutoPlans_(deduplicateLethalPlannerAutoPlans_(plans));
   }
 
   function applyLethalPlannerAutoPlan_(plan) {
+    lethalPlannerPickerStepId = null;
+    lethalPlannerReordering = false;
     lethalPlannerStepId = 0;
     lethalPlannerOrderStepId = null;
     const selections = buildLethalPlannerAutoSelections_(plan.items);
     if (!selections) return;
+    for (const selection of selections) selection.pinnedCardId = selection.cardId;
     lethalPlannerAutoFilterActive = allowedAutoLethalOptions instanceof Set;
     lethalPlannerSelections.splice(0, lethalPlannerSelections.length, ...selections);
     lethalPlannerCardSelections.clear();
@@ -820,12 +886,32 @@
     lethalPlannerStepId = 0;
     lethalPlannerOrderStepId = null;
     const selections = buildLethalPlannerAutoSelections_(steps);
-    if (!selections) return false;
+    if (!selections || selections.some(selection => !selection.cardId)) return false;
+    for (const selection of selections) {
+      selection.pinnedCardId = selection.cardId;
+      delete selection.autoOptionKeys;
+    }
+    lethalPlannerPickerStepId = null;
+    lethalPlannerReordering = false;
     lethalPlannerAutoFilterActive = false;
     lethalPlannerSelections.splice(0, lethalPlannerSelections.length, ...selections);
     lethalPlannerCardSelections.clear();
     renderLethalPlanner_();
     return true;
+  }
+
+  // 防御成功時に実際に打点・バフを生む効果だけに条件名を付ける。
+  function getLethalConditionLabel_(source) {
+    if (source.requiresAttack || source.lethalBurnValue != null) return '攻撃成功';
+    if (source.sourceKind !== 'freeBuff' && source.sourceKind !== 'freeBurn') return '';
+    const card = getCard(source.cardId);
+    if (card?.type !== 'ブロッカー') return '';
+    const effectMatches = text => source.sourceKind === 'freeBuff'
+      ? /パワー.{0,24}(増やす|増加|上げる)/.test(text)
+      : /ライフ.{0,24}(減らす|減少|ダメージ)/.test(text);
+    const matchingEffects = [1, 2].filter(index => effectMatches(String(card['effect_text' + index] || '')));
+    return matchingEffects.length && matchingEffects.every(index =>
+      String(card['effect_name' + index] || '').includes('防御成功')) ? '防御成功' : '';
   }
 
   function getLethalAutoFilterOptionLabel_(source) {
@@ -837,7 +923,7 @@
     if (source.sourceKind === 'freeBurn') return `バーン ${source.value}${repeatSuffix}`;
     if (source.sourceKind === 'freeBuff') return `バフ +${source.value}${repeatSuffix}`;
     if (source.sourceKind === 'lethalBuff') {
-      return `攻撃成功時バフ +${source.value}${repeatSuffix}`;
+      return `攻撃成功バフ +${source.value}${repeatSuffix}`;
     }
     return `${source.display || source.value}${repeatSuffix}`;
   }
@@ -893,6 +979,7 @@
 
   function closeLethalAutoFilterModal_() {
     if (!lethalAutoFilterModal) return;
+    clearTimeout(lethalAutoPreviewTimer);
     lethalAutoFilterModal.hidden = true;
     document.body.classList.remove('lethal-auto-filter-open');
     lethalAutoFilterLastFocus?.focus?.();
@@ -922,63 +1009,6 @@
     return { category: 3, value: source.value };
   }
 
-  function renderLethalAutoFilterChips_() {
-    if (!lethalAutoFilterModal) return;
-    const chips = lethalAutoFilterModal.querySelector('[data-lethal-auto-chips]');
-    if (!chips) return;
-    chips.replaceChildren();
-    const checkedInputs = [
-      ...lethalAutoFilterModal.querySelectorAll('[data-lethal-auto-option]:checked'),
-    ];
-    if (checkedInputs.length === 0) {
-      const empty = document.createElement('span');
-      empty.className = 'lethal-auto-filter-modal__chips-empty';
-      empty.textContent = '選択中: なし';
-      chips.appendChild(empty);
-      return;
-    }
-
-    const heading = document.createElement('span');
-    heading.className = 'lethal-auto-filter-modal__chips-label';
-    heading.textContent = '選択中:';
-    chips.appendChild(heading);
-    const selectedCounts = new Map();
-    for (const input of checkedInputs) {
-      const repeatSelect = input.closest('.lethal-auto-filter-card__option')
-        ?.querySelector('[data-lethal-auto-repeat-count]');
-      const label = repeatSelect
-        ? `${input.dataset.chipLabel}（最大${repeatSelect.value}回）`
-        : input.dataset.chipLabel;
-      if (!selectedCounts.has(label)) {
-        selectedCounts.set(label, {
-          label,
-          count: 0,
-          category: Number(input.dataset.summaryCategory),
-          value: Number(input.dataset.summaryValue),
-        });
-      }
-      selectedCounts.get(label).count += 1;
-    }
-    const selectedItems = [...selectedCounts.values()].sort((a, b) =>
-      a.category - b.category ||
-      a.value - b.value ||
-      a.label.localeCompare(b.label, 'ja')
-    );
-    for (const { label, count } of selectedItems) {
-      const item = document.createElement('span');
-      item.className = 'lethal-auto-filter-modal__selected-item';
-      item.appendChild(document.createTextNode(label));
-      if (count > 1) {
-        const countLabel = document.createElement('span');
-        countLabel.className = 'lethal-auto-filter-modal__selected-count';
-        countLabel.textContent = `×${count}`;
-        countLabel.setAttribute('aria-label', `${count}件`);
-        item.appendChild(countLabel);
-      }
-      chips.appendChild(item);
-    }
-  }
-
   function resetLethalAutoFilterChecks_(mode) {
     if (!lethalAutoFilterModal) return;
     lethalAutoFilterModal.querySelectorAll('[data-lethal-auto-option]').forEach(input => {
@@ -986,17 +1016,280 @@
       else if (mode === 'none') input.checked = false;
       else input.checked = input.dataset.defaultChecked === 'true';
     });
+    if (mode === 'default') {
+      lethalAutoFilterModal.querySelectorAll('[data-lethal-auto-card-copy-count]').forEach(select => {
+        select.value = select.dataset.deckCount;
+      });
+      syncLethalAutoCopyAdjustmentButton_();
+    }
     syncLethalAutoRepeatSelects_();
-    renderLethalAutoFilterChips_();
+    queueLethalAutoPreview_();
+  }
+
+  // 同じカードの通常攻撃がすべてオフなら、攻撃成功効果も自動的に解除する。
+  function syncLethalAutoAttackDependencies_() {
+    if (!lethalAutoFilterModal) return;
+    const inputs = [...lethalAutoFilterModal.querySelectorAll('[data-lethal-auto-option]')];
+    const enabledAttackCards = new Set(inputs.filter(input =>
+      input.checked && input.dataset.lethalAutoPlainAttack === 'true'
+    ).map(input => input.dataset.lethalAutoCardId));
+    for (const input of inputs) {
+      if (input.dataset.lethalAutoRequiresAttack !== 'true') continue;
+      const blocked = !enabledAttackCards.has(input.dataset.lethalAutoCardId);
+      if (blocked) input.checked = false;
+      input.disabled = blocked;
+    }
   }
 
   function syncLethalAutoRepeatSelects_() {
     if (!lethalAutoFilterModal) return;
+    syncLethalAutoAttackDependencies_();
     lethalAutoFilterModal.querySelectorAll('[data-lethal-auto-repeat-count]').forEach(select => {
       const input = select.closest('.lethal-auto-filter-card__option')
         ?.querySelector('[data-lethal-auto-option]');
       select.disabled = !input?.checked;
     });
+  }
+
+
+  // 枚数調整の表示切り替えは、条件そのものを変更しない。
+  function setLethalAutoCopyAdjustment_(active) {
+    const modal = lethalAutoFilterModal;
+    if (!modal) return;
+    modal.classList.toggle('is-copy-adjusting', active);
+    modal.querySelector('[data-lethal-auto-copy-adjust]')?.setAttribute('aria-pressed', String(active));
+  }
+
+  function syncLethalAutoCopyAdjustmentButton_() {
+    const modal = lethalAutoFilterModal;
+    if (!modal) return;
+    const changed = new Set();
+    for (const select of modal.querySelectorAll('[data-lethal-auto-card-copy-count]')) {
+      if (Number(select.value) < Number(select.dataset.deckCount)) changed.add(select.dataset.cardId);
+    }
+    const button = modal.querySelector('[data-lethal-auto-copy-adjust]');
+    if (!button) return;
+    button.classList.toggle('has-copy-adjustment', changed.size > 0);
+    button.title = changed.size ? '枚数調整済み：' + changed.size + '種類' : 'カードごとの最大使用枚数を調整';
+  }
+
+  function getLethalAutoDraft_(modal) {
+    const enabledOptionKeys = new Set();
+    const repeatCounts = new Map();
+    for (const input of modal.querySelectorAll('[data-lethal-auto-option]')) {
+      if (input.checked && !input.disabled) enabledOptionKeys.add(input.value);
+      const select = input.closest('.lethal-auto-filter-card__option')
+        ?.querySelector('[data-lethal-auto-repeat-count]');
+      if (select) repeatCounts.set(input.value, Number(select.value));
+    }
+    const cardCopyLimits = new Map();
+    for (const select of modal.querySelectorAll('[data-lethal-auto-card-copy-count]')) {
+      const count = Number(select.value);
+      if (Number.isInteger(count) && count >= 1 && count < Number(select.dataset.deckCount)) {
+        cardCopyLimits.set(select.dataset.cardId, count);
+      }
+    }
+    return { enabledOptionKeys, repeatCounts, cardCopyLimits };
+  }
+
+  // 条件を変えても、候補を押すまでは現在の式と保存済み条件を変更しない。
+  function queueLethalAutoPreview_() {
+    const modal = lethalAutoFilterModal;
+    const results = modal.querySelector('[data-lethal-auto-candidates]');
+    const status = modal.querySelector('[data-lethal-auto-status]');
+    clearTimeout(lethalAutoPreviewTimer);
+    results.replaceChildren();
+    status.textContent = '候補を計算中…';
+    lethalAutoPreviewTimer = setTimeout(() => {
+      if (modal.hidden) return;
+      const { enabledOptionKeys, repeatCounts, cardCopyLimits } = getLethalAutoDraft_(modal);
+      const groups = generateLethalPlannerAutoPlans_(enabledOptionKeys, repeatCounts, cardCopyLimits);
+      status.textContent = groups.length
+        ? ''
+        : '30点以上の候補が見つかりませんでした。';
+      groups.forEach((group, index) => results.appendChild(renderLethalAutoFormula_(group, index, enabledOptionKeys, repeatCounts, cardCopyLimits)));
+    }, 100);
+  }
+
+  function createLethalAutoCardTile_(item, label, interactive = true) {
+    const card = document.createElement(interactive ? 'button' : 'div');
+    if (interactive) card.type = 'button';
+    card.className = 'lethal-auto-filter-modal__candidate-card';
+    if (!interactive) {
+      card.classList.add('is-preview');
+      card.setAttribute('role', 'img');
+    }
+    const damage = getLethalAutoFilterChipLabel_(item);
+    const name = item.cardName || getCard(item.cardId)?.name || item.cardId;
+    card.setAttribute('aria-label', label + '：' + name + ' ' + damage);
+    card.title = name + ' ' + damage;
+    const image = document.createElement('img');
+    image.src = imgSrcOf(item.cardId);
+    image.alt = '';
+    image.loading = 'lazy';
+    image.addEventListener('error', () => { image.src = FALLBACK_IMG; }, { once: true });
+    const value = document.createElement('span');
+    value.textContent = damage;
+    card.append(image, value);
+    return card;
+  }
+
+  function canUseLethalAutoFormulaItems_(items, sourceLimits, cardCopyLimits) {
+    if (!hasValidLethalPlannerAutoBuffs_(items, cardCopyLimits)) return false;
+    const used = new Map();
+    for (const item of items) {
+      const count = (used.get(item.sourceKey) || 0) + 1;
+      if (count > (sourceLimits.get(item.sourceKey) || 0)) return false;
+      used.set(item.sourceKey, count);
+    }
+    return true;
+  }
+
+  function renderLethalAutoFormula_(group, index, enabledOptionKeys, repeatCounts, cardCopyLimits) {
+    const formula = document.createElement('section');
+    formula.className = 'lethal-auto-filter-modal__formula';
+    const summary = document.createElement('h5');
+    summary.className = 'lethal-auto-filter-modal__formula-heading';
+    const number = document.createElement('strong');
+    number.textContent = '候補' + (index + 1);
+    const equation = document.createElement('span');
+    equation.className = 'lethal-auto-filter-modal__equation';
+    equation.textContent = group.formula + ' →';
+    const total = document.createElement('strong');
+    total.className = 'lethal-auto-filter-modal__total';
+    total.textContent = group.total + '点';
+    summary.append(number, equation, total);
+
+    const editor = document.createElement('div');
+    editor.className = 'lethal-auto-filter-modal__editor';
+    const example = document.createElement('div');
+    example.className = 'lethal-auto-filter-modal__example';
+    const exampleLabel = document.createElement('div');
+    exampleLabel.className = 'lethal-auto-filter-modal__example-label';
+    exampleLabel.textContent = '組み合わせ例';
+    const slots = document.createElement('div');
+    slots.className = 'lethal-auto-filter-modal__candidate-cards lethal-auto-filter-modal__slots';
+    example.append(exampleLabel, slots);
+    const picker = document.createElement('div');
+    picker.className = 'lethal-auto-filter-modal__replacements';
+    picker.hidden = true;
+    const pickerLabel = document.createElement('p');
+    const replacementCards = document.createElement('div');
+    replacementCards.className = 'lethal-auto-filter-modal__candidate-cards';
+    picker.append(pickerLabel, replacementCards);
+    const actions = document.createElement('div');
+    actions.className = 'lethal-auto-filter-modal__formula-actions';
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'lethal-auto-filter-modal__change';
+    edit.textContent = 'カード変更';
+    const apply = document.createElement('button');
+    apply.type = 'button';
+    apply.className = 'lethal-auto-filter-modal__apply';
+    apply.textContent = 'この組み合わせを使う';
+    actions.append(edit, apply);
+    editor.append(example, picker, actions);
+    formula.append(summary, editor);
+
+    const items = [...group.plan.items];
+    let activeSlot = -1;
+    const sourceGroups = getLethalPlannerAutoReplacementGroups_(repeatCounts, cardCopyLimits);
+    const sourceLimits = new Map(sourceGroups.map(sourceGroup => [sourceGroup.sourceKey, sourceGroup.count]));
+    const sources = sourceGroups.flatMap(sourceGroup => sourceGroup.sources);
+    const pickerId = 'lethal-auto-replacements-' + index;
+    picker.id = pickerId;
+    edit.setAttribute('aria-controls', pickerId);
+
+    // 通常は組み合わせ例だけを表示し、専用ボタンから変更モードに切り替える。
+    function renderSlots(focusSlot = -1) {
+      const editing = activeSlot >= 0;
+      edit.setAttribute('aria-expanded', String(editing));
+      edit.textContent = editing ? '変更を閉じる' : 'カード変更';
+      slots.replaceChildren();
+      items.forEach((item, slot) => {
+        const tile = createLethalAutoCardTile_(item, editing ? (slot + 1) + '枠目を変更' : '組み合わせ例', editing);
+        if (editing) {
+          tile.setAttribute('aria-expanded', String(activeSlot === slot));
+          tile.setAttribute('aria-controls', pickerId);
+          const editLabel = document.createElement('span');
+          editLabel.className = 'lethal-auto-filter-modal__edit-label';
+          editLabel.textContent = activeSlot === slot ? '選択中' : '変更';
+          editLabel.setAttribute('aria-hidden', 'true');
+          tile.appendChild(editLabel);
+          tile.addEventListener('click', () => {
+            activeSlot = slot;
+            renderSlots(slot);
+            renderReplacements();
+          });
+        }
+        const step = document.createElement('span');
+        step.className = 'lethal-auto-filter-modal__slot';
+        step.appendChild(tile);
+        if (slot < items.length - 1) {
+          const arrow = document.createElement('span');
+          arrow.className = 'lethal-auto-filter-modal__step-arrow';
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.textContent = '→';
+          step.appendChild(arrow);
+        }
+        slots.appendChild(step);
+      });
+      slots.children[focusSlot]?.firstElementChild?.focus();
+    }
+
+    function renderReplacements() {
+      replacementCards.replaceChildren();
+      picker.hidden = activeSlot < 0;
+      if (activeSlot < 0) return;
+      const slot = activeSlot;
+      const original = items[slot];
+      pickerLabel.textContent = (slot + 1) + '枠目の差し替え候補';
+      const damage = getLethalAutoFormula_({ items: [original] });
+      // 点数だけでなく、攻撃・バーン・強化の内訳も維持する。
+      const choices = new Map();
+      for (const source of sources) {
+        if (source.type !== original.type ||
+            getLethalAutoFormula_({ items: [source] }) !== damage) continue;
+        const key = source.cardId + '|' + getLethalAutoFilterChipLabel_(source);
+        const next = [...items];
+        next[slot] = source;
+        const usable = canUseLethalAutoFormulaItems_(next, sourceLimits, cardCopyLimits);
+        const current = source.sourceVariantKey === original.sourceVariantKey;
+        if (!choices.has(key) || current || (usable && !choices.get(key).usable)) {
+          choices.set(key, { source, usable, current });
+        }
+      }
+      for (const { source, usable, current } of choices.values()) {
+        const tile = createLethalAutoCardTile_(source, current ? '選択中' : '差し替える');
+        tile.setAttribute('aria-pressed', String(current));
+        tile.disabled = !usable;
+        if (!usable) tile.title += '（枚数または発動条件を満たさない）';
+        tile.addEventListener('click', () => {
+          if (!usable) return;
+          items[slot] = source;
+          // 続けて別の枠も変更できるよう、変更モードは維持する。
+          renderSlots(slot);
+          renderReplacements();
+        });
+        replacementCards.appendChild(tile);
+      }
+    }
+
+    edit.addEventListener('click', () => {
+      activeSlot = activeSlot < 0 ? 0 : -1;
+      renderSlots(activeSlot);
+      renderReplacements();
+    });
+    renderSlots();
+    apply.addEventListener('click', () => {
+      if (!canUseLethalAutoFormulaItems_(items, sourceLimits, cardCopyLimits)) return;
+      allowedAutoLethalOptions = enabledOptionKeys;
+      allowedAutoLethalRepeatCounts = repeatCounts;
+      allowedAutoLethalCardCopyLimits = cardCopyLimits;
+      closeLethalAutoFilterModal_();
+      applyLethalPlannerAutoPlan_({ total: group.total, items });
+    });
+    return formula;
   }
 
   function ensureLethalAutoFilterModal_() {
@@ -1009,8 +1302,8 @@
         aria-labelledby="lethal-auto-filter-title" aria-describedby="lethal-auto-filter-description">
         <header class="lethal-auto-filter-modal__header">
           <div>
-            <h3 id="lethal-auto-filter-title">リーサル手段を選択</h3>
-            <p id="lethal-auto-filter-description">自動生成に含めるカードと手段を選んでください</p>
+            <h3 id="lethal-auto-filter-title">自動リーサル</h3>
+            <p id="lethal-auto-filter-description">カードをON/OFFして、自動生成に含める打点を選択。</p>
           </div>
           <button type="button" class="lethal-auto-filter-modal__close"
             data-lethal-auto-close aria-label="閉じる">×</button>
@@ -1018,16 +1311,17 @@
         <div class="lethal-auto-filter-modal__bulk">
           <button type="button" data-lethal-auto-check="all">すべて選択</button>
           <button type="button" data-lethal-auto-check="none">すべて解除</button>
-          <button type="button" data-lethal-auto-check="default">初期状態に戻す</button>
+          <button type="button" data-lethal-auto-check="default">リセット</button>
+          <button type="button" data-lethal-auto-copy-adjust aria-pressed="false">枚数調整</button>
         </div>
-        <div class="lethal-auto-filter-modal__chips" data-lethal-auto-chips></div>
-        <div class="lethal-auto-filter-modal__cards" data-lethal-auto-cards></div>
-        <footer class="lethal-auto-filter-modal__footer">
-          <button type="button" class="lethal-auto-filter-modal__cancel"
-            data-lethal-auto-close>キャンセル</button>
-          <button type="button" class="lethal-auto-filter-modal__generate"
-            data-lethal-auto-generate>この条件で生成</button>
-        </footer>
+        <div class="lethal-auto-filter-modal__body">
+          <div class="lethal-auto-filter-modal__cards" data-lethal-auto-cards></div>
+          <section class="lethal-auto-filter-modal__results" aria-labelledby="lethal-auto-candidates-title">
+            <h4 id="lethal-auto-candidates-title">リーサル候補</h4>
+            <p role="status" data-lethal-auto-status></p>
+            <div class="lethal-auto-filter-modal__candidates" data-lethal-auto-candidates></div>
+          </section>
+        </div>
       </section>
     `;
     modal.addEventListener('click', event => {
@@ -1035,41 +1329,31 @@
         closeLethalAutoFilterModal_();
         return;
       }
+      const copyButton = event.target.closest('[data-lethal-auto-copy-adjust]');
+      if (copyButton) {
+        setLethalAutoCopyAdjustment_(copyButton.getAttribute('aria-pressed') !== 'true');
+        return;
+      }
       const checkButton = event.target.closest('[data-lethal-auto-check]');
       if (checkButton) {
         resetLethalAutoFilterChecks_(checkButton.dataset.lethalAutoCheck);
         return;
       }
-      if (!event.target.closest('[data-lethal-auto-generate]')) return;
-      const enabledOptionKeys = new Set(
-        [...modal.querySelectorAll('[data-lethal-auto-option]:checked')]
-          .map(input => input.value)
-      );
-      allowedAutoLethalRepeatCounts = new Map(
-        [...modal.querySelectorAll('[data-lethal-auto-option]:checked')]
-          .map(input => {
-            const select = input.closest('.lethal-auto-filter-card__option')
-              ?.querySelector('[data-lethal-auto-repeat-count]');
-            return select ? [input.value, Number(select.value)] : null;
-          })
-          .filter(item => item !== null)
-      );
-      closeLethalAutoFilterModal_();
-      allowedAutoLethalOptions = new Set(enabledOptionKeys);
-      lethalPlannerAutoFilterActive = true;
-      lethalPlannerAutoSearched = true;
-      lethalPlannerAutoExpanded = false;
-      lethalPlannerAutoPlans = generateLethalPlannerAutoPlans_(allowedAutoLethalOptions);
-      if (lethalPlannerAutoPlans[0]) applyLethalPlannerAutoPlan_(lethalPlannerAutoPlans[0]);
-      else renderLethalPlannerAutoPlans_();
     });
     modal.addEventListener('change', event => {
-      if (event.target.matches('[data-lethal-auto-option]')) {
-        syncLethalAutoRepeatSelects_();
-        renderLethalAutoFilterChips_();
+      if (event.target.matches('[data-lethal-auto-card-copy-count]')) {
+        // 同じカードが複数の打点行に表示されていても、枚数上限は共通。
+        const changed = event.target;
+        modal.querySelectorAll('[data-lethal-auto-card-copy-count]').forEach(select => {
+          if (select.dataset.cardId === changed.dataset.cardId) select.value = changed.value;
+        });
+        syncLethalAutoCopyAdjustmentButton_();
+        queueLethalAutoPreview_();
+        return;
       }
-      if (event.target.matches('[data-lethal-auto-repeat-count]')) {
-        renderLethalAutoFilterChips_();
+      if (event.target.matches('[data-lethal-auto-option], [data-lethal-auto-repeat-count]')) {
+        syncLethalAutoRepeatSelects_();
+        queueLethalAutoPreview_();
       }
     });
     document.addEventListener('keydown', event => {
@@ -1085,33 +1369,37 @@
     const cardsContainer = modal.querySelector('[data-lethal-auto-cards]');
     cardsContainer.replaceChildren();
     const groups = getLethalAutoFilterCardGroups_();
+    // 生成条件は従来どおりカードと手段の組で保存し、見た目だけ打点別に並べる。
+    const damageGroups = new Map();
     for (const group of groups) {
-      const cardRow = document.createElement('article');
-      cardRow.className = 'lethal-auto-filter-card';
-
-      const image = document.createElement('img');
-      image.className = 'lethal-auto-filter-card__image';
-      image.src = imgSrcOf(group.cardId);
-      image.alt = '';
-      image.onerror = () => {
-        if (image.dataset.fallbackApplied) return;
-        image.dataset.fallbackApplied = '1';
-        image.src = FALLBACK_IMG;
-      };
-      cardRow.appendChild(image);
-
-      const content = document.createElement('div');
-      content.className = 'lethal-auto-filter-card__content';
-      const title = document.createElement('h4');
-      title.className = 'lethal-auto-filter-card__title';
-      title.textContent = `${group.cardName} ×${group.count}`;
-      content.appendChild(title);
-
-      const options = document.createElement('div');
-      options.className = 'lethal-auto-filter-card__options';
       for (const option of group.options.values()) {
+        const label = getLethalAutoFilterChipLabel_(option.source);
+        const order = getLethalAutoFilterSummaryOrder_(option.source);
+        const key = order.category + '|' + label;
+        if (!damageGroups.has(key)) damageGroups.set(key, { label, ...order, entries: [] });
+        damageGroups.get(key).entries.push({ ...option, cardId: group.cardId, cardName: group.cardName });
+      }
+    }
+
+    const sorted = [...damageGroups.values()].sort((a, b) =>
+      a.category - b.category || a.value - b.value || a.label.localeCompare(b.label, 'ja')
+    );
+    for (const damage of sorted) {
+      const row = document.createElement('div');
+      row.className = 'lethal-planner__picker-column lethal-auto-filter-damage';
+      row.classList.toggle('is-wide', damage.label.length > 5 || damage.entries.some(option => option.source.isRepeat));
+      const value = document.createElement('span');
+      value.className = 'lethal-auto-filter-damage__value';
+      value.textContent = damage.label;
+      row.appendChild(value);
+      const cardRow = document.createElement('div');
+      cardRow.className = 'lethal-planner__picker-card-row';
+
+      for (const option of damage.entries) {
+        const control = document.createElement('div');
+        control.className = 'lethal-auto-filter-card__option lethal-auto-filter-damage__option';
         const label = document.createElement('label');
-        label.className = 'lethal-auto-filter-card__option';
+        label.className = 'lethal-auto-filter-damage__toggle';
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.value = option.key;
@@ -1119,219 +1407,95 @@
           ? allowedAutoLethalOptions.has(option.key)
           : option.defaultChecked;
         input.dataset.defaultChecked = String(option.defaultChecked);
-        input.dataset.chipLabel = getLethalAutoFilterChipLabel_(option.source);
-        const summaryOrder = getLethalAutoFilterSummaryOrder_(option.source);
-        input.dataset.summaryCategory = String(summaryOrder.category);
-        input.dataset.summaryValue = String(summaryOrder.value);
+        input.dataset.lethalAutoCardId = option.cardId;
+        input.dataset.lethalAutoRequiresAttack = String(option.source.requiresAttack === true);
+        input.dataset.lethalAutoPlainAttack = String(option.source.sourceKind === 'attack' && option.source.lethalBurnValue == null);
+
+
+
         input.setAttribute('data-lethal-auto-option', '');
-        label.append(input, document.createTextNode(option.label));
+        input.setAttribute('aria-label', option.cardName + ' ' + option.label);
+        label.title = option.cardName + ' ' + option.label;
+
+        const image = document.createElement('img');
+        image.src = imgSrcOf(option.cardId);
+        image.alt = '';
+        image.loading = 'lazy';
+        image.addEventListener('error', () => { image.src = FALLBACK_IMG; }, { once: true });
+        label.append(input, image);
+        const conditionLabel = getLethalConditionLabel_(option.source);
+        if (conditionLabel) {
+          const condition = document.createElement('span');
+          condition.className = 'lethal-auto-filter-damage__condition';
+          condition.textContent = conditionLabel;
+          label.appendChild(condition);
+        }
+        control.appendChild(label);
+
+        // 複数枚入っているカードだけ、画像とは別に最大使用枚数を操作できる。
+        if (option.source.deckCount > 1) {
+          const select = document.createElement('select');
+          select.className = 'lethal-auto-filter-damage__copy-count';
+          select.setAttribute('data-lethal-auto-card-copy-count', '');
+          select.setAttribute('aria-label', option.cardName + 'の最大使用枚数');
+          select.dataset.cardId = option.cardId;
+          select.dataset.deckCount = String(option.source.deckCount);
+          for (let count = 1; count <= option.source.deckCount; count += 1) {
+            const item = document.createElement('option');
+            item.value = String(count);
+            item.textContent = count + '枚';
+            select.appendChild(item);
+          }
+          select.value = String(Math.min(option.source.deckCount, allowedAutoLethalCardCopyLimits.get(option.cardId) ?? option.source.deckCount));
+          control.appendChild(select);
+        }
+
         if (option.source.isRepeat) {
           const repeatControl = document.createElement('span');
           repeatControl.className = 'lethal-auto-filter-card__repeat-control';
-          repeatControl.appendChild(document.createTextNode('最大'));
-          const repeatSelect = document.createElement('select');
-          repeatSelect.setAttribute('data-lethal-auto-repeat-count', '');
-          repeatSelect.setAttribute('aria-label', `${group.cardName} ${option.label}の最大繰り返し回数`);
-          for (let repeatCount = 1; repeatCount <= option.source.count; repeatCount += 1) {
-            const repeatOption = document.createElement('option');
-            repeatOption.value = String(repeatCount);
-            repeatOption.textContent = String(repeatCount);
-            repeatSelect.appendChild(repeatOption);
+          const select = document.createElement('select');
+          select.setAttribute('data-lethal-auto-repeat-count', '');
+          select.setAttribute('aria-label', option.cardName + ' ' + option.label + 'の最大繰り返し回数');
+          for (let count = 1; count <= option.source.count; count += 1) {
+            const item = document.createElement('option');
+            item.value = String(count);
+            item.textContent = String(count);
+            select.appendChild(item);
           }
-          repeatSelect.value = String(
-            allowedAutoLethalRepeatCounts.get(option.key) ||
-            Math.min(LETHAL_PLANNER_DEFAULT_REPEAT_COUNT, option.source.count)
-          );
-          repeatControl.append(repeatSelect, document.createTextNode('回'));
-          label.appendChild(repeatControl);
+          select.value = String(allowedAutoLethalRepeatCounts.get(option.key) ||
+            Math.min(LETHAL_PLANNER_DEFAULT_REPEAT_COUNT, option.source.count));
+          repeatControl.append('最大', select, '回');
+          control.appendChild(repeatControl);
         }
-        options.appendChild(label);
+        cardRow.appendChild(control);
       }
-      content.appendChild(options);
-      cardRow.appendChild(content);
-      cardsContainer.appendChild(cardRow);
+      row.appendChild(cardRow);
+      cardsContainer.appendChild(row);
     }
+    if (sorted.length === 0) cardsContainer.textContent = '選べる打点がありません。';
+    setLethalAutoCopyAdjustment_(false);
+    syncLethalAutoCopyAdjustmentButton_();
     syncLethalAutoRepeatSelects_();
-    renderLethalAutoFilterChips_();
 
-    lethalAutoFilterLastFocus = trigger || document.activeElement;
+
+    lethalAutoFilterLastFocus = trigger?.getClientRects().length ? trigger : document.activeElement;
     modal.hidden = false;
     document.body.classList.add('lethal-auto-filter-open');
-    modal.querySelector('[data-lethal-auto-generate]')?.focus();
+    modal.querySelector('[data-lethal-auto-close]')?.focus();
+    modal.querySelector('.lethal-auto-filter-modal__body').scrollTop = 0;
+    queueLethalAutoPreview_();
   }
 
-  function renderLethalPlannerAutoPlans_() {
-    const results = document.getElementById('lethal-planner-auto-results');
-    if (!results) return;
-    hideLethalAutoCardsPopup_();
-    results.innerHTML = '';
-    if (lethalPlannerAutoPlans.length === 0) {
-      if (lethalPlannerAutoSearched) {
-        const empty = document.createElement('span');
-        empty.className = 'lethal-planner__auto-empty';
-        empty.textContent = '30点以上の候補が見つかりませんでした';
-        results.appendChild(empty);
-        appendLethalAutoSelectedCardsButton_(results);
-      }
-      return;
-    }
-
-    const visibleLimit = lethalPlannerAutoExpanded
-      ? LETHAL_PLANNER_AUTO_RESULT_LIMIT
-      : LETHAL_PLANNER_AUTO_INITIAL_RESULT_LIMIT;
-    lethalPlannerAutoPlans.slice(0, visibleLimit).forEach((plan, index) => {
-      const row = document.createElement('div');
-      row.className = 'lethal-planner__auto-result-row';
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'lethal-planner__auto-result';
-      button.dataset.lethalAutoIndex = String(index);
-      const values = plan.items.map(item =>
-        item.type === 'buff' ? `(+${item.value})` : (item.display || String(item.value))
-      );
-      button.textContent = `候補${index + 1}　${plan.total}点: ${values.join(' + ')}`;
-      row.appendChild(button);
-      results.appendChild(row);
-    });
-    if (lethalPlannerAutoPlans.length > LETHAL_PLANNER_AUTO_INITIAL_RESULT_LIMIT) {
-      const toggleButton = document.createElement('button');
-      toggleButton.type = 'button';
-      toggleButton.className = 'lethal-planner__auto-toggle';
-      toggleButton.textContent = lethalPlannerAutoExpanded ? '少なく表示' : 'もっと見る';
-      toggleButton.setAttribute('aria-expanded', String(lethalPlannerAutoExpanded));
-      results.appendChild(toggleButton);
-    }
-    appendLethalAutoSelectedCardsButton_(results);
-  }
-
-  function toggleLethalPlannerAutoResults_() {
-    if (lethalPlannerAutoPlans.length <= LETHAL_PLANNER_AUTO_INITIAL_RESULT_LIMIT) return;
-    lethalPlannerAutoExpanded = !lethalPlannerAutoExpanded;
-    renderLethalPlannerAutoPlans_();
-    document.dispatchEvent(new CustomEvent('lethal-planner:rendered'));
-  }
-
-  function appendLethalAutoSelectedCardsButton_(container) {
-    if (!(allowedAutoLethalOptions instanceof Set) || allowedAutoLethalOptions.size === 0) {
-      return;
-    }
-    const wrapper = document.createElement('div');
-    wrapper.className = 'lethal-planner__auto-cards-control';
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'lethal-planner__auto-cards-button';
-    button.setAttribute('aria-label', '自動生成条件で選択したカードを表示');
-    button.title = '選択したカードを表示';
-    const image = document.createElement('img');
-    image.className = 'lethal-planner__auto-cards-icon';
-    image.src = 'img/00000.webp';
-    image.alt = '';
-    const label = document.createElement('span');
-    label.className = 'lethal-planner__auto-cards-label';
-    label.textContent = '条件カード';
-    button.append(image, label);
-    wrapper.appendChild(button);
-    container.appendChild(wrapper);
-  }
-
-  function getLethalAutoSelectedCards_() {
-    if (!(allowedAutoLethalOptions instanceof Set)) return [];
-    const cards = new Map();
-    for (const candidate of lethalPlannerCandidates.values()) {
-      for (const source of candidate.sources.values()) {
-        if (
-          !allowedAutoLethalOptions.has(getLethalPlannerAutoOptionKey_(source)) ||
-          cards.has(source.cardId)
-        ) {
-          continue;
-        }
-        cards.set(source.cardId, {
-          cd: source.cardId,
-          name: source.cardName || getCard(source.cardId)?.name || source.cardId,
-        });
-      }
-    }
-    return [...cards.values()];
-  }
-
-  function ensureLethalAutoCardsPopup_() {
-    if (lethalAutoCardsPopup?.isConnected) return lethalAutoCardsPopup;
-    const popup = document.createElement('div');
-    popup.className = 'lethal-auto-cards-popup';
-    popup.setAttribute('role', 'dialog');
-    popup.setAttribute('aria-label', '自動生成条件で選択したカード');
-    popup.hidden = true;
-    document.body.appendChild(popup);
-    lethalAutoCardsPopup = popup;
-    return popup;
-  }
-
-  function hideLethalAutoCardsPopup_() {
-    lethalAutoCardsPopupButton = null;
-    if (!lethalAutoCardsPopup) return;
-    lethalAutoCardsPopup.hidden = true;
-    lethalAutoCardsPopup.replaceChildren();
-  }
-
-  function positionLethalAutoCardsPopup_(button, popup) {
-    const buttonRect = button.getBoundingClientRect();
-    const popupRect = popup.getBoundingClientRect();
-    const margin = 8;
-    const gap = 7;
-    const left = Math.min(
-      window.innerWidth - popupRect.width - margin,
-      Math.max(margin, buttonRect.right - popupRect.width)
-    );
-    const fitsBelow = buttonRect.bottom + gap + popupRect.height <= window.innerHeight - margin;
-    const top = fitsBelow
-      ? buttonRect.bottom + gap
-      : Math.max(margin, buttonRect.top - popupRect.height - gap);
-    popup.style.left = `${Math.round(left)}px`;
-    popup.style.top = `${Math.round(top)}px`;
-  }
-
-  function showLethalAutoCardsPopup_(button) {
-    const cards = getLethalAutoSelectedCards_();
-    if (cards.length === 0) return;
-    const popup = ensureLethalAutoCardsPopup_();
-    popup.replaceChildren();
-    const heading = document.createElement('div');
-    heading.className = 'lethal-auto-cards-popup__title';
-    heading.textContent = '選択したカード';
-    popup.appendChild(heading);
-    for (const card of cards) {
-      const item = document.createElement('div');
-      item.className = 'lethal-auto-cards-popup__card';
-      item.title = card.name;
-      const image = document.createElement('img');
-      image.className = 'lethal-auto-cards-popup__image';
-      image.src = imgSrcOf(card.cd);
-      image.alt = card.name;
-      image.onerror = () => {
-        if (image.dataset.fallbackApplied) return;
-        image.dataset.fallbackApplied = '1';
-        image.src = FALLBACK_IMG;
-      };
-      item.appendChild(image);
-      popup.appendChild(item);
-    }
-    lethalAutoCardsPopupButton = button;
-    popup.hidden = false;
-    positionLethalAutoCardsPopup_(button, popup);
-  }
-
-  function toggleLethalAutoCardsPopup_(button) {
-    if (lethalAutoCardsPopupButton === button && !lethalAutoCardsPopup?.hidden) {
-      hideLethalAutoCardsPopup_();
-      return;
-    }
-    showLethalAutoCardsPopup_(button);
+  function usesLethalPlannerPicker_() {
+    return Boolean(document.getElementById('lethal-planner-picker'));
   }
 
   function appendLethalPlannerChip_(container, selection, selectionIndex, isBuff) {
+    const isPickerChip = Boolean(container.closest('#lethal-planner-expression')) || container.dataset.lethalPickerChip === 'true';
+    const editsDamage = isPickerChip && usesLethalPlannerPicker_() && !lethalPlannerReordering;
     const chip = document.createElement('span');
     chip.className = `lethal-planner__term${isBuff ? ' lethal-planner__term--buff' : ''}`;
-    chip.draggable = window.matchMedia?.('(pointer: fine)').matches !== false;
+    chip.draggable = !(isPickerChip && usesLethalPlannerPicker_()) && window.matchMedia?.('(pointer: fine)').matches !== false;
     chip.dataset.lethalSelectionIndex = String(selectionIndex);
 
     const type = lethalPlannerTypes.find(item => item.key === selection.type);
@@ -1342,7 +1506,20 @@
     order.disabled = lethalPlannerSelections.length < 2;
     order.setAttribute('aria-pressed', String(selection.stepId === lethalPlannerOrderStepId));
     order.setAttribute('aria-label', `${selectionIndex + 1}番目、${type?.label || selection.type} ${selection.display || selection.value}、${selection.stepId === lethalPlannerOrderStepId ? '選択中、もう一度押すと解除' : lethalPlannerOrderStepId != null ? '選択中の数値枠と交換' : '順番変更の元を選択'}`);
+    if (editsDamage) {
+      order.disabled = false;
+      order.dataset.lethalEdit = String(selection.stepId);
+      order.removeAttribute('aria-pressed');
+      order.setAttribute('aria-expanded', String(lethalPlannerPickerStepId === selection.stepId));
+      order.setAttribute('aria-controls', 'lethal-planner-picker');
+      order.setAttribute('aria-label', (selectionIndex + 1) + '番目、' + (type?.label || '') + ' ' + (selection.display || selection.value) + 'を変更');
+    }
+    if (isPickerChip && usesLethalPlannerPicker_() && lethalPlannerReordering) {
+      const isSelected = selection.stepId === lethalPlannerOrderStepId;
+      order.setAttribute('aria-label', (selectionIndex + 1) + '番目、' + (type?.label || '') + ' ' + (selection.display || selection.value) + (isSelected ? '、選択中。もう一度押して解除' : lethalPlannerOrderStepId != null ? '、選択中のカードと交換' : 'を移動する'));
+    }
     chip.classList.toggle('is-order-selected', selection.stepId === lethalPlannerOrderStepId);
+    chip.classList.toggle('is-damage-editing', editsDamage && lethalPlannerPickerStepId === selection.stepId);
     const number = document.createElement('span');
     number.className = 'lethal-planner__term-number';
     number.textContent = String(selectionIndex + 1);
@@ -1354,7 +1531,21 @@
     const value = document.createElement('span');
     value.className = 'lethal-planner__term-value';
     value.textContent = isBuff ? `(+${selection.value})` : (selection.display || String(selection.value));
-    order.append(number, icon, value);
+    if (isPickerChip && usesLethalPlannerPicker_()) {
+      if (isBuff) value.textContent = '+' + selection.value;
+      order.append(icon, value);
+    } else {
+      order.append(number, icon, value);
+    }
+    if (isPickerChip && usesLethalPlannerPicker_() && selection.pinnedCardId) {
+      const thumb = document.createElement('img');
+      thumb.className = 'lethal-planner__term-card';
+      thumb.src = imgSrcOf(selection.pinnedCardId);
+      thumb.alt = '';
+      thumb.addEventListener('error', () => { thumb.src = FALLBACK_IMG; }, { once: true });
+      order.appendChild(thumb);
+      order.setAttribute('aria-label', order.getAttribute('aria-label') + '（' + selection.cardName + '）');
+    }
     chip.appendChild(order);
 
     const remove = document.createElement('button');
@@ -1428,6 +1619,22 @@
       const cards = new Map();
       const previewStepId = `preview:${candidate.key}`;
       for (const source of sources) {
+        if (!source.requiresAttack) {
+          const previewStep = {
+            stepId: previewStepId,
+            key: candidate.key,
+            type: candidate.type,
+            value: candidate.value,
+            sourceKind: source.sourceKind,
+            pinnedCardId: source.cardId,
+            autoOptionKeys: new Set([getLethalPlannerAutoOptionKey_(source)]),
+          };
+          if (canAssignLethalPlannerSteps_([...lethalPlannerSelections, previewStep], previewStepId, source.cardId)) {
+            const card = getLethalPlannerStepCardOptions_(previewStep)[0];
+            if (card && !cards.has(card.cd)) cards.set(card.cd, card);
+          }
+          continue;
+        }
         for (const attackAssignment of getLethalPlannerAttackAssignments_(source)) {
           const previewStep = {
             stepId: previewStepId,
@@ -1598,6 +1805,141 @@
     reset.disabled = lethalPlannerSelections.length === 0;
   }
 
+  // 打点枠を置き換える場合は、いったん元の枠を除いて候補と残り枚数を計算する。
+  function detachLethalPickerStep_(index) {
+    const [old] = lethalPlannerSelections.splice(index, 1);
+    if (old.sourceKind === 'lethalBuff') unlockLinkedLethalPlannerAttack_(old.linkedAttackStepId);
+    removeOrphanedLethalPlannerBuffs_();
+  }
+
+  function renderLethalPlannerPicker_() {
+    const picker = document.getElementById('lethal-planner-picker');
+    const columns = document.getElementById('lethal-planner-picker-columns');
+    if (!picker || !columns) return;
+    picker.hidden = false;
+    columns.replaceChildren();
+    const index = lethalPlannerSelections.findIndex(item => item.stepId === lethalPlannerPickerStepId);
+    picker.classList.toggle('is-editing', index >= 0);
+    picker.classList.toggle('is-reordering', lethalPlannerReordering);
+    const heading = picker.querySelector('h4');
+    heading.textContent = index < 0 ? '打点候補' : (index + 1) + '番目の打点を変更';
+    const original = lethalPlannerSelections.slice();
+    if (index >= 0) {
+      lethalPlannerSelections.splice(0, original.length, ...original.map(step => ({ ...step })));
+      detachLethalPickerStep_(index);
+      if (lethalPlannerSelections.length < original.length - 1) {
+        heading.textContent += '（連動する効果も外れます）';
+      }
+    }
+    try {
+      const candidates = [...lethalPlannerCandidates.values()].sort((a, b) =>
+        lethalPlannerTypes.findIndex(type => type.key === a.type) -
+        lethalPlannerTypes.findIndex(type => type.key === b.type) || a.value - b.value
+      );
+      for (const candidate of candidates) {
+        const type = lethalPlannerTypes.find(item => item.key === candidate.type);
+        const availableCards = getAvailableCardsForLethalCandidate_(candidate);
+        const availableIds = new Set(availableCards
+          .filter(card => getAvailableLethalPlannerSource_(candidate, [card], card.cd))
+          .map(card => card.cd));
+        // 攻撃成功などの連動効果も最初から表示し、条件を満たすまでは選択不可にする。
+        const cards = getLethalPlannerStepCardOptions_(candidate);
+        if (cards.length === 0) continue;
+        const col = document.createElement('div');
+        col.className = 'lethal-planner__picker-column';
+        const value = document.createElement('span');
+        value.className = 'lethal-planner__picker-value';
+        value.textContent = type.icon + ' ' + (type.key === 'buff' ? '+' : '') + candidate.display;
+        col.appendChild(value);
+        const cardRow = document.createElement('div');
+        cardRow.className = 'lethal-planner__picker-card-row';
+        for (const card of cards) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'lethal-planner__picker-card';
+          button.dataset.lethalPick = candidate.key;
+          button.dataset.lethalPickCard = card.cd;
+          button.disabled = lethalPlannerReordering || !availableIds.has(card.cd);
+          button.title = card.name + (card.supplement ? ' ' + card.supplement : '') + (button.disabled ? '（現在の式では選択不可）' : '');
+          button.setAttribute('aria-label', card.name + 'で' + type.label + ' ' + candidate.display + (button.disabled ? 'は選択できません' : 'を選択'));
+          const image = document.createElement('img');
+          image.src = imgSrcOf(card.cd);
+          image.alt = '';
+          image.loading = 'lazy';
+          image.addEventListener('error', () => { image.src = FALLBACK_IMG; }, { once: true });
+          button.appendChild(image);
+          const conditions = [...candidate.sources.values()]
+            .filter(source => source.cardId === card.cd)
+            .map(getLethalConditionLabel_);
+          const conditionLabel = conditions.length && conditions.every(label => label === conditions[0]) ? conditions[0] : '';
+          if (conditionLabel) {
+            const condition = document.createElement('span');
+            condition.className = 'lethal-planner__picker-condition';
+            condition.textContent = conditionLabel;
+            button.appendChild(condition);
+            button.title += '（' + conditionLabel + '）';
+          }
+          cardRow.appendChild(button);
+        }
+        col.appendChild(cardRow);
+        columns.appendChild(col);
+      }
+    } finally {
+      if (index >= 0) lethalPlannerSelections.splice(0, lethalPlannerSelections.length, ...original);
+    }
+    if (!columns.childElementCount) columns.textContent = '追加できる打点がありません。';
+  }
+
+  function applyLethalPlannerPick_(key, cardId) {
+    const requestedStepId = lethalPlannerPickerStepId;
+    if (requestedStepId === null || lethalPlannerReordering || !cardId) return;
+    const index = lethalPlannerSelections.findIndex(step => step.stepId === requestedStepId);
+    const original = lethalPlannerSelections.slice();
+    // 試算中は元の枠や連動する攻撃に変更を加えない。
+    lethalPlannerSelections.splice(0, original.length, ...original.map(step => ({ ...step })));
+    if (index >= 0) detachLethalPickerStep_(index);
+    const candidate = lethalPlannerCandidates.get(key);
+    const source = getAvailableLethalPlannerSource_(candidate, undefined, cardId);
+    let selection = null;
+    if (source) {
+      selection = createLethalPlannerSelection_(source);
+      delete selection.autoOptionKeys;
+      selection.pinnedCardId = cardId;
+      if (source.sourceKind === 'lethalBuff') {
+        const assignment = findLethalPlannerAttackAssignment_(source);
+        if (assignment) {
+          const { selection: attack, candidateSource } = assignment;
+          attack.cardId = candidateSource.cardId;
+          attack.cardName = candidateSource.cardName;
+          attack.sourceKey = candidateSource.sourceKey;
+          attack.isRepeat = candidateSource.isRepeat;
+          attack.locked = true;
+          selection.linkedAttackStepId = attack.stepId;
+        } else {
+          selection = null;
+        }
+      }
+    }
+    if (selection) {
+      lethalPlannerSelections.splice(index < 0 ? lethalPlannerSelections.length : Math.min(index, lethalPlannerSelections.length), 0, selection);
+    }
+    if (!selection || !canAssignLethalPlannerSteps_(lethalPlannerSelections)) {
+      lethalPlannerSelections.splice(0, lethalPlannerSelections.length, ...original);
+      document.getElementById('lethal-planner-picker-status').textContent = '現在の式では選べません。別のカードを選んでください。';
+      return;
+    }
+    lethalPlannerAutoFilterActive = false;
+    lethalPlannerCardSelections.clear();
+    // 選択後も追加候補を表示し続け、連続してカードを追加できる。
+    lethalPlannerPickerStepId = 0;
+    renderLethalPlanner_();
+    if (index < 0) {
+      const buttons = [...document.querySelectorAll('#lethal-planner-picker-columns button:not(:disabled)')];
+      const same = buttons.find(button => button.dataset.lethalPick === key && button.dataset.lethalPickCard === cardId);
+      (same || buttons[0])?.focus({ preventScroll: true });
+    } else document.querySelector('[data-lethal-edit="' + selection.stepId + '"]')?.focus({ preventScroll: true });
+  }
+
   function renderLethalPlanner_() {
     const root = document.getElementById('lethal-planner');
     const groupsEl = document.getElementById('lethal-planner-groups');
@@ -1609,17 +1951,37 @@
     if (lethalPlannerSelections.length < 2 || !lethalPlannerSelections.some(selection => selection.stepId === lethalPlannerOrderStepId)) {
       lethalPlannerOrderStepId = null;
     }
+    const usesPicker = usesLethalPlannerPicker_();
+    if (usesPicker && (lethalPlannerPickerStepId === null ||
+        (lethalPlannerPickerStepId > 0 && !lethalPlannerSelections.some(step => step.stepId === lethalPlannerPickerStepId)))) {
+      lethalPlannerPickerStepId = 0;
+    }
+    if (usesPicker && lethalPlannerSelections.length < 2) lethalPlannerReordering = false;
     expressionEl.innerHTML = '';
+    expressionEl.classList.toggle('is-reordering', usesPicker && lethalPlannerReordering);
+    if (usesPicker && lethalPlannerSelections.length === 0) {
+      const empty = document.createElement('span');
+      empty.className = 'lethal-planner__empty-card';
+      empty.innerHTML = '<span aria-hidden="true">＋</span><span>下の打点を選択</span>';
+      expressionEl.appendChild(empty);
+    }
+    if (!usesPicker && lethalPlannerSelections.length === 0) {
+      const emptySlot = document.createElement('span');
+      emptySlot.className = 'lethal-planner__empty-slot';
+      emptySlot.setAttribute('aria-hidden', 'true');
+      expressionEl.appendChild(emptySlot);
+    }
     const selectedIndex = lethalPlannerSelections.findIndex(selection => selection.stepId === lethalPlannerOrderStepId);
     lethalPlannerSelections.forEach((selection, index) => {
       // 矢印と次の枠を一緒に折り返し、行頭でも実行順を示す。
       const slot = document.createElement('span');
       slot.className = 'lethal-planner__order-slot';
+      if (usesPicker) slot.dataset.lethalPickerChip = 'true';
       const boundary = document.createElement('span');
       boundary.className = 'lethal-planner__order-boundary';
       boundary.dataset.lethalBoundary = String(index);
-      if (index > 0) appendLethalPlannerSeparator_(boundary);
-      appendLethalPlannerGap_(boundary, index, selectedIndex);
+      if (index > 0 && !(usesPicker && lethalPlannerReordering)) appendLethalPlannerSeparator_(boundary);
+      if (!usesPicker) appendLethalPlannerGap_(boundary, index, selectedIndex);
       slot.appendChild(boundary);
       appendLethalPlannerChip_(slot, selection, index, selection.type === 'buff');
       expressionEl.appendChild(slot);
@@ -1632,9 +1994,11 @@
     const endBoundary = document.createElement('span');
     endBoundary.className = 'lethal-planner__order-boundary';
     endBoundary.dataset.lethalBoundary = String(lethalPlannerSelections.length);
-    appendLethalPlannerGap_(endBoundary, lethalPlannerSelections.length, selectedIndex);
-    totalSlot.append(endBoundary, result);
-    expressionEl.appendChild(totalSlot);
+    if (!usesPicker) appendLethalPlannerGap_(endBoundary, lethalPlannerSelections.length, selectedIndex);
+    if (endBoundary.childElementCount > 0) {
+      totalSlot.appendChild(endBoundary);
+      expressionEl.appendChild(totalSlot);
+    }
     ensureLethalPlannerResetButton_('lethal-planner-auto', 'lethal-planner-expression');
     ensureLethalPlannerResetButton_('post-lethal-auto', 'post-lethal-expression');
     const help = document.createElement('span');
@@ -1646,14 +2010,68 @@
       : window.matchMedia?.('(pointer: coarse)').matches
         ? '左から実行する順番です。長押しせず数値枠をタップし、↑でその間へ挿入、別の数値枠で2つを交換します。'
         : '左から実行する順番です。数値枠を選び、↑でその間へ挿入、別の数値枠で2つを交換します。PCのドラッグは挿入です。';
-    expressionEl.appendChild(help);
+    if (lethalPlannerSelections.length === 0) {
+      help.textContent = '下のカードを選ぶと、式に打点が入ります。';
+    }
+    const footer = document.createElement('div');
+    footer.className = 'lethal-planner__expression-footer';
+    if (usesPicker) {
+      if (lethalPlannerReordering) {
+        help.textContent = selectedIndex < 0 ? 'カードを選択' : '⇄ 交換　↦ 移動';
+        if (selectedIndex < 0) {
+          footer.appendChild(help);
+        } else {
+          const destinations = document.createElement('div');
+          destinations.className = 'lethal-planner__reorder-destinations';
+          destinations.setAttribute('role', 'group');
+          destinations.setAttribute('aria-label', '移動先');
+          destinations.appendChild(help);
+          lethalPlannerSelections.forEach((_, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'lethal-planner__reorder';
+            button.dataset.lethalMoveTo = String(index);
+            button.textContent = index === 0 ? '先頭' : index === lethalPlannerSelections.length - 1 ? '末尾' : (index + 1) + '番目';
+            button.setAttribute('aria-label', button.textContent + 'へ移動');
+            button.disabled = index === selectedIndex;
+            if (index === selectedIndex) button.textContent += '（現在）';
+            else button.textContent = '↦ ' + button.textContent;
+            destinations.appendChild(button);
+          });
+          expressionEl.prepend(destinations);
+        }
+      }
+      const orderToggle = document.createElement('button');
+      orderToggle.type = 'button';
+      orderToggle.className = 'lethal-planner__reorder';
+      orderToggle.dataset.lethalReorder = '';
+      orderToggle.textContent = lethalPlannerReordering ? '並べ替え完了' : '並べ替え';
+      orderToggle.setAttribute('aria-pressed', String(lethalPlannerReordering));
+      orderToggle.disabled = lethalPlannerSelections.length < 2;
+      footer.append(orderToggle, result);
+      expressionEl.prepend(footer);
+    } else {
+      footer.append(help, result);
+      expressionEl.appendChild(footer);
+    }
 
     const isComplete = total >= LETHAL_PLANNER_TARGET;
     root.classList.toggle('is-complete', isComplete);
     root.classList.toggle('is-just-lethal', isComplete);
     root.classList.remove('is-over-lethal');
 
+    if (usesPicker) {
+      document.getElementById('lethal-planner-picker-status').textContent = '';
+      renderLethalPlannerPicker_();
+    }
     groupsEl.innerHTML = '';
+    if (!usesPicker) renderLethalPlannerLegacyValues_(groupsEl);
+    renderLethalPlannerCards_();
+    window.DeckmakerLethalPost?.validate?.();
+    document.dispatchEvent(new CustomEvent('lethal-planner:rendered'));
+  }
+
+  function renderLethalPlannerLegacyValues_(groupsEl) {
     let candidateCount = 0;
     for (const type of lethalPlannerTypes) {
       const candidates = [...lethalPlannerCandidates.values()]
@@ -1697,10 +2115,6 @@
       groupsEl.appendChild(empty);
     }
 
-    renderLethalPlannerCards_();
-    renderLethalPlannerAutoPlans_();
-    window.DeckmakerLethalPost?.validate?.();
-    document.dispatchEvent(new CustomEvent('lethal-planner:rendered'));
   }
 
   function getSelectedLethalCardGroups_() {
@@ -1770,6 +2184,13 @@
 
   function getCurrentLethalPlanVariant_() {
     if (lethalPlannerSelections.length === 0) return null;
+    if (lethalPlannerSelections.some(step => step.pinnedCardId)) {
+      const resolved = resolveSelectedLethalStepCandidates_(lethalPlannerSelections);
+      if (!lethalPlannerSelections.every(step => resolved.get(step.stepId)?.fixedCards.length === 1)) return null;
+      const variant = buildPinnedLethalVariant_();
+      const values = lethalPlannerSelections.map(step => step.value);
+      return variant ? { values, total: values.reduce((sum, value) => sum + value, 0), variant } : null;
+    }
     const groups = getSelectedLethalCardGroups_();
     sanitizeLethalPlannerCardSelections_(groups);
     autoSelectSingleLethalCandidates_(groups);
@@ -1841,6 +2262,50 @@
     };
   }
 
+  // カード指定がある場合は、同じ打点が複数あっても個々の枠の指定を保つ。
+  function buildPinnedLethalVariant_(assignedByGroup) {
+    const steps = lethalPlannerSelections;
+    let variant = null;
+    canAssignLethalPlannerSteps_(steps, null, null, assigned => {
+      if (assignedByGroup) {
+        const byGroup = new Map();
+        const repeatKeys = new Set();
+        for (const step of steps) {
+          const cardId = assigned.get(step.stepId);
+          if (step.isRepeat) {
+            const key = step.key + '|' + step.sourceKey + '|' + cardId;
+            if (repeatKeys.has(key)) continue;
+            repeatKeys.add(key);
+          }
+          if (!byGroup.has(step.key)) byGroup.set(step.key, []);
+          byGroup.get(step.key).push(cardId);
+        }
+        for (const [key, ids] of assignedByGroup) {
+          if ([...ids].sort().join(',') !== (byGroup.get(key) || []).sort().join(',')) return false;
+        }
+      }
+      const indexes = new Map(steps.map((step, index) => [step.stepId, index]));
+      variant = { steps: steps.map(step => {
+        const cardId = assigned.get(step.stepId);
+        return {
+          cardId,
+          cardName: getCard(cardId)?.name || step.cardName || cardId,
+          type: step.type,
+          value: Number(step.value) || 0,
+          display: step.display || String(step.value),
+          sourceKind: step.sourceKind || '',
+          sourceKey: step.sourceKey || '',
+          attackValue: step.attackValue ?? null,
+          lethalBurnValue: step.lethalBurnValue ?? null,
+          isRepeat: step.isRepeat === true,
+          linkedStepIndex: indexes.get(step.linkedAttackStepId) ?? null,
+        };
+      }) };
+      return true;
+    });
+    return variant;
+  }
+
   function getLethalGroupAllocations_(group) {
     const cards = group.cards.map(card => normCd5(card.cd));
     const results = [];
@@ -1873,7 +2338,10 @@
     const variants = [];
     function combine(groupIndex, assignedByGroup, usedCounts) {
       if (groupIndex >= allocationsByGroup.length) {
-        variants.push(buildLethalVariantFromAssignments_(assignedByGroup));
+        const variant = lethalPlannerSelections.some(step => step.pinnedCardId)
+          ? buildPinnedLethalVariant_(assignedByGroup)
+          : buildLethalVariantFromAssignments_(assignedByGroup);
+        if (variant) variants.push(variant);
         return;
       }
       const group = allocationsByGroup[groupIndex];
@@ -1930,13 +2398,17 @@
     const groups = getSelectedLethalCardGroups_();
     sanitizeLethalPlannerCardSelections_(groups);
     autoSelectSingleLethalCandidates_(groups);
-    const cardsComplete = lethalPlannerSelections.length > 0 && groups.every(group =>
-      getLethalPlannerGroupSelectedCount_(group.key) === group.requiredCount
-    );
+    const cardsComplete = lethalPlannerSelections.some(step => step.pinnedCardId)
+      ? Boolean(getCurrentLethalPlanVariant_())
+      : lethalPlannerSelections.length > 0 && groups.every(group =>
+        getLethalPlannerGroupSelectedCount_(group.key) === group.requiredCount
+      );
     return { total, cardsComplete };
   }
 
   function resetLethalPlannerComposer_() {
+    lethalPlannerPickerStepId = null;
+    lethalPlannerReordering = false;
     lethalPlannerDragIndex = null;
     lethalPlannerIgnoreOrderClickUntil = 0;
     lethalPlannerSelections.splice(0, lethalPlannerSelections.length);
@@ -2009,6 +2481,11 @@
   function renderLethalPlannerCards_() {
     const list = document.getElementById('lethal-planner-card-list');
     if (!list) return;
+
+    if (usesLethalPlannerPicker_()) {
+      document.dispatchEvent(new CustomEvent('lethal-planner:cards-rendered'));
+      return;
+    }
 
     if (lethalPlannerSelections.length === 0) {
       list.textContent = '式に追加すると使用カードを表示します';
@@ -2159,50 +2636,71 @@
     ].join('\n').trimEnd();
   }
 
-  function copyTextWithFallback_(text) {
-    const textarea = document.createElement('textarea');
-    textarea.value = text;
-    textarea.setAttribute('readonly', '');
-    textarea.style.position = 'fixed';
-    textarea.style.opacity = '0';
-    textarea.style.pointerEvents = 'none';
-    document.body.appendChild(textarea);
-    textarea.select();
-    textarea.setSelectionRange(0, textarea.value.length);
-    let copied = false;
-    try {
-      copied = document.execCommand('copy');
-    } catch (_) {
-      copied = false;
-    }
-    textarea.remove();
-    return copied;
-  }
-
-  async function copyLethalReport_() {
-    const text = buildLethalReportText_();
-    if (navigator.clipboard?.writeText) {
+  function ensureLethalReportDialog_() {
+    if (lethalReportDialog?.isConnected) return lethalReportDialog;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'lethal-report-dialog';
+    dialog.setAttribute('aria-labelledby', 'lethal-report-title');
+    dialog.setAttribute('aria-describedby', 'lethal-report-description');
+    dialog.innerHTML = `
+      <header class="lethal-report-dialog__header">
+        <h3 id="lethal-report-title">リーサルがおかしい場合</h3>
+        <form method="dialog"><button type="submit" class="lethal-planner__beta-button"
+          aria-label="閉じる">×</button></form>
+      </header>
+      <p id="lethal-report-description">コピーした情報をフォームに貼り付け</p>
+      <div class="lethal-report-dialog__actions">
+        <button type="button" class="lethal-planner__beta-button" data-lethal-report-copy autofocus>情報をコピー</button>
+        <a class="lethal-planner__beta-button" data-lethal-report-form target="_blank" rel="noopener noreferrer">フォームを開く</a>
+      </div>
+      <p class="lethal-planner__copy-status" data-lethal-copy-status role="status"></p>
+      <textarea class="lethal-report-dialog__text" aria-label="報告用の情報" readonly hidden></textarea>
+    `;
+    const text = dialog.querySelector('textarea');
+    const status = dialog.querySelector('[data-lethal-copy-status]');
+    const copy = dialog.querySelector('[data-lethal-report-copy]');
+    dialog.querySelector('[data-lethal-report-form]').href = LETHAL_REPORT_FORM_URL;
+    copy.addEventListener('click', async () => {
+      const report = text.value;
+      let copied = false;
       try {
-        await navigator.clipboard.writeText(text);
-        return true;
+        await navigator.clipboard.writeText(report);
+        copied = true;
       } catch (_) {
-        return copyTextWithFallback_(text);
+        if (!dialog.open || text.value !== report) return;
+        text.hidden = false;
+        text.focus();
+        text.select();
+        text.setSelectionRange(0, report.length);
+        try { copied = document.execCommand('copy'); } catch (_) {}
       }
-    }
-    return copyTextWithFallback_(text);
+      if (!dialog.open || text.value !== report) return;
+      status.textContent = copied ? 'コピーしました。'
+        : '下の情報を手動でコピーしてください。';
+      status.classList.toggle('is-error', !copied);
+      if (copied && !text.hidden) {
+        text.hidden = true;
+        copy.focus();
+      }
+    });
+    dialog.addEventListener('close', () => {
+      if (!dialog.open) text.value = '';
+    });
+    document.body.appendChild(dialog);
+    lethalReportDialog = dialog;
+    return dialog;
   }
 
-  function showLethalCopyStatus_(message, isError = false, statusElement = null) {
-    const status = statusElement || document.querySelector('[data-lethal-copy-status]');
-    if (!status) return;
-    if (lethalCopyStatusTimer !== null) window.clearTimeout(lethalCopyStatusTimer);
-    status.textContent = message;
-    status.classList.toggle('is-error', isError);
-    lethalCopyStatusTimer = window.setTimeout(() => {
-      status.textContent = '';
-      status.classList.remove('is-error');
-      lethalCopyStatusTimer = null;
-    }, 3000);
+  function openLethalReport_() {
+    const dialog = ensureLethalReportDialog_();
+    if (dialog.open) return;
+    const text = dialog.querySelector('textarea');
+    text.value = buildLethalReportText_();
+    text.hidden = true;
+    const status = dialog.querySelector('[data-lethal-copy-status]');
+    status.textContent = '';
+    status.classList.remove('is-error');
+    dialog.showModal();
   }
 
   // 選択オブジェクトをそのまま移動し、stepIdとバフの参照を維持する。
@@ -2228,7 +2726,48 @@
     const root = document.getElementById('lethal-planner');
     if (!root) return;
 
+    // 打点計算タブの案内は、マリガンと同じダイアログ形式で表示。
+    const help = document.getElementById('lethal-help');
+    document.getElementById('lethal-help-btn')?.addEventListener('click', () => {
+      if (help && !help.open) help.showModal();
+    });
+
     root.addEventListener('click', (event) => {
+      const pick = event.target.closest('[data-lethal-pick]');
+      if (pick) {
+        if (!pick.disabled) applyLethalPlannerPick_(pick.dataset.lethalPick, pick.dataset.lethalPickCard);
+        return;
+      }
+      const move = event.target.closest('[data-lethal-move-to]');
+      if (move && lethalPlannerReordering && !move.disabled) {
+        const from = lethalPlannerSelections.findIndex(item => item.stepId === lethalPlannerOrderStepId);
+        const target = Number(move.dataset.lethalMoveTo);
+        moveLethalPlannerSelection_(from, target);
+        lethalPlannerOrderStepId = null;
+        renderLethalPlanner_();
+        focusLethalPlannerOrder_('lethal-planner-expression', target);
+        return;
+      }
+      const toggle = event.target.closest('[data-lethal-add], [data-lethal-edit], [data-lethal-picker-close], [data-lethal-reorder]');
+      if (toggle) {
+        const previous = lethalPlannerPickerStepId;
+        if (toggle.matches('[data-lethal-reorder]')) {
+          lethalPlannerReordering = !lethalPlannerReordering;
+          lethalPlannerOrderStepId = null;
+          lethalPlannerPickerStepId = 0;
+          renderLethalPlanner_();
+          root.querySelector('[data-lethal-reorder]')?.focus({ preventScroll: true });
+          return;
+        }
+        const target = toggle.matches('[data-lethal-picker-close]') ? 0 : Number(toggle.dataset.lethalEdit || 0);
+        lethalPlannerPickerStepId = previous === target ? 0 : target;
+        renderLethalPlanner_();
+        const focusTarget = lethalPlannerPickerStepId === 0 && previous > 0
+          ? '[data-lethal-edit="' + previous + '"]'
+          : '#lethal-planner-picker-columns button:not(:disabled)';
+        (root.querySelector(focusTarget) || root.querySelector('[data-lethal-reorder]'))?.focus({ preventScroll: true });
+        return;
+      }
       const candidateCardButton = event.target.closest('[data-lethal-card-group-key]');
       if (candidateCardButton) {
         const groupKey = candidateCardButton.dataset.lethalCardGroupKey;
@@ -2250,41 +2789,9 @@
         return;
       }
 
-      const reportButton = event.target.closest('[data-lethal-report]');
-      if (reportButton) {
-        window.open(LETHAL_REPORT_FORM_URL, '_blank', 'noopener,noreferrer');
-        copyLethalReport_().then(copied => {
-          showLethalCopyStatus_(
-            copied ? 'コピーしました' : 'コピーに失敗しました',
-            !copied
-          );
-        }).catch(() => {
-          showLethalCopyStatus_('コピーに失敗しました', true);
-        });
-        return;
-      }
-
       const autoButton = event.target.closest('#lethal-planner-auto');
       if (autoButton) {
         openLethalAutoFilterModal_(autoButton);
-        return;
-      }
-
-      const autoResultButton = event.target.closest('.lethal-planner__auto-result');
-      const autoCardsButton = event.target.closest('.lethal-planner__auto-cards-button');
-      const autoToggleButton = event.target.closest('.lethal-planner__auto-toggle');
-      if (autoToggleButton) {
-        toggleLethalPlannerAutoResults_();
-        return;
-      }
-      if (autoCardsButton) {
-        toggleLethalAutoCardsPopup_(autoCardsButton);
-        return;
-      }
-
-      if (autoResultButton) {
-        const plan = lethalPlannerAutoPlans[Number(autoResultButton.dataset.lethalAutoIndex)];
-        if (plan) applyLethalPlannerAutoPlan_(plan);
         return;
       }
 
@@ -2305,7 +2812,7 @@
       }
 
       const valueButton = event.target.closest('.lethal-planner__value');
-      if (valueButton) {
+      if (valueButton && !usesLethalPlannerPicker_()) {
         lethalPlannerAutoFilterActive = false;
         const candidate = lethalPlannerCandidates.get(valueButton.dataset.lethalKey);
         const source = getAvailableLethalPlannerSource_(candidate);
@@ -2356,11 +2863,13 @@
     // 分析画面と投稿画面で同じ打点の並べ替え処理を使う。
     [root, document.getElementById('post-lethal-expression')].filter(Boolean).forEach(root => {
       let touchGesture = null;
+      const isPickerRoot = usesLethalPlannerPicker_();
       root.addEventListener('pointerdown', event => {
+        if (isPickerRoot && !lethalPlannerReordering) return;
         const button = event.target.closest('.lethal-planner__term-order, .lethal-planner__order-gap');
         if (!button) return;
         const chip = button.closest('.lethal-planner__term');
-        if (chip) chip.draggable = event.pointerType === 'mouse';
+        if (chip && !isPickerRoot) chip.draggable = event.pointerType === 'mouse';
         if (event.pointerType !== 'touch') return;
         lethalPlannerIgnoreOrderClickUntil = 0;
         touchGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
@@ -2381,6 +2890,7 @@
         if (event.target.closest('.lethal-planner__term-order, .lethal-planner__order-gap')) event.preventDefault();
       });
       root.addEventListener('click', (event) => {
+        if (isPickerRoot && (!lethalPlannerReordering || event.target.closest('[data-lethal-edit]'))) return;
         const gapButton = event.target.closest('.lethal-planner__order-gap');
         if (gapButton) {
           event.preventDefault();
@@ -2407,6 +2917,18 @@
         if (!selection) return;
         const expressionId = button.closest('.lethal-planner__expression')?.id || 'lethal-planner-expression';
         const from = lethalPlannerSelections.findIndex(item => item.stepId === lethalPlannerOrderStepId);
+        if (isPickerRoot) {
+          if (from < 0) {
+            lethalPlannerOrderStepId = selection.stepId;
+          } else {
+            // 2枚目のカードを押した場合は交換、位置ボタンは従来どおり挿入する。
+            if (from !== target) moveLethalPlannerSelection_(from, target, 'swap');
+            lethalPlannerOrderStepId = null;
+          }
+          renderLethalPlanner_();
+          focusLethalPlannerOrder_(expressionId, target);
+          return;
+        }
         if (from < 0) {
           lethalPlannerOrderStepId = selection.stepId;
         } else {
@@ -2417,6 +2939,12 @@
         focusLethalPlannerOrder_(expressionId, target);
       });
       root.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && isPickerRoot && lethalPlannerPickerStepId > 0) {
+          event.preventDefault();
+          event.stopPropagation();
+          document.getElementById('lethal-planner-picker')?.querySelector('[data-lethal-picker-close]')?.click();
+          return;
+        }
         if (event.key !== 'Escape' || lethalPlannerOrderStepId === null) return;
         event.preventDefault();
         event.stopPropagation();
@@ -2427,6 +2955,7 @@
         focusLethalPlannerOrder_(expressionId, index);
       });
       root.addEventListener('dragstart', (event) => {
+        if (isPickerRoot) { event.preventDefault(); return; }
         if (event.target.closest('.lethal-planner__term-remove, .lethal-planner__order-gap') || window.matchMedia?.('(pointer: coarse)').matches || touchGesture) { event.preventDefault(); return; }
         lethalPlannerOrderStepId = null;
         lethalPlannerIgnoreOrderClickUntil = performance.now() + 250;
@@ -2471,34 +3000,23 @@
     });
     window.addEventListener('scroll', hideLethalCandidateTooltip_, true);
     window.addEventListener('resize', hideLethalCandidateTooltip_);
-    window.addEventListener('scroll', hideLethalAutoCardsPopup_, true);
-    window.addEventListener('resize', hideLethalAutoCardsPopup_);
     document.addEventListener('click', event => {
-      if (
-        lethalAutoCardsPopup?.hidden ||
-        event.target.closest('.lethal-auto-cards-popup') ||
-        event.target.closest('.lethal-planner__auto-cards-button')
-      ) {
-        return;
-      }
-      hideLethalAutoCardsPopup_();
-    });
-    document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') hideLethalAutoCardsPopup_();
+      if (event.target.closest('[data-lethal-report]')) openLethalReport_();
     });
     lethalPlannerEventsBound = true;
   }
 
   function updateLethalPlanner_() {
+    lethalPlannerPickerStepId = null;
+    lethalPlannerReordering = false;
     lethalPlannerSelections.length = 0;
     lethalPlannerCardSelections.clear();
     lethalPlannerStepId = 0;
     lethalPlannerOrderStepId = null;
-    lethalPlannerAutoPlans = [];
-    lethalPlannerAutoSearched = false;
-    lethalPlannerAutoExpanded = false;
+    if (lethalAutoFilterModal && !lethalAutoFilterModal.hidden) closeLethalAutoFilterModal_();
     allowedAutoLethalOptions = null;
     allowedAutoLethalRepeatCounts = new Map();
+    allowedAutoLethalCardCopyLimits = new Map();
     lethalPlannerAutoFilterActive = false;
     lethalPlannerCandidates = buildLethalPlannerCandidates_();
     bindLethalPlannerEvents_();
@@ -2510,17 +3028,8 @@
   window.getLethalPlannerComposerStatus = getLethalPlannerComposerStatus_;
   window.getLethalPlannerPlanCandidates = getLethalPlannerPlanCandidates_;
   window.loadLethalPlannerPlanForEditing = loadLethalPlannerPlanForEditing_;
-  window.toggleLethalPlannerAutoResults = toggleLethalPlannerAutoResults_;
-  window.toggleLethalAutoCardsPopup = toggleLethalAutoCardsPopup_;
   window.getLethalPlannerCardsForKey = getLethalPlannerCardsForKey_;
   window.resetLethalPlannerComposer = resetLethalPlannerComposer_;
-  window.openLethalReport = async function openLethalReport(statusElement = null) {
-    window.open(LETHAL_REPORT_FORM_URL, '_blank', 'noopener,noreferrer');
-    const copied = await copyLethalReport_();
-    showLethalCopyStatus_(copied ? '報告用情報をコピーしました' : '情報をコピーできませんでした', !copied, statusElement);
-  };
-
-
     return { update: updateLethalPlanner_ };
   };
 })();

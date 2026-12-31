@@ -3,7 +3,6 @@
 
 
 <head>
-    <meta name="robots" content="noindex">
     <!-- ===== 基本設定 ===== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,7 +22,7 @@
     <!-- ===== OGP ===== -->
     <meta property="og:title" content="神託のメソロギア デッキ投稿・デッキ共有・ランキング｜モスロギア">
     <meta property="og:description" content="神託のメソロギアの投稿デッキ一覧ページ。上級プレイヤー達の環境デッキ、人気デッキ、最新デッキ、大会構築を検索・閲覧できます。誰でも投稿可能。デッキ投稿キャンペーンも開催。スマホ対応。">
-    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/deck-postOGP.png">
+    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/deck-postOGP.png">
     <meta property="og:url" content="https://mosurogia.github.io/mesorogia-cards/deck-post.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="モスロギア">
@@ -32,15 +31,15 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="神託のメソロギア デッキ投稿・デッキ共有・ランキング｜モスロギア">
     <meta name="twitter:description" content="神託のメソロギアの投稿デッキ一覧ページ。上級プレイヤー達の環境デッキ、人気デッキ、最新デッキ、大会構築を検索・閲覧できます。誰でも投稿可能。デッキ投稿キャンペーンも開催。スマホ対応。">
-    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/deck-postOGP.png">
+    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/deck-postOGP.png">
 
     <!-- ===== CSS ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-12-09-app-chrome-001">
-    <link rel="stylesheet" href="css/common-page124.css?v=2026-10-31-k-pack-001">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-31-l-pack-images-001">
+    <link rel="stylesheet" href="css/common-page124.css?v=2026-12-31-l-pack-images-001">
     <link rel="stylesheet" href="css/common-page234.css?v=2026-05-05-008">
     <link rel="stylesheet" href="css/common-page24.css?v=2026-05-06-001">
-    <link rel="stylesheet" href="css/page4.css?v=2026-12-11-mobile-ad-preview-002">
-    <link rel="stylesheet" href="css/lethal-planner.css?v=2026-09-10-005">
+    <link rel="stylesheet" href="css/page4.css?v=2026-12-31-l-pack-images-001">
+    <link rel="stylesheet" href="css/lethal-planner.css?v=2026-12-16-lethal-report-confirm-001">
 
     <!-- ===== 外部リソース（必要なら） ===== -->
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -112,22 +111,22 @@
     </div>
     <nav class="header-nav">
         <a  href="cards.html">
-            <img src="img/header_icon_1.webp" alt="">
+            <img src="img/icons/header_icon_1.webp" alt="">
             <span>図鑑</span>
         </a>
 
         <a href="deckmaker.html">
-            <img src="img/header_icon_2.webp" alt="">
+            <img src="img/icons/header_icon_2.webp" alt="">
             <span>デッキメーカー</span>
         </a>
 
         <a class="active-page" href="deck-post.html">
-            <img src="img/header_icon_3.webp" alt="">
+            <img src="img/icons/header_icon_3.webp" alt="">
             <span>デッキ投稿</span>
         </a>
 
         <a class="header-nav-tier" href="tier.html">
-            <img src="img/header_icon_5.webp" alt="">
+            <img src="img/icons/header_icon_5.webp" alt="">
             <span>Tier表</span>
         </a>
     </nav>
@@ -161,14 +160,14 @@
         <strong>イノセント＆旧神</strong>
         <small><span>対象カードを見に行く👀</span><span>カードグループで未所持もチェック</span></small>
     </div>
-    <img src="img/innocent_oldgod_pack.webp" alt="" loading="eager">
+    <img src="img/banners/innocent_oldgod_pack.webp" alt="" loading="eager">
 </a>
 
-<a class="home-event-banner home-event-banner--adjustment" href="cards.html?adjustment=2026-12-11" aria-label="12月11日実装の調整カードをカード図鑑で見る">
+<a class="home-event-banner home-event-banner--curiosities" href="cards.html?pack=land-of-curiosities" aria-label="小さな不思議の国の新カード50種をカード図鑑で見る">
     <div class="home-event-banner__text">
-        <span>12/11実装</span>
-        <strong>メソロギア超大型調整アップデート</strong>
-        <small>調整カードを見に行く👀</small>
+        <span>12/28実装・新カード50種</span>
+        <strong>Land of Curiosities</strong>
+        <small>新カードを見る👀</small>
     </div>
 </a>
 
@@ -178,12 +177,12 @@
     <!-- ツールバー -->
     <div class="toolbar" id="toolbar">
         <button class="btn-ghost btn-toolbar-tier" type="button" onclick="location.href='tier.html'">
-            <img class="btn-ghost-icon" src="img/header_icon_5.webp" alt="">
+            <img class="btn-ghost-icon" src="img/icons/header_icon_5.webp" alt="">
             <span>Tier表を見る</span>
         </button>
 
         <button class="btn-ghost btn-toolbar-post" type="button" onclick="location.href='deckmaker.html'">
-            <img class="btn-ghost-icon" src="img/header_icon_2.webp" alt="">
+            <img class="btn-ghost-icon" src="img/icons/header_icon_2.webp" alt="">
             <span>デッキを投稿する</span>
         </button>
 
@@ -932,7 +931,7 @@
 <!-- 共通処理 -->
 <script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
 <script src="js/common/core/event-features.js?v=2026-10-31-k-pack-001"></script>
-<script src="js/common/core/card-core.js?v=2026-12-08-post-tier-image-001"></script>
+<script src="js/common/core/card-core.js?v=2026-12-16-dated-card-archives-001"></script>
     <script src="js/common/core/app-helpers.js?v=2026-10-25-004"></script>
 <script src="js/common/core/card-sort.js?v=2026-11-01-row-display-order-001"></script>
 <script src="js/common/storage/owned.js?v=2026-05-05-008"></script>
@@ -944,13 +943,13 @@
 <!-- アカウント関係 -->
 <script src="js/common/account/auth-core.js?v=2026-10-26-name-rules-001"></script>
 <script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
-<script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
+<script src="js/common/account/account.js?v=2026-12-16-image-folders-001"></script>
 <script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
-<script src="js/common/pwa/cache-config.js?v=2026-12-08-post-tier-image-001"></script>
-<script src="js/common/pwa/offline-cards.js?v=2026-05-06-003"></script>
-<script src="js/common/account/account-data-manager.js?v=2026-05-14-001"></script>
+<script src="js/common/pwa/cache-config.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/pwa/offline-cards.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/account/account-data-manager.js?v=2026-12-31-offline-cards-002"></script>
 <script src="js/common/account/account-match-results.js?v=2026-05-05-008"></script>
-<script src="js/common/ui/header-menu.js?v=2026-12-08-history-001"></script>
+<script src="js/common/ui/header-menu.js?v=2026-12-16-image-folders-001"></script>
 <script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
 
 <!-- 画像生成 -->
@@ -958,10 +957,10 @@
 <script src="js/common/deck/image-export.js?v=2026-05-05-008"></script>
 <script src="js/common/deck/deck-analysis.js?v=2026-05-05-008"></script>
 <script src="js/common/deck/deck-note-presets.js?v=2026-05-05-008"></script>
-<script src="js/common/deck/post-result-modal.js?v=2026-05-10-001"></script>
-<script src="js/common/card/card-detail.js?v=2026-10-26-001"></script>
+<script src="js/common/deck/post-result-modal.js?v=2026-12-16-image-folders-001"></script>
+<script src="js/common/card/card-detail.js?v=2026-12-16-card-detail-actions-002"></script>
 <script src="js/common/card/card-image-viewer.js?v=2026-05-05-008"></script>
-<script src="js/common/card/card-pick-modal.js?v=2026-07-18-001"></script>
+<script src="js/common/card/card-pick-modal.js?v=2026-12-16-image-folders-001"></script>
 
 <!-- ▼ デッキ全体表示：オーバーレイ -->
 <button id="deckpeek-button" type="button">
@@ -973,10 +972,10 @@
 </div>
 
 <!-- ページ固有 -->
-<script src="js/common/deck/lethal-planner.js?v=2026-09-10-005"></script>
-<script src="js/pages/deck-post/deck-post-page-loader.js?v=2026-12-11-test-sync-001"></script>
-<script src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
-<script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
+<script src="js/common/deck/lethal-planner.js?v=2026-12-16-lethal-report-short-001"></script>
+<script src="js/pages/deck-post/deck-post-page-loader.js?v=2026-12-16-lethal-report-confirm-001"></script>
+<script src="js/common/pwa/install-ui.js?v=2026-12-16-image-folders-001"></script>
+<script src="js/common/pwa/register.js?v=2026-12-31-offline-cards-002"></script>
 
 
 
@@ -1008,10 +1007,20 @@
 <!-- 共通の計算画面を非表示で保持し、追加モーダルに同期する -->
 <section id="lethal-planner" hidden>
     <button id="lethal-planner-auto" type="button">自動生成</button>
-    <div id="lethal-planner-auto-results"></div>
     <div id="lethal-planner-expression"></div>
     <div id="lethal-planner-groups"></div>
     <div id="lethal-planner-card-list"></div>
+    <section class="lethal-planner__picker" id="lethal-planner-picker"
+        aria-labelledby="lethal-planner-picker-title" hidden>
+        <div class="lethal-planner__picker-heading">
+            <h4 id="lethal-planner-picker-title">打点を追加</h4>
+            <button type="button" class="lethal-planner__picker-close" data-lethal-picker-close>閉じる</button>
+        </div>
+        <p class="lethal-planner__picker-help">使うカードを選んでください。<br>
+            灰色のカードは選択できません。</p>
+        <div class="lethal-planner__picker-columns" id="lethal-planner-picker-columns"></div>
+        <p class="lethal-planner__picker-status" id="lethal-planner-picker-status" role="status"></p>
+    </section>
 </section>
 <!-- リーサル登録：使用カード選択モーダル -->
 <div id="post-lethal-card-modal" class="modal post-lethal-card-modal" style="display:none;" aria-hidden="true">
@@ -1023,9 +1032,8 @@
             </h3>
             <button type="button" class="lethal-planner__auto-button" id="post-lethal-auto">自動生成</button>
         </div>
-        <div class="lethal-planner__auto-results" id="post-lethal-auto-results" aria-live="polite"></div>
         <div class="lethal-planner__expression" id="post-lethal-expression">= 0</div>
-        <div class="lethal-planner__groups" id="post-lethal-groups"></div>
+        <section class="lethal-planner__picker" id="post-lethal-picker" aria-label="打点を選択" hidden></section>
         <div class="post-lethal-modal-candidates">
             <div class="post-lethal-modal-candidates__header">
                 <h4 class="lethal-planner__cards-title">アタッカー構成</h4>
@@ -1036,10 +1044,8 @@
         <div id="post-lethal-card-modal-list" class="lethal-planner__card-list"></div>
         <button type="button" class="lethal-planner__register-button" id="lethal-planner-register">選択した組み合わせを登録</button>
         <div class="lethal-planner__beta-report" aria-label="リーサル機能の不具合報告">
-            <span class="lethal-planner__beta-label">候補や計算が違う場合は、情報をコピーして報告できます。</span>
             <div class="lethal-planner__beta-actions"><button type="button" class="lethal-planner__beta-button"
-                    data-lethal-report>情報をコピーして報告</button></div>
-            <span class="lethal-planner__copy-status" data-lethal-copy-status role="status" aria-live="polite"></span>
+                    data-lethal-report aria-haspopup="dialog">リーサルがおかしい場合</button></div>
         </div>
     </div>
 </div>

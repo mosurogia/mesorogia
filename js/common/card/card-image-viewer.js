@@ -7,7 +7,7 @@
   'use strict';
 
   /* ===== 共通補助 ===== */
-  const FALLBACK_IMG = 'img/00000.webp';
+  const FALLBACK_IMG = 'img/cards/00000.webp';
 
   function normalizeCd5(cd) {
     if (typeof window.normCd5 === 'function') return window.normCd5(cd);
@@ -22,7 +22,7 @@
     if (typeof window.getCardImageSrc === 'function') {
       return window.getCardImageSrc(card || cd5);
     }
-    return cd5 ? `img/${cd5}.webp` : FALLBACK_IMG;
+    return cd5 ? `img/cards/${cd5}.webp` : FALLBACK_IMG;
   }
 
   function applyFallbackOnError(img, cardOrCd = null) {

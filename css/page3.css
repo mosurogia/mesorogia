@@ -47,7 +47,7 @@
    1. タブ画像（上部タブ）
 ===================================================== */
 #tab1 {
-    background-image: url("../img/chekertab1.webp");
+    background-image: url("../img/backgrounds/chekertab1.webp");
     background-size: cover;
     background-position: center;
     color: white;
@@ -55,7 +55,7 @@
 }
 
 #tab2 {
-    background-image: url("../img/chekertab2.webp");
+    background-image: url("../img/backgrounds/chekertab2.webp");
     background-size: cover;
     background-position: center;
     color: white;
@@ -1049,6 +1049,11 @@
     --pack-accent-rgb: var(--pack-k-rgb);
 }
 
+#pack-summary-list .pack-summary[data-pack-group="l"] {
+    --pack-border-rgb: var(--pack-l-accent-rgb);
+    --pack-accent-rgb: var(--pack-l-rgb);
+}
+
 #pack-summary-list .pack-summary[data-pack-group="special"] {
     --pack-border-rgb: var(--pack-special-accent-rgb);
     --pack-accent-rgb: var(--pack-special-rgb);
@@ -1500,6 +1505,11 @@
 .pack-section[data-packgroup="k"] {
     --pack-rgb: var(--pack-k-rgb);
     --pack-accent-rgb: var(--pack-k-accent-rgb);
+}
+
+.pack-section[data-packgroup="l"] {
+    --pack-rgb: var(--pack-l-rgb);
+    --pack-accent-rgb: var(--pack-l-accent-rgb);
 }
 
 .pack-section[data-packgroup="collab"] {

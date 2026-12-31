@@ -105,7 +105,7 @@
                             aria-label="ユーザーIDをコピー"
                             title="ユーザーIDをコピー"
                         >
-                            <img src="./img/copy.webp" alt="">
+                            <img src="./img/icons/copy.webp" alt="">
                         </button>
                     </dd>
                 </div>
@@ -137,7 +137,7 @@
                     aria-label="デッキ投稿ページへ移動"
                     title="デッキ投稿ページへ移動"
                 >
-                    <img src="./img/page-jump.webp" alt="">
+                    <img src="./img/icons/page-jump.webp" alt="">
                 </button>
                 <span class="account-section-status" id="account-post-status">投稿データ</span>
             </div>
@@ -175,7 +175,7 @@
                     aria-label="カード一覧ページへ移動"
                     title="カード一覧ページへ移動"
                 >
-                    <img src="./img/page-jump.webp" alt="">
+                    <img src="./img/icons/page-jump.webp" alt="">
                 </button>
                 <span class="account-section-status" id="acct-card-groups-status">未取得</span>
             </div>
@@ -204,7 +204,7 @@
                     aria-label="所持率チェッカーへ移動"
                     title="所持率チェッカーへ移動"
                 >
-                    <img src="./img/page-jump.webp" alt="">
+                    <img src="./img/icons/page-jump.webp" alt="">
                 </button>
                 <span class="account-section-status" id="acct-owned-status">未取得</span>
             </div>
@@ -230,7 +230,7 @@
                     aria-label="保存デッキ一覧へ移動"
                     title="保存デッキ一覧へ移動"
                 >
-                    <img src="./img/page-jump.webp" alt="">
+                    <img src="./img/icons/page-jump.webp" alt="">
                 </button>
                 <span class="account-section-status" id="acct-saved-decks-status">未取得</span>
             </div>
@@ -255,7 +255,7 @@
                     aria-label="戦績ページへ移動"
                     title="戦績ページへ移動"
                 >
-                    <img src="./img/page-jump.webp" alt="">
+                    <img src="./img/icons/page-jump.webp" alt="">
                 </button>
                 <span class="account-section-status" id="acct-match-results-status">準備中</span>
             </div>

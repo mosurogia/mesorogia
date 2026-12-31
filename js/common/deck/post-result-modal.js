@@ -85,7 +85,7 @@
           <button type="button" id="deck-post-result-gen-image" class="btn ghost">🖼 デッキリスト画像を生成</button>
           <button type="button" id="deck-post-result-open-posts" class="btn primary">📂 投稿一覧を開く</button>
           <button type="button" id="deck-post-result-tweet" class="btn x-share">
-            <img src="img/x-logo.svg" alt="" class="tweet-icon">Xで共有
+            <img src="img/icons/x-logo.svg" alt="" class="tweet-icon">Xで共有
           </button>
         </div>
       </div>

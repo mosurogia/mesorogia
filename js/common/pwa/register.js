@@ -2,7 +2,7 @@
   'use strict';
 
   var CACHE_REPAIR_PREFIX = 'mesorogiaPwaCacheRepair';
-  var LEGACY_OFFLINE_CACHE_NAME = 'mosurogia-test-runtime-offline-cards';
+  var LEGACY_OFFLINE_CACHE_NAME = 'mesorogia-runtime-offline-cards';
 
   function getConfig_() {
     return window.MESOROGIA_PWA_CACHE_CONFIG || {};
@@ -12,18 +12,23 @@
     return String(getConfig_().version || 'unknown');
   }
 
+  function getNamespace_() {
+    return getConfig_().cacheNamespace || 'mesorogia-';
+  }
+
   function isMesorogiaCache_(cacheName) {
-    return String(cacheName || '').indexOf('mosurogia-test-') === 0;
+    return String(cacheName || '').startsWith(getNamespace_());
   }
 
   function isCurrentManagedCache_(cacheName) {
     var config = getConfig_();
-    return cacheName === config.staticCacheName || cacheName === config.runtimeCacheName;
+    return cacheName === config.staticCacheName || cacheName === config.runtimeCacheName ||
+      cacheName === (config.offlineCardCacheName || 'mesorogia-offline-cards-v2');
   }
 
   function isRuntimeCache_(cacheName) {
-    return String(cacheName || '').indexOf('mosurogia-test-runtime-') === 0 ||
-      cacheName === LEGACY_OFFLINE_CACHE_NAME;
+    return String(cacheName || '').startsWith(getNamespace_() + 'runtime-') ||
+      (getNamespace_() === 'mesorogia-' && cacheName === LEGACY_OFFLINE_CACHE_NAME);
   }
 
   function deleteCaches_(opts) {
@@ -34,16 +39,16 @@
 
     return window.caches.keys().then(function (cacheNames) {
       var targets = cacheNames.filter(function (cacheName) {
+        if (cacheName === (getConfig_().offlineCardCacheName || 'mesorogia-offline-cards-v2')) return false;
         if (opts.keepRuntime && isRuntimeCache_(cacheName)) {
           return false;
         }
 
         if (opts.all) {
-          return isMesorogiaCache_(cacheName) || cacheName === LEGACY_OFFLINE_CACHE_NAME;
+          return isMesorogiaCache_(cacheName);
         }
 
-        return (isMesorogiaCache_(cacheName) && !isCurrentManagedCache_(cacheName)) ||
-          cacheName === LEGACY_OFFLINE_CACHE_NAME;
+        return isMesorogiaCache_(cacheName) && !isCurrentManagedCache_(cacheName);
       });
 
       return Promise.all(targets.map(function (cacheName) {
@@ -60,7 +65,8 @@
     }
 
     return navigator.serviceWorker.getRegistrations().then(function (registrations) {
-      return Promise.all(registrations.map(function (registration) {
+      var scope = new URL('./', window.location.href).href;
+      return Promise.all(registrations.filter(function (registration) { return registration.scope === scope; }).map(function (registration) {
         return registration.unregister();
       }));
     });
@@ -72,7 +78,8 @@
     }
 
     return navigator.serviceWorker.getRegistrations().then(function (registrations) {
-      return Promise.all(registrations.map(function (registration) {
+      var scope = new URL('./', window.location.href).href;
+      return Promise.all(registrations.filter(function (registration) { return registration.scope === scope; }).map(function (registration) {
         if (!registration || typeof registration.update !== 'function') {
           return Promise.resolve();
         }
@@ -93,7 +100,7 @@
   function repairAndReload_(opts) {
     opts = opts || {};
     var version = getCurrentVersion_();
-    var markerKey = CACHE_REPAIR_PREFIX + ':' + version;
+    var markerKey = CACHE_REPAIR_PREFIX + ':' + getNamespace_() + ':' + version;
 
     try {
       localStorage.setItem(markerKey, String(Date.now()));
@@ -113,7 +120,7 @@
 
   function autoRepairOldCaches_() {
     var version = getCurrentVersion_();
-    var markerKey = CACHE_REPAIR_PREFIX + ':' + version;
+    var markerKey = CACHE_REPAIR_PREFIX + ':' + getNamespace_() + ':' + version;
 
     try {
       if (localStorage.getItem(markerKey)) {
@@ -149,7 +156,7 @@
   if (isLocalDev) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.getRegistrations().then(function (registrations) {
-        registrations.forEach(function (registration) {
+        registrations.filter(function (registration) { return registration.scope === new URL('./', window.location.href).href; }).forEach(function (registration) {
           registration.unregister();
         });
       });
@@ -157,7 +164,7 @@
       if (window.caches && typeof window.caches.keys === 'function') {
         window.caches.keys().then(function (cacheNames) {
           cacheNames.forEach(function (cacheName) {
-            if (cacheName.indexOf('mosurogia-test-') === 0) {
+            if (isMesorogiaCache_(cacheName) && cacheName !== (getConfig_().offlineCardCacheName || 'mesorogia-offline-cards-v2')) {
               window.caches.delete(cacheName);
             }
           });

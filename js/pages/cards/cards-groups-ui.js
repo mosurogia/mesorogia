@@ -49,33 +49,23 @@ function getStorageStatus_(groupSnapshot) {
   const state = status.state || 'local';
   const localUpdatedAt = state === 'local' ? (window.CardGroups?.getUpdatedAt?.() || '') : '';
   const lastSync = status.lastSync || (loggedIn ? readAccountLastSync_() : '') || localUpdatedAt;
+  const display = window.AccountCardGroupsSync?.getDisplayStatus?.(groupSnapshot);
+  if (display) return { ...display, title: buildDataSourceTitle_(lastSync, 'カードグループ') };
 
   if (status.syncing || status.state === 'syncing' || window.CardGroups?.canEdit?.() === false) {
-    return { label: 'アカウント確認中', modifier: 'syncing', title: buildDataSourceTitle_(lastSync, 'カードグループ') };
+    return { label: '同期確認中', modifier: 'syncing', title: buildDataSourceTitle_(lastSync, 'カードグループ') };
   }
   if (status.state === 'error') {
-    return { label: '連携失敗', modifier: 'error', title: buildDataSourceTitle_(lastSync, 'カードグループ') };
+    return { label: '同期エラー', modifier: 'error', title: buildDataSourceTitle_(lastSync, 'カードグループ') };
   }
 
   return loggedIn && (status.source === 'account' || status.state === 'account')
     ? { label: 'アカウント連携中', modifier: 'account', title: buildDataSourceTitle_(lastSync, 'カードグループ') }
-    : { label: 'ローカル保存', modifier: 'local', title: buildDataSourceTitle_(lastSync, 'カードグループ') };
+    : { label: '端末内保存', modifier: 'local', title: buildDataSourceTitle_(lastSync, 'カードグループ') };
 }
 
 function readAccountLastSync_() {
   try { return localStorage.getItem('appDataAccountLastSync') || ''; } catch { return ''; }
-}
-
-function getMobileSaveLabel_(loggedIn, groupSnapshot) {
-  const status = window.AccountCardGroupsSync?.getStatus?.(groupSnapshot) || {};
-  if (status.state === 'error') return '同期エラー';
-  if (status.syncing || status.state === 'syncing' || window.CardGroups?.canEdit?.() === false) return '同期確認中';
-  if (status.confirmationPending) return '同期確認待ち';
-  if (loggedIn && status.linked === true) {
-    if (status.pending) return 'アカウントへ保存待ち';
-    return status.state === 'account' ? 'アカウントと同期' : '同期確認待ち';
-  }
-  return '端末内保存';
 }
 
 function formatDataSourceUpdatedAt_(value) {
@@ -196,7 +186,7 @@ function openGroupOrderDialog_() {
       const sortedCodes = window.sortCardCodes?.(cardCodes, window.cardMap || {}) || cardCodes;
       const miniCodes = sortedCodes.slice(0, 6);
       return `<li class="cg-order-entry" data-order-group="${escapeHtml_(id)}"><div class="cg-order-card-info"><div class="cg-order-label"><span class="cg-order-name" title="${escapeHtml_(group?.name || '')}">${escapeHtml_(group?.name || '')}${fixed ? '<small> 固定</small>' : ''}</span><span class="cg-order-count">${sumGroupCards_(group?.cards)}枚</span></div>
-        <div class="cg-order-thumbs" aria-label="グループ内カードの簡易表示">${miniCodes.length ? miniCodes.map(cd => `<img src="img/${escapeHtml_(window.normCd5 ? window.normCd5(cd) : String(cd).padStart(5, '0'))}.webp" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/00000.webp';"/>`).join('') : '<span class="cg-order-empty">カードなし</span>'}${sortedCodes.length > miniCodes.length ? `<span class="cg-order-more">+${sortedCodes.length - miniCodes.length}</span>` : ''}</div></div>
+        <div class="cg-order-thumbs" aria-label="グループ内カードの簡易表示">${miniCodes.length ? miniCodes.map(cd => `<img src="img/cards/${escapeHtml_(window.normCd5 ? window.normCd5(cd) : String(cd).padStart(5, '0'))}.webp" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='img/cards/00000.webp';"/>`).join('') : '<span class="cg-order-empty">カードなし</span>'}${sortedCodes.length > miniCodes.length ? `<span class="cg-order-more">+${sortedCodes.length - miniCodes.length}</span>` : ''}</div></div>
         <button type="button" data-order-id="${escapeHtml_(id)}" data-order-direction="-1" aria-label="${escapeHtml_(groups[id]?.name || '')}を上へ"${fixed || index <= 0 ? ' disabled' : ''}>↑</button>
         <button type="button" data-order-id="${escapeHtml_(id)}" data-order-direction="1" aria-label="${escapeHtml_(groups[id]?.name || '')}を下へ"${fixed || index >= context.draftIds.length - 1 ? ' disabled' : ''}>↓</button>
         <button type="button" class="cg-order-delete" data-order-delete="${escapeHtml_(id)}" aria-label="${escapeHtml_(group?.name || '')}を削除予定にする" title="削除予定にする"${fixed || group?.fixed || group?.autoLocked ? ' disabled' : ''}>${GROUP_DELETE_ICON_}</button></li>`;
@@ -307,12 +297,12 @@ window.__CardGroupsUI.createFromResults = function () {
     const item = document.createElement('li');
     const image = document.createElement('img');
     const card = (window.cardMap || {})[cd] || (window.allCardsMap || {})[cd];
-    image.src = `img/${encodeURIComponent(cd)}.webp`;
+    image.src = `img/cards/${encodeURIComponent(cd)}.webp`;
     image.alt = card?.name || `カード ${cd}`;
     image.title = image.alt;
     image.loading = 'lazy';
     image.decoding = 'async';
-    image.onerror = () => { image.onerror = null; image.src = 'img/00000.webp'; };
+    image.onerror = () => { image.onerror = null; image.src = 'img/cards/00000.webp'; };
     item.appendChild(image);
     fragment.appendChild(item);
   });
@@ -475,7 +465,7 @@ function renderSidebar_() {
         ${groups.map(g => rowHtml_(g, st)).join('')}
     </div>
 
-    <button type="button" class="cg-add" id="cg-sidebar-add">＋ グループを追加</button>
+    <button type="button" class="cg-add" id="cg-sidebar-add">＋ グループ追加</button>
     <div class="cg-limit" id="cg-sidebar-limit" style="display:none;"></div>
     `;
 
@@ -495,7 +485,7 @@ function renderSidebar_() {
       head?.append(tools);
     }
 
-    // スマホはアカウントと管理ボタンを一覧末尾のツール枠に置く。
+    // スマホはアカウントと管理ボタンを一覧先頭のツール枠に置く。
     if (window.matchMedia('(max-width: 900px)').matches) {
       const list = qs('#cg-sidebar-list', host);
       const tools = document.createElement('div');
@@ -504,12 +494,12 @@ function renderSidebar_() {
       authButton.type = 'button';
       authButton.className = 'cg-tools-auth' + (loggedIn ? ' account-settings-action' : '');
       const authLabel = loggedIn ? 'アカウント設定' : 'ログイン・新規登録';
-      const saveLabel = getMobileSaveLabel_(loggedIn, st);
+      const saveLabel = storageStatus.label;
       authButton.textContent = authLabel;
       const authRow = document.createElement('div');
       authRow.className = 'cg-tools-auth-row';
       const saveStatus = document.createElement('span');
-      const badgeModifier = saveLabel === '端末内保存' ? 'local' : saveLabel === 'アカウントと同期' ? 'account' : saveLabel === '同期エラー' ? 'error' : 'syncing';
+      const badgeModifier = storageStatus.modifier;
       saveStatus.className = `cg-tools-save-status data-source-badge is-${badgeModifier}`;
       saveStatus.textContent = saveLabel;
       saveStatus.title = saveLabel;
@@ -531,7 +521,7 @@ function renderSidebar_() {
       addButton.textContent = '＋グループ追加';
       toolActions.append(addButton, orderButton);
       tools.append(authRow, toolActions);
-      list.appendChild(tools);
+      list.prepend(tools);
       requestAnimationFrame(() => { if (list.isConnected) list.scrollLeft = previousScrollLeft; });
     }
     const editTargetId = st.editingId || uiSelectedId || st.activeId;
@@ -633,8 +623,8 @@ function rowHtml_(g, st) {
             : `
               ${miniCds.map((cd, i) => `
                 <span class="cg-mini-card" style="--i:${i}">
-                  <img src="img/${escapeHtml_(cd)}.webp" alt="" loading="lazy" decoding="async"
-                    onerror="this.onerror=null;this.src='img/00000.webp';" />
+                  <img src="img/cards/${escapeHtml_(cd)}.webp" alt="" loading="lazy" decoding="async"
+                    onerror="this.onerror=null;this.src='img/cards/00000.webp';" />
                 </span>
               `).join('')}
               ${more ? `<span class="cg-mini-more">+${more}</span>` : ``}

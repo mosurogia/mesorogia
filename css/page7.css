@@ -348,6 +348,19 @@ details.info-calendar-card {
     margin-block-start: 14px;
 }
 
+/* 狭い画面では月間カレンダーの下にイベント・販売一覧を並べる。 */
+@media (max-width: 1024px) {
+    .info-calendar-panel > .home-event-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .info-calendar-panel .home-event-calendar-inline {
+        display: block;
+    }
+}
+
 .info-calendar-toggle:focus-visible,
 .info-directory .info-action-card__link:focus-visible {
     outline: 2px solid var(--info-button-background-hover);

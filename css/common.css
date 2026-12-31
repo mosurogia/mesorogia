@@ -96,6 +96,9 @@
     /*Kパック：深い青緑とターコイズ*/
     --pack-k-rgb: 20, 86, 94;
     --pack-k-accent-rgb: 86, 224, 200;
+    /* Lパック：ショコラとシャンパン */
+    --pack-l-rgb: 114, 76, 47;
+    --pack-l-accent-rgb: 244, 206, 125;
     /* 特殊：ダークパープル（異質・限定感） */
     --pack-special-rgb: 200, 170, 70;
     --pack-special-accent-rgb: 255, 220, 120;
@@ -469,7 +472,7 @@ button,
     --header-nav-font-size: clamp(1rem, 2vw, 1.6rem);
 
     height: 3.5rem;
-    background-image: url("../img/header.webp");
+    background-image: url("../img/backgrounds/header.webp");
     background-repeat: repeat-x;
     /* 横方向に繰り返し */
     background-size: auto 55px;
@@ -2095,7 +2098,7 @@ footer a:hover {
             rgba(20, 17, 31, .96) 0%,
             rgba(51, 35, 88, .94) 40%,
             rgba(25, 22, 46, .96) 100%),
-        url("../img/header.webp") center / auto 55px repeat-x;
+        url("../img/backgrounds/header.webp") center / auto 55px repeat-x;
 
     border-top: 1px solid rgba(245, 214, 139, .42);
     border-bottom: 1px solid rgba(148, 128, 255, .38);
@@ -2136,7 +2139,7 @@ footer a:hover {
             rgba(var(--pack-k-rgb), .98) 0%,
             rgba(18, 56, 64, .96) 42%,
             rgba(8, 31, 39, .97) 100%),
-        url("../img/header.webp") center / auto 55px repeat-x;
+        url("../img/backgrounds/header.webp") center / auto 55px repeat-x;
     border-top-color: rgba(var(--pack-k-accent-rgb), .62);
     border-bottom-color: rgba(var(--pack-k-rgb), .78);
 }
@@ -2408,6 +2411,57 @@ footer a:hover {
     }
 }
 
+/* Lパックの新カード告知 */
+.home-event-banner--curiosities {
+    background: linear-gradient(100deg, #352323 0%, #68432f 52%, #3f2a22 100%);
+    border-top-color: #f3cf83;
+    border-bottom-color: #bc8950;
+}
+
+.home-event-banner--curiosities::before {
+    background: radial-gradient(ellipse at 35% 45%, rgba(255, 214, 139, .20), transparent 70%);
+}
+
+.home-event-banner--curiosities::after {
+    width: min(48%, 420px);
+    background: url("../img/パック/land-of-curiosities.jpg") right 34% / 180% auto no-repeat;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 48%);
+}
+
+.home-event-banner--curiosities .home-event-banner__text {
+    max-width: 100%;
+}
+
+.home-event-banner--curiosities .home-event-banner__text > span {
+    color: #ffdfa0;
+}
+
+.home-event-banner--curiosities .home-event-banner__text strong {
+    color: #fff5d8;
+    text-shadow: 0 2px 4px #362019, 0 0 14px rgba(255, 214, 139, .35);
+}
+
+.home-event-banner--curiosities .home-event-banner__text small {
+    background: linear-gradient(135deg, #ffdc8c, #fff6d8);
+    border-color: #bc8950;
+    color: #392519;
+}
+
+@media (max-width: 768px) {
+    .home-event-banner--curiosities::after {
+        width: min(42%, 220px);
+    }
+}
+
+@media (max-width: 480px) {
+    .home-event-banner--curiosities::after {
+        width: min(42%, 126px);
+    }
+    .home-event-banner--curiosities .home-event-banner__text small {
+        font-size: .66rem;
+    }
+}
+
 /* 大型調整アップデートの告知 */
 .home-event-banner--adjustment .home-event-banner__text {
     width: 100%;
@@ -2426,18 +2480,25 @@ footer a:hover {
 
 @media (max-width: 768px) {
     .home-event-banner--adjustment .home-event-banner__text {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "eyebrow" "title" "action";
-        gap: 5px;
+        grid-template-areas:
+            "title title"
+            "eyebrow action";
+        gap: 3px 8px;
+        padding: 3px 10px;
+    }
+
+    .home-event-banner--adjustment .home-event-banner__text strong {
+        font-size: clamp(13px, 3.8vw, 18px);
     }
 
     .home-event-banner--adjustment .home-event-banner__text > span {
-        font-size: 11px;
+        font-size: 10px;
     }
 
     .home-event-banner--adjustment .home-event-banner__text small {
-        font-size: 11px;
-        padding: 5px 10px;
+        justify-self: end;
+        font-size: 10px;
+        padding: 2px 7px;
     }
 }
 
@@ -2456,7 +2517,7 @@ footer a:hover {
     color: #fff;
     background:
         linear-gradient(90deg, rgba(0, 0, 0, .88), rgba(15, 18, 28, .94)),
-        url("../img/header.webp");
+        url("../img/backgrounds/header.webp");
     background-size: auto 58px;
     background-position: center;
 
@@ -3031,26 +3092,26 @@ body.is-pwa-standalone .deckcode-modal {
 .bottom-tab-menu[data-menu-key="cards"] button:nth-child(1) {
     background-image:
         linear-gradient(rgba(0, 0, 0, .38), rgba(0, 0, 0, .38)),
-        url("../img/chekertab1.webp");
+        url("../img/backgrounds/chekertab1.webp");
 }
 
 .bottom-tab-menu[data-menu-key="cards"] button:nth-child(2) {
     background-image:
         linear-gradient(rgba(0, 0, 0, .38), rgba(0, 0, 0, .38)),
-        url("../img/chekertab2.webp");
+        url("../img/backgrounds/chekertab2.webp");
 }
 
 /* デッキ：構築 / 投稿 */
 .bottom-tab-menu[data-menu-key="deckmaker"] button:nth-child(1) {
     background-image:
         linear-gradient(rgba(0, 0, 0, .38), rgba(0, 0, 0, .38)),
-        url("../img/makertab1.webp");
+        url("../img/backgrounds/makertab1.webp");
 }
 
 .bottom-tab-menu[data-menu-key="deckmaker"] button:nth-child(2) {
     background-image:
         linear-gradient(rgba(0, 0, 0, .38), rgba(0, 0, 0, .38)),
-        url("../img/makertab2.webp");
+        url("../img/backgrounds/makertab2.webp");
 }
 
 .app-bottom-nav-menu-icon {

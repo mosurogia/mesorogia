@@ -272,7 +272,7 @@
         const card = document.createElement('div');
         card.className = 'deckpeek-card';
         card.innerHTML = `
-          <img src="img/${code}.webp" alt="">
+          <img src="img/cards/${code}.webp" alt="">
           <div class="count-badge">x${Number(item.count) || 1}</div>
         `;
         grid.appendChild(card);
@@ -462,11 +462,11 @@
     const auth = window.Auth || {};
     const loggedIn = !!(auth.token && auth.user && auth.verified);
     if (loggedIn) {
-      el.innerHTML = '<a class="saved-deck-match-link-btn" href="match-results.html">戦績ページへ</a>';
+      el.innerHTML = '<a class="saved-deck-match-link-btn" href="match-results.html"><img src="img/icons/header_icon_4.webp" alt="" width="16" height="16">戦績ページへ</a>';
       return;
     }
 
-    el.innerHTML = '<button type="button" class="saved-deck-match-link-btn" disabled title="ログイン後に出せます">戦績ページへ</button>';
+    el.innerHTML = '<button type="button" class="saved-deck-match-link-btn" disabled title="ログイン後に出せます"><img src="img/icons/header_icon_4.webp" alt="" width="16" height="16">戦績ページへ</button>';
   }
 
   function renderSavedDeckAuthActions_() {
@@ -517,7 +517,7 @@
   // 表示（1件のHTML）
   // ------------------------------
   function generateDeckLayout_(deckData, index) {
-    let cardImg   = 'img/10001.webp';
+    let cardImg   = 'img/cards/10001.webp';
     let deckName  = '名称未設定';
     let count     = 'デッキ0枚';
     let typeCount = `
@@ -560,7 +560,7 @@
 
       if (deckData.m) {
         const cd5 = window.normCd5 ? window.normCd5(deckData.m) : String(deckData.m).padStart(5, '0');
-        cardImg = 'img/' + (cd5 || '00000') + '.webp';
+        cardImg = 'img/cards/' + (cd5 || '00000') + '.webp';
       }
 
       savedDate = deckData.date ? deckData.date : '';

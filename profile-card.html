@@ -2,7 +2,6 @@
 <html lang="ja">
 
 <head>
-    <meta name="robots" content="noindex">
     <!-- ===== 基本設定 ===== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -21,7 +20,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="モスロギア">
     <meta property="og:url" content="https://mosurogia.github.io/mesorogia-cards/profile-card.html">
-    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/profile-cardOGP.png">
+    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/profile-card-preview.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -31,12 +30,12 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="メソロギア 自己紹介カード｜モスロギア">
     <meta name="twitter:description" content="推しカードやプレイスタイルをまとめて、自分だけの自己紹介カードを作れます。">
-    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/profile-cardOGP.png">
+    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/profile-card-preview.png">
     <meta name="twitter:image:alt" content="モスロギア メソロギア自己紹介カード">
 
     <!-- ===== スタイル ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-12-08-sidebar-tools-001">
-    <link rel="stylesheet" href="css/common-page124.css?v=2026-09-07-002">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-31-l-pack-images-001">
+    <link rel="stylesheet" href="css/common-page124.css?v=2026-12-31-l-pack-images-001">
     <link rel="stylesheet" href="css/page9.css?v=2026-12-07-error-ui-001">
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 </head>
@@ -50,10 +49,10 @@
             </a>
         </div>
         <nav class="header-nav">
-            <a href="cards.html"><img src="img/header_icon_1.webp" alt=""><span>図鑑</span></a>
-            <a href="deckmaker.html"><img src="img/header_icon_2.webp" alt=""><span>デッキメーカー</span></a>
-            <a href="deck-post.html"><img src="img/header_icon_3.webp" alt=""><span>デッキ投稿</span></a>
-            <a class="header-nav-tier" href="tier.html"><img src="img/header_icon_5.webp" alt=""><span>Tier表</span></a>
+            <a href="cards.html"><img src="img/icons/header_icon_1.webp" alt=""><span>図鑑</span></a>
+            <a href="deckmaker.html"><img src="img/icons/header_icon_2.webp" alt=""><span>デッキメーカー</span></a>
+            <a href="deck-post.html"><img src="img/icons/header_icon_3.webp" alt=""><span>デッキ投稿</span></a>
+            <a class="header-nav-tier" href="tier.html"><img src="img/icons/header_icon_5.webp" alt=""><span>Tier表</span></a>
         </nav>
         <div class="header-actions">
             <div class="header-dropdown header-explore-menu" data-header-dropdown>
@@ -158,7 +157,7 @@
                                             <span>基本アイコンを使う</span>
                                         </button>
                                         <label class="profile-avatar-file-button">
-                                            <img class="profile-avatar-file-icon" src="img/profile-card-image-upload.png" alt="" aria-hidden="true">
+                                            <img class="profile-avatar-file-icon" src="img/profile/profile-card-image-upload.png" alt="" aria-hidden="true">
                                             <span>自分の画像を選ぶ</span>
                                             <input id="profile-avatar-file" class="profile-avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
                                         </label>
@@ -189,7 +188,7 @@
                                 <input id="profile-favorite-card" type="hidden" value="90003">
                             </label>
                             <button type="button" class="profile-card-media-card-preview-button" id="profile-favorite-card-media-open" aria-haspopup="dialog" aria-label="推しカードを選択">
-                                <img class="profile-card-media-card-preview" id="profile-favorite-card-media-preview" src="img/90003.webp" alt="推しカードのプレビュー">
+                                <img class="profile-card-media-card-preview" id="profile-favorite-card-media-preview" src="img/cards/90003.webp" alt="推しカードのプレビュー">
                             </button>
                         </div>
                     </div>
@@ -291,21 +290,21 @@
                 <div class="profile-card-preview-wrap" id="profile-card-preview-wrap">
                     <div class="profile-card-preview-stage" id="profile-card-preview-stage">
                       <article class="profile-card-canvas" id="profile-card-canvas" data-race="">
-                        <img class="profile-card-canvas__emblem" id="profile-card-emblem" src="img/profile-emblem.svg?v=2026-12-07-emblem-rings-001" alt="" aria-hidden="true">
+                        <img class="profile-card-canvas__emblem" id="profile-card-emblem" src="img/profile/profile-emblem.svg?v=2026-12-07-emblem-rings-001" alt="" aria-hidden="true">
                         <div class="profile-card-canvas__brand">MESOROGIA PLAYER CARD</div>
                         <div class="profile-card-canvas__identity">
                             <div class="profile-card-canvas__avatar"><img id="profile-avatar-preview" src="img/appicon_1024.webp" alt="設定したアイコン画像"></div>
                             <div>
                                 <div class="profile-card-canvas__identity-name-row">
                                     <h3 id="profile-player-name-preview">神託者</h3>
-                                    <p class="profile-card-canvas__x-account" id="profile-card-x-account-preview" hidden><img class="profile-card-canvas__x-logo" id="profile-card-x-logo" src="img/x-logo.svg" alt="" aria-hidden="true"><span id="profile-card-x-account-value"></span></p>
+                                    <p class="profile-card-canvas__x-account" id="profile-card-x-account-preview" hidden><img class="profile-card-canvas__x-logo" id="profile-card-x-logo" src="img/icons/x-logo.svg" alt="" aria-hidden="true"><span id="profile-card-x-account-value"></span></p>
                                 </div>
                                 <p id="profile-started-at-preview" hidden></p>
                             </div>
                         </div>
                         <div class="profile-card-canvas__body">
                             <div class="profile-card-canvas__favorite-card">
-                                <img id="profile-favorite-card-preview" src="img/90003.webp" alt="推しカード">
+                                <img id="profile-favorite-card-preview" src="img/cards/90003.webp" alt="推しカード">
                             </div>
                             <div class="profile-card-canvas__facts">
                                 <p><span>好きな種族</span><strong id="profile-favorite-race-preview">未設定</strong></p>
@@ -453,21 +452,22 @@
     <script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
     <script src="js/common/account/auth-core.js?v=2026-10-26-name-rules-001"></script>
     <script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
-    <script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
+    <script src="js/common/account/account.js?v=2026-12-16-image-folders-001"></script>
     <script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
-    <script src="js/common/account/account-data-manager.js?v=2026-10-09-001"></script>
-    <script src="js/common/core/card-core.js?v=2026-12-08-card-images-001"></script>
+    <script src="js/common/pwa/offline-cards.js?v=2026-12-31-offline-cards-002"></script>
+    <script src="js/common/account/account-data-manager.js?v=2026-12-31-offline-cards-002"></script>
+    <script src="js/common/core/card-core.js?v=2026-12-16-dated-card-archives-001"></script>
     <script src="js/common/core/card-sort.js?v=2026-11-01-row-display-order-001"></script>
-    <script src="js/common/card/card-pick-modal.js?v=2026-07-18-001"></script>
+    <script src="js/common/card/card-pick-modal.js?v=2026-12-16-image-folders-001"></script>
     <script src="js/common/core/app-helpers.js?v=2026-10-25-004"></script>
-    <script src="js/common/ui/header-menu.js?v=2026-12-08-history-001"></script>
+    <script src="js/common/ui/header-menu.js?v=2026-12-16-image-folders-001"></script>
     <script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
     <script src="js/pages/deck-post/deck-post-api.js?v=2026-10-27-profile-activity-default-002"></script>
     <script src="js/pages/profile-card/profile-card-activity.js?v=2026-11-06-activity-units-002"></script>
     <script src="js/pages/profile-card/profile-card-page.js?v=2026-12-07-error-ui-001"></script>
-    <script src="js/common/pwa/cache-config.js?v=2026-12-08-profile-entry-icon-001"></script>
-    <script src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
-    <script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
+    <script src="js/common/pwa/cache-config.js?v=2026-12-31-offline-cards-002"></script>
+    <script src="js/common/pwa/install-ui.js?v=2026-12-16-image-folders-001"></script>
+    <script src="js/common/pwa/register.js?v=2026-12-31-offline-cards-002"></script>
 </body>
 
 </html>

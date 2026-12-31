@@ -1,9 +1,11 @@
-var SW_BUILD_VERSION = '2026-12-11-test-sync-001';
+var SW_BUILD_VERSION = '2026-12-31-offline-cards-002';
 importScripts('./js/common/pwa/cache-config.js?v=' + SW_BUILD_VERSION);
 
 var config = self.MESOROGIA_PWA_CACHE_CONFIG;
 var staticCacheName = config.staticCacheName;
 var runtimeCacheName = config.runtimeCacheName;
+var offlineCardCacheName = config.offlineCardCacheName;
+var cacheNamespace = config.cacheNamespace || 'mesorogia-';
 var managedCacheNames = [staticCacheName, runtimeCacheName];
 var isLocalDev = self.location.hostname === 'localhost' ||
   self.location.hostname === '127.0.0.1' ||
@@ -29,7 +31,7 @@ self.addEventListener('activate', function (event) {
       caches.keys().then(function (cacheNames) {
         return Promise.all(
           cacheNames.map(function (cacheName) {
-            if (cacheName.indexOf('mosurogia-test-') === 0) {
+            if (cacheName.indexOf(cacheNamespace) === 0 && cacheName !== offlineCardCacheName) {
               return caches.delete(cacheName);
             }
             return Promise.resolve();
@@ -46,10 +48,10 @@ self.addEventListener('activate', function (event) {
     caches.keys().then(function (cacheNames) {
       return Promise.all(
         cacheNames.map(function (cacheName) {
-          if (cacheName.indexOf('mosurogia-test-static-') === 0 && cacheName !== staticCacheName) {
+          if (cacheName.indexOf(cacheNamespace + 'static-') === 0 && cacheName !== staticCacheName) {
             return caches.delete(cacheName);
           }
-          if (cacheName.indexOf('mosurogia-test-runtime-') === 0 && cacheName !== runtimeCacheName) {
+          if (cacheName.indexOf(cacheNamespace + 'runtime-') === 0 && cacheName !== runtimeCacheName) {
             return caches.delete(cacheName);
           }
           return Promise.resolve();
@@ -81,6 +83,12 @@ self.addEventListener('fetch', function (event) {
     return;
   }
 
+  // 明示的なオフライン保存ではネットワークの最新応答を取得する。
+  if (requestUrl.origin === self.location.origin && event.request.headers.get('X-Mesorogia-Offline-Save') === '1') {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
   if (event.request.mode === 'navigate') {
     event.respondWith(networkFirst(event.request, true, config.navigationNetworkTimeoutMs, { useCacheOnTimeout: false }));
     return;
@@ -101,7 +109,18 @@ self.addEventListener('fetch', function (event) {
   }
 
   if (isCardImage(requestUrl)) {
-    event.respondWith(staleWhileRevalidate(event.request));
+    if (/\/img\/\d{5}\.webp$/.test(requestUrl.pathname)) {
+      requestUrl.pathname = requestUrl.pathname.replace(/\/img\/(\d{5}\.webp)$/, '/img/cards/$1');
+    }
+    var currentRequest = new Request(requestUrl.href, { credentials: event.request.credentials });
+    // 画像版が同一のハッシュなら、保存済みの画像を即時利用する。
+    if (/^[0-9a-f]{16}$/i.test(requestUrl.searchParams.get('v') || '')) {
+      event.respondWith(versionedCardImage(currentRequest));
+    } else {
+      event.respondWith(staleWhileRevalidate(currentRequest).then(function (response) {
+        return response && response.ok ? response : savedUnversionedImage(currentRequest);
+      }));
+    }
     return;
   }
 
@@ -138,11 +157,11 @@ function shouldUseNetworkFirstAsset(url) {
 }
 
 function isCardDataJson(url) {
-  return /\/public\/(?:cards_latest|cards_latest\.meta|cards_versions|card_image_versions|packs|cv|environments|home-data)\.json$/.test(url.pathname);
+  return /\/public\/(?:cards_latest|cards_latest\.meta|cards_versions|card_image_versions|card_adjustments|packs|cv|environments|home-data)\.json$/.test(url.pathname);
 }
 
 function isCardImage(url) {
-  return /\/img\/(?:\d{5}|00000)\.webp$/.test(url.pathname);
+  return /\/img\/(?:cards\/)?\d{5}\.webp$/.test(url.pathname);
 }
 
 function shouldUseNetworkFirst(url) {
@@ -167,6 +186,52 @@ function cacheFirst(request) {
   });
 }
 
+// 手動保存専用キャッシュは、保存画像の版を厳密に照合する。
+function savedCardMatch(request) {
+  if (!offlineCardCacheName) return Promise.resolve(undefined);
+  return caches.has(offlineCardCacheName).then(function (exists) {
+    return exists ? caches.open(offlineCardCacheName).then(function (cache) { return cache.match(request); }) : undefined;
+  });
+}
+
+function versionedCardImage(request) {
+  return savedCardMatch(request).then(function (saved) {
+    return saved || caches.match(request);
+  }).then(function (cached) {
+    if (cached && cached.ok) return cached;
+    return fetch(request).then(function (response) { return putRuntimeCache(request, response); });
+  }).catch(function () { return Response.error(); });
+}
+
+function savedUnversionedImage(request) {
+  var url = new URL(request.url);
+  var match = url.pathname.match(/\/img\/cards\/(\d{5})\.webp$/);
+  return savedCardMatch(new URL('./public/card_image_versions.json', self.registration.scope).href).then(function (response) {
+    if (!response || !match) return undefined;
+    return response.json().then(function (manifest) {
+      var hash = manifest.cards && manifest.cards[match[1]] && manifest.cards[match[1]].current && manifest.cards[match[1]].current.sha256;
+      if (!hash) return savedCardMatch(request);
+      url.search = '?v=' + hash.slice(0, 16);
+      return savedCardMatch(url.href);
+    });
+  }).then(function (cached) { return cached || Response.error(); }).catch(function () { return Response.error(); });
+}
+
+function offlineFallbackMatch(request) {
+  return savedCardMatch(request).then(function (saved) {
+    if (saved) return saved;
+    var url = new URL(request.url);
+    if (url.origin === self.location.origin &&
+        (isCardDataJson(url) || /\.html$/.test(url.pathname))) {
+      url.search = '';
+      return savedCardMatch(url.href).then(function (canonical) {
+        return canonical || caches.match(request).then(function (exact) { return exact || caches.match(url.href); });
+      });
+    }
+    return caches.match(request);
+  });
+}
+
 function staleWhileRevalidate(request) {
   var fetchPromise = fetch(request).then(function (networkResponse) {
     return putRuntimeCache(request, networkResponse);
@@ -188,7 +253,7 @@ function networkFirst(request, useFallbackPage, timeoutMs, opts) {
 
   if (!timeoutMs || timeoutMs <= 0) {
     return fetchPromise.catch(function () {
-      return caches.match(request).then(function (cachedResponse) {
+      return offlineFallbackMatch(request).then(function (cachedResponse) {
         if (cachedResponse) {
           return cachedResponse;
         }
@@ -215,7 +280,7 @@ function networkFirst(request, useFallbackPage, timeoutMs, opts) {
 
     if (!useCacheOnTimeout) {
       return fetchPromise.catch(function () {
-        return caches.match(request).then(function (cachedResponse) {
+        return offlineFallbackMatch(request).then(function (cachedResponse) {
           if (cachedResponse) {
             return cachedResponse;
           }
@@ -229,7 +294,7 @@ function networkFirst(request, useFallbackPage, timeoutMs, opts) {
       });
     }
 
-    return caches.match(request).then(function (cachedResponse) {
+    return offlineFallbackMatch(request).then(function (cachedResponse) {
       if (cachedResponse) {
         return cachedResponse;
       }
@@ -243,7 +308,7 @@ function networkFirst(request, useFallbackPage, timeoutMs, opts) {
       return fetchPromise;
     });
   }).catch(function () {
-    return caches.match(request).then(function (cachedResponse) {
+    return offlineFallbackMatch(request).then(function (cachedResponse) {
       if (cachedResponse) {
         return cachedResponse;
       }

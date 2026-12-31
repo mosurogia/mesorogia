@@ -1855,6 +1855,11 @@ button.tier-guide-rank-change:focus-visible {
     --pack-stroke: rgba(var(--pack-k-accent-rgb), .7);
 }
 
+#cardDetailDrawer .carddetail-pack[data-pack="L"] {
+    --pack-bg: var(--pack-l-rgb);
+    --pack-stroke: rgba(var(--pack-l-accent-rgb), .7);
+}
+
 #cardDetailDrawer .carddetail-pack[data-pack="SPECIAL"] {
     --pack-bg: var(--pack-special-rgb);
     --pack-stroke: rgba(var(--pack-special-accent-rgb), .7);

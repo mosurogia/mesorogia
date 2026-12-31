@@ -225,6 +225,8 @@
 .history-entry[data-pack="illustrated-illusion"] { --history-pack-rgb: var(--pack-i-rgb); }
 .history-entry[data-pack="juggernaut-incarnate"] { --history-pack-rgb: var(--pack-j-rgb); }
 .history-entry[data-pack="kryptos-of-the-abyss"] { --history-pack-rgb: var(--pack-k-rgb); }
+
+.history-entry[data-pack="land-of-curiosities"] { --history-pack-rgb: var(--pack-l-rgb); }
 .history-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--history-muted); font-size: .82rem; font-weight: 700; }
 .history-type, .history-status { display: inline-block; padding: 3px 9px; border-radius: 99px; background: #e9eeff; color: #2c428a; }
 .history-type--adjustment { background: #ffeddc; color: #763b12; }
@@ -261,6 +263,7 @@
     gap: 5px;
 }
 .history-adjustment-thumb {
+    position: relative;
     display: block;
     width: clamp(38px, 12vw, 56px);
     padding: 0;
@@ -276,6 +279,17 @@
     object-fit: contain;
     border-radius: 4px;
 }
+/* ミニカードでは未更新の案内だけを画像上部に小さく重ねる。 */
+.history-adjustment-thumb .card-image-update-badge {
+    top: 3px;
+    transform: translateX(-50%);
+    max-width: calc(100% - 2px);
+    padding: 2px 1px;
+    font-size: clamp(6px, 1.5vw, 8px);
+    line-height: 1.2;
+    white-space: nowrap;
+}
+.history-adjustment-thumb .card-image-update-badge > :nth-child(2) { display: none; }
 .history-adjustment-more {
     min-height: 44px;
     padding: 2px 5px;
@@ -361,6 +375,7 @@
     scrollbar-color: #a0afcc transparent;
 }
 .history-tile {
+    position: relative;
     appearance: none;
     display: block;
     flex: 0 0 clamp(58px, 18vw, 92px);
@@ -415,7 +430,6 @@
 .history-side-title--after { background: #e4e9f2; }
 .history-figure { position: relative; width: min(100%, 112px); margin: 0 auto; }
 .history-figure img { display: block; width: 100%; aspect-ratio: 104 / 130; object-fit: contain; }
-.history-figure .card-image-update-badge > :nth-child(2) { display: none; }
 .history-stat { margin: 0; padding: 4px 6px; background: #f0f3f9; border-radius: 5px; text-align: center; font-weight: 700; font-size: .85rem; }
 .history-changed { background: #ffedc8; color: #56320a; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .history-effect { min-width: 0; margin: 0; padding: 7px; background: #fff; border: 1px solid #d8e0ed; border-radius: 6px; font-size: clamp(.8rem, 2.75vw, .94rem); line-height: 1.58; overflow-wrap: anywhere; }

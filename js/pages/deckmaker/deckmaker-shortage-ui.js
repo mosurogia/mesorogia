@@ -199,9 +199,9 @@ function showCardPreviewAt(x, y, cd) {
     const box = document.getElementById('card-preview-pop');
     const img = box.querySelector('img');
     const cd5 = window.normCd5 ? window.normCd5(cd) : String(cd).slice(0,5);
-    const src = `img/${cd5}.webp`;
+    const src = `img/cards/${cd5}.webp`;
     img.onload = null;
-    img.onerror = () => { img.onerror = null; img.src = 'img/00000.webp'; };
+    img.onerror = () => { img.onerror = null; img.src = 'img/cards/00000.webp'; };
     img.src = src;
     const PAD = 8;
     const vw = window.innerWidth, vh = window.innerHeight;

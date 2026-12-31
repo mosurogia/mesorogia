@@ -188,13 +188,21 @@
     return { src: info?.sha256 ? `${path}?v=${info.sha256.slice(0, 16)}` : path, info };
   }
 
+  // 投稿データや過去のカードJSONに残る旧URLを読み替える。
+  function normalizeCardAssetPath(src) {
+    const value = String(src || '').trim();
+    return value.replace(/^(?:(?:https?:\/\/mosurogia\.github\.io)?\/mesorogia-cards\/|\.\/)?img\/(\d{5}\.webp)(?=$|[?#])/i, 'img/cards/$1');
+  }
+
+  window.normalizeCardAssetPath = normalizeCardAssetPath;
+
   function resolveCardImage(cardOrCd, options = {}) {
     const card = (cardOrCd && typeof cardOrCd === 'object') ? cardOrCd : null;
     const cd = normalizeCd5ForCore_(card ? (card.cd ?? card.id) : cardOrCd);
-    const fallback = String(options.fallbackSrc || 'img/00000.webp');
+    const fallback = String(options.fallbackSrc || 'img/cards/00000.webp');
     if (!cd) return { primary: { src: fallback }, normal: { src: fallback } };
 
-    const normalPath = `img/${cd}.webp`;
+    const normalPath = `img/cards/${cd}.webp`;
     const entry = cardImageVersions?.[cd];
     const normal = versionedCardImage(normalPath, entry?.current);
     const explicit = card?.image_path || card?.imagePath || card?.img || card?.image;
@@ -207,21 +215,29 @@
       card?.hasPreAdjustmentImage === true ||
       card?.is_latest === false;
     const legacyPath = `img/調整前/${cd}.webp`;
-    const path = explicit ? String(explicit) : preferPreAdjustment ? legacyPath : normalPath;
+    const path = explicit ? normalizeCardAssetPath(explicit) : preferPreAdjustment ? legacyPath : normalPath;
     const key = path.replace(/^\.\//, '');
     const expected = cardImageStats(card);
     if (key !== normalPath && key !== legacyPath) return { primary: { src: path }, normal };
-    // 調整前版でも、その時点の画像が現行パスにあると確認できる場合は旧パスを試さない。
-    const currentAtSnapshot = key === legacyPath && options.snapshotDate && entry?.current?.date === options.snapshotDate;
-    if ((key === normalPath || currentAtSnapshot) && sameCardImageStats(expected, entry?.current)) {
-      return { primary: normal, normal };
+    const snapshot = /^\d{4}-\d{2}-\d{2}$/.test(options.snapshotDate || '') ? options.snapshotDate : '';
+    const dates = Object.keys(entry?.history || {}).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort();
+    // 履歴のキーは画像が差し替えられた日。指定日時点で次に置き換わる画像を使う。
+    if (snapshot) {
+      const archive = dates.find(date => date > snapshot);
+      const archived = archive && entry.history[archive];
+      if (archived && archived.date <= snapshot && sameCardImageStats(expected, archived)) {
+        return { primary: versionedCardImage(`img/調整前/${archive}/${cd}.webp`, archived), normal };
+      }
+      if (!archive && (dates.length || entry?.current?.date <= snapshot)) return { primary: normal, normal };
+      // 版を特定できない画像は、従来の旧画像か現行画像に戻す。
+      return { primary: key === legacyPath && !dates.length ? { src: path } : normal, normal };
     }
 
-    // 過去環境の数値と一致する保存画像を優先し、既存の調整前フォルダも引き続き使う。
-    const archive = expected && Object.keys(entry?.history || {}).sort().reverse().find(date =>
-      /^\d{4}-\d{2}-\d{2}$/.test(date) && sameCardImageStats(expected, entry.history[date]));
+    if ((key === normalPath || dates.length) && sameCardImageStats(expected, entry?.current)) return { primary: normal, normal };
+    // 日付を受け取れない画面では、以前と同じく数値の一致で探す。
+    const archive = expected && dates.reverse().find(date => sameCardImageStats(expected, entry.history[date]));
     const primary = archive ? versionedCardImage(`img/調整前/${archive}/${cd}.webp`, entry.history[archive])
-      : key === normalPath ? normal : { src: path };
+      : key === normalPath || dates.length ? normal : { src: path };
     return { primary, normal };
   }
 
@@ -231,7 +247,7 @@
 
   function setCardImageSrc(img, cardOrCd, options = {}) {
     if (!img) return;
-    const fallback = String(options.fallbackSrc || 'img/00000.webp');
+    const fallback = String(options.fallbackSrc || 'img/cards/00000.webp');
     const request = {};
     cardImageRequests.set(img, request);
     const expected = cardImageStats(cardOrCd);
@@ -245,7 +261,7 @@
         if (cardImageRequests.get(img) !== request || img.getAttribute('src') !== candidate.src ||
             !candidate.info || !expected || sameCardImageStats(candidate.info, expected)) return;
         const host = img.parentElement;
-        if (!host?.matches('.card, .deck-card, .deck-entry-image, .tier-post-card, .post-decklist .deck-entry, .deckpeek-card, .carddetail-thumb, .card-detail-modal-figure, .card-zoom, #card-preview-pop')) return;
+        if (!host?.matches('.card, .deck-card, .deck-entry-image, .tier-post-card, .post-decklist .deck-entry, .deckpeek-card, .carddetail-thumb, .history-tile, .history-adjustment-thumb, .card-detail-modal-figure, .card-zoom, #card-preview-pop')) return;
         removeBadge();
         const badge = document.createElement('span');
         badge.className = 'card-image-update-badge';
@@ -276,12 +292,29 @@
     else loadCardImageVersions().then(apply);
   }
 
+  // ミニカードの選択にも、画像表示と同じ版・数値の判定を使う。
+  window.isCardImageUpdated = async function (card, options = {}) {
+    await loadCardImageVersions();
+    const { primary } = resolveCardImage(card, options);
+    return !!sameCardImageStats(primary.info, cardImageStats(card));
+  };
+
   window.getCardImageSrc = window.getCardImageSrc || getCardImageSrc;
   window.setCardImageSrc = window.setCardImageSrc || setCardImageSrc;
 
   // =====================================================
   // 3) cardMap 構築 & ensureCardMapLoaded（互換）
   // =====================================================
+
+  // ロックオンは既存の効果本文から判定する。将来の専用フラグにも対応する。
+  function hasCardLockOnEffect(card) {
+    if (!card) return false;
+    const value = card.ability_lock_on;
+    if (value != null) return value === true || value === 1 || String(value).toLowerCase() === 'true' || String(value) === '1';
+    return [card.effect_text1, card.effect_text2, card.effect_text_all, card.special_ability]
+      .some(text => String(text ?? '').normalize('NFKC').includes('ロックオン'));
+  }
+  window.hasCardLockOnEffect = hasCardLockOnEffect;
 
   // cards -> window.cardMap を構築
   function buildCardMapFromCards(cards) {
@@ -331,6 +364,10 @@
 
         // --- flags（bool想定。JSONが0/1でもJS側は truthy/falseyで吸える） ---
         BP_flag: !!card.BP_flag,
+        BP_supply: !!card.BP_supply,
+        BP_consume: !!card.BP_consume,
+        BP_reference: !!card.BP_reference,
+        BP_opponent_decrease: !!card.BP_opponent_decrease,
         draw: !!card.draw,
         graveyard_recovery: !!card.graveyard_recovery,
         cardsearch: !!card.cardsearch,
@@ -349,6 +386,7 @@
         ability_burn: !!card.ability_burn,
         ability_bind: !!card.ability_bind,
         ability_silence: !!card.ability_silence,
+        ability_lock_on: hasCardLockOnEffect(card),
 
         heal2: !!card.heal2,
 

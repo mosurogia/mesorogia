@@ -175,8 +175,8 @@
       img.alt = info.name || '';
       img.loading = 'lazy';
       img.decoding = 'async';
-      img.src = `img/${cd}.webp`;
-      img.onerror = () => { img.onerror = null; img.src = 'img/00000.webp'; };
+      img.src = `img/cards/${cd}.webp`;
+      img.onerror = () => { img.onerror = null; img.src = 'img/cards/00000.webp'; };
 
       const name = document.createElement('div');
       name.className = 'cardnote-name';
@@ -609,8 +609,8 @@
       if (typeof window.setCardImageSrc === 'function') {
         window.setCardImageSrc(img, card.cd ? card : { ...card, cd });
       } else {
-        img.src = `img/${cd}.webp`;
-        img.onerror = () => { img.onerror = null; img.src = 'img/00000.webp'; };
+        img.src = `img/cards/${cd}.webp`;
+        img.onerror = () => { img.onerror = null; img.src = 'img/cards/00000.webp'; };
       }
 
       const badge = document.createElement('div');
@@ -974,8 +974,8 @@
       img.alt = '';
       img.loading = 'lazy';
       img.decoding = 'async';
-      img.src = `img/${normCd5(cd)}.webp`;
-      img.onerror = () => { img.onerror = null; img.src = 'img/00000.webp'; };
+      img.src = `img/cards/${normCd5(cd)}.webp`;
+      img.onerror = () => { img.onerror = null; img.src = 'img/cards/00000.webp'; };
 
       const badge = document.createElement('div');
       badge.className = 'count-badge';

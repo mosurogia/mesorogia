@@ -181,9 +181,30 @@
     button.addEventListener('click', () => {
       if (pcMedia.matches) setCollapsed(!panel.classList.contains('is-collapsed'), true);
     });
+    // 操作枠が左にある状態で、初回表示時は先頭グループも見える位置に寄せる。
+    const positionMobileGroupList = () => {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (pcMedia.matches || !mobileOpen) return;
+        const list = groupBlock.querySelector('#cg-sidebar-list');
+        const tools = list?.querySelector('.cg-mobile-tools');
+        const first = list?.querySelector('.cg-row');
+        if (!list || !tools || !first) return;
+        const listRect = list.getBoundingClientRect();
+        const firstRight = first.getBoundingClientRect().right - listRect.left + list.scrollLeft;
+        const hiddenWidth = Math.max(0, firstRight - list.clientWidth);
+        // 管理欄を少し残し、先頭のグループを画面内へ入れる。
+        const offset = hiddenWidth > 0 ? Math.max(hiddenWidth + 8, Math.round(tools.offsetWidth * .55)) : 0;
+        list.scrollLeft = Math.min(offset, Math.max(0, list.scrollWidth - list.clientWidth));
+      }));
+    };
     pcButton?.addEventListener('click', () => {
       if (pcMedia.matches) setCollapsed(!panel.classList.contains('is-collapsed'), true);
-      else { mobileOpen = !mobileOpen; groupBlock.hidden = !mobileOpen; syncGroupButton(); }
+      else {
+        mobileOpen = !mobileOpen;
+        groupBlock.hidden = !mobileOpen;
+        syncGroupButton();
+        if (mobileOpen) positionMobileGroupList();
+      }
     });
     window.addEventListener('scroll', scheduleTogglePosition, { passive: true });
     window.addEventListener('resize', () => { syncGroupButton(); scheduleTogglePosition(); });

@@ -3,7 +3,7 @@
 ========================*/
 
 :root {
-    --deck-build-tab-image: url("../img/makertab1.webp");
+    --deck-build-tab-image: url("../img/backgrounds/makertab1.webp");
 }
 
 #tab1 {
@@ -15,7 +15,7 @@
 }
 
 #tab2 {
-    background-image: url("../img/makertab2.webp");
+    background-image: url("../img/backgrounds/makertab2.webp");
     background-size: cover;
     background-position: center;
     color: white;
@@ -117,7 +117,7 @@
 /* 4ボタン全体：スマホでも潰れにくく */
 .deck-filter-bar {
     display: grid;
-    grid-template-columns: .9fr .9fr .9fr 1.25fr;
+    grid-template-columns: 1fr .85fr .85fr 1.25fr;
     gap: 3px;
     padding: 3px 4px 0;
     position: relative;
@@ -168,11 +168,10 @@
     text-shadow: 0 1px 2px rgba(6, 78, 59, .45), 0 0 1px rgba(6, 78, 59, .75);
     box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
 }
-.deck-filter-action-post {
-    background: linear-gradient(90deg, #68a6ff, #a4d0ff);
-    color: #fff;
-    text-shadow: 0 1px 2px rgba(30, 64, 175, .45), 0 0 1px rgba(30, 64, 175, .75);
-    box-shadow: 0 2px 6px rgba(104, 166, 255, 0.25);
+.deck-filter-action-mulligan {
+    background: linear-gradient(90deg, #e5d3f1, #f2e9fb);
+    color: #4d266c;
+    box-shadow: 0 2px 6px rgb(101 60 131 / 18%);
 }
 .deck-filter-action-danger {
     background: linear-gradient(90deg, #fb7185, #fecdd3);
@@ -236,11 +235,13 @@
 .deck-filter-action:active {
     transform: scale(.98);
 }
-.mulligan-analysis-guide {
+:is(.mulligan-analysis-guide, .dm-race-guide, .dm-restored-deck-guide) {
     position: absolute;
+    grid-column: 2 / 3;
     top: calc(100% + 9px);
-    left: 4px;
-    width: min(150px, 42%);
+    inset-inline-start: 0;
+    width: max-content;
+    max-width: min(18rem, 70vw);
     box-sizing: border-box;
     padding: 7px 8px;
     border: 1px solid #34d399;
@@ -255,7 +256,11 @@
     pointer-events: none;
 }
 
-.mulligan-analysis-guide::before {
+:is(.mulligan-analysis-guide, .dm-race-guide, .dm-restored-deck-guide) span {
+    white-space: nowrap;
+}
+
+:is(.mulligan-analysis-guide, .dm-race-guide, .dm-restored-deck-guide)::before {
     content: "";
     position: absolute;
     top: -10px;
@@ -265,7 +270,7 @@
     border-bottom: 10px solid #34d399;
 }
 
-.mulligan-analysis-guide::after {
+:is(.mulligan-analysis-guide, .dm-race-guide, .dm-restored-deck-guide)::after {
     content: "";
     position: absolute;
     top: -8px;
@@ -273,6 +278,24 @@
     border-left: 8px solid transparent;
     border-right: 8px solid transparent;
     border-bottom: 8px solid #ecfdf5;
+}
+
+.dm-restored-deck-guide {
+    grid-column: 1 / 2;
+}
+
+.dm-race-guide {
+    grid-column: 4 / 5;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+}
+
+.dm-race-guide::before {
+    inset-inline: auto 18px;
+}
+
+.dm-race-guide::after {
+    inset-inline: auto 20px;
 }
 
 /*=======デッキバー=========*/
@@ -1231,7 +1254,7 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
     max-height: clamp(40vh, calc( 4 * (12vw + 4px) ), 120vh);
     min-width: 0;
 }
-@media (max-width: 768px) {
+@media (width < 1024px) {
     #deck-layout {
         flex-direction: column;
         height: auto;
@@ -1258,6 +1281,7 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
 /*=======デッキリストゾーン=======*/
 /*デッキリスト枠*/
 .deck-list-section {
+    --deck-list-panel-bg: linear-gradient(180deg, #fff8f8 0%, #ffecec 100%);
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -1265,11 +1289,215 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
     overflow: hidden;
 }
 
+/* デッキリスト・マリガン・打点計算の切り替え */
+.deck-list-view-tabs {
+    --deck-view-tab-border: #c58e93;
+    --deck-view-tab-ink: #65373e;
+    --deck-view-tab-selected: #9a414b;
+    display: inline-grid;
+    grid-template-columns: repeat(5, auto);
+    align-items: center;
+    min-width: 0;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid #ead3d5;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.deck-list-view-tablist {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    z-index: 1;
+}
+
+.deck-list-view-tablist #deck-damage-view-tab {
+    grid-column: 4;
+}
+
+/* マリガン・打点計算のヘルプは別ボタンのまま、それぞれ同じ枠にまとめる。 */
+.deck-list-view-tabs::before,
+.deck-list-view-tabs::after {
+    content: '';
+    grid-column: 2 / 4;
+    grid-row: 1;
+    align-self: stretch;
+    border: 1px solid var(--deck-view-tab-border);
+    border-radius: 5px;
+    background: #fffafb;
+    pointer-events: none;
+}
+
+.deck-list-view-tabs::after {
+    grid-column: 4 / 6;
+}
+
+.deck-list-view-tabs:has(#deck-mulligan-view-tab[aria-selected="true"])::before,
+.deck-list-view-tabs:has(#deck-damage-view-tab[aria-selected="true"])::after {
+    border-color: var(--deck-view-tab-selected);
+    background: var(--deck-view-tab-selected);
+}
+
+.deck-list-view-tabs:has(#deck-mulligan-view-tab:hover):not(:has(#deck-mulligan-view-tab[aria-selected="true"]))::before,
+.deck-list-view-tabs:has(#deck-damage-view-tab:hover):not(:has(#deck-damage-view-tab[aria-selected="true"]))::after {
+    background: #fae6e8;
+}
+
+.deck-list-view-tabs > :is(#mulligan-help-btn, #lethal-help-btn) {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: center;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 25px;
+    height: 25px;
+    margin-inline: 0 3px;
+}
+
+.deck-list-view-tabs > #lethal-help-btn {
+    grid-column: 5;
+}
+
+.deck-list-view-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 4px 7px;
+    border: 1px solid var(--deck-view-tab-border);
+    border-radius: 5px;
+    background: #fffafb;
+    color: var(--deck-view-tab-ink);
+    font: inherit;
+    font-size: clamp(.69rem, 1.5vw, .84rem);
+    font-weight: 800;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.deck-list-view-tab:hover {
+    background: #fae6e8;
+}
+
+.deck-list-view-tab[aria-selected="true"] {
+    border-color: var(--deck-view-tab-selected);
+    background: var(--deck-view-tab-selected);
+    color: #fff;
+}
+
+:is(#deck-mulligan-view-tab, #deck-damage-view-tab),
+:is(#deck-mulligan-view-tab, #deck-damage-view-tab):hover,
+:is(#deck-mulligan-view-tab, #deck-damage-view-tab)[aria-selected="true"] {
+    border-color: transparent;
+    background: transparent;
+}
+
+.deck-list-view-tab:focus-visible {
+    outline: 2px solid #9a414b;
+    outline-offset: 2px;
+}
+
+.deck-list-view-tab-icon {
+    display: block;
+    flex: none;
+    width: 1.18em;
+    height: 1.18em;
+}
+
+@media (min-width: 1024px) {
+    .deck-list-view-tabs {
+        gap: 4px;
+    }
+
+    .deck-list-view-tab {
+        min-height: 34px;
+        padding-inline: clamp(6px, calc(1vw - 4px), 11px);
+        font-size: .94rem;
+    }
+}
+
+#deck-layout :is(#deck-card-list, #mulligan-trainer, #deck-damage-panel, .deck-list-actions)[hidden] {
+    display: none;
+}
+
+@media (max-width: 360px) {
+    .deck-list-view-tabs {
+        gap: 1px;
+    }
+
+    .deck-list-view-tab {
+        gap: 2px;
+        padding-inline: 3px;
+    }
+
+    .deck-list-view-tab-icon {
+        width: 1em;
+        height: 1em;
+    }
+
+    .deck-list-view-tabs > :is(#mulligan-help-btn, #lethal-help-btn) {
+        width: 22px;
+        height: 22px;
+        margin-inline: 0 2px;
+    }
+}
+
+.deck-list-section .deck-damage-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+}
+
+.deck-damage-panel > #lethal-planner {
+    background: var(--deck-list-panel-bg);
+    border-color: #ead3d5;
+}
+
+.deck-damage-panel > #lethal-planner > .lethal-planner__beta-report {
+    margin-top: 6px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+/* 左枠は右の分析・投稿欄以上の高さにし、候補が多ければページ側でスクロールする。 */
+@media (min-width: 1024px) {
+    #deck-layout > .deck-list-section:has(> .deck-damage-panel:not([hidden])) {
+        align-self: stretch;
+    }
+
+    .deck-list-section > .deck-damage-panel:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .deck-damage-panel > #lethal-planner {
+        box-sizing: border-box;
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
+    #deck-layout:has(> .deck-list-section > .deck-damage-panel:not([hidden])) {
+        height: auto;
+        max-height: none;
+        align-items: flex-start;
+    }
+
+    #deck-layout:has(> .deck-list-section > .deck-damage-panel:not([hidden])) > #deck-info {
+        max-height: clamp(40vh, calc(4 * (12vw + 4px)), 120vh);
+    }
+}
+
 /*デッキリスト見出し*/
 #deck-layout .deck-list-header {
     flex: 0 0 auto;
+    flex-wrap: wrap;
     --subtab-active: #d65a5a;
-    background: linear-gradient(180deg, #fff8f8 0%, #ffecec 100%);
+    background: var(--deck-list-panel-bg);
     padding: 10px 14px;
     gap: 8px;
 }
@@ -1577,6 +1805,21 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
         display: none !important;
     }
 }
+/* マリガンと打点計算では、通常のデッキ表示ボタンを重ねない。 */
+body:has(#edit.active :is(#deck-mulligan-view-tab, #deck-damage-view-tab)[aria-selected="true"]) #deckpeek-button:not(.onModal),
+body:has(#edit.active :is(#deck-mulligan-view-tab, #deck-damage-view-tab)[aria-selected="true"]) #deckpeek-button:not(.onModal) + #deckpeek-overlay {
+    display: none !important;
+}
+
+/* 分析の保存操作と、ページ上部へ戻るボタンが重ならないようにする。 */
+body:has(#edit.active #info-tab.active) #scrollTopFixed {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+body.is-pwa-standalone:has(#edit.active #info-tab.active) .app-back-to-top {
+    bottom: calc(142px + env(safe-area-inset-bottom));
+}
+
 #deckpeek-button:active {
     filter: brightness(.95);
 }
@@ -1665,7 +1908,7 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
     min-width: 0;
 }
 
-@media (max-width: 768px) {
+@media (width < 1024px) {
 #deck-info {
     max-width: 100%;
     overflow: visible;
@@ -2124,10 +2367,218 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
 ====マリガン========
 ================= */
 .mulligan-trainer {
-    padding: 12px 3px 0;
+    padding: 0 3px;
     border: 1px solid #e5e7eb;
     border-radius: 10px;
     background: #f9fafb;
+}
+
+/* 手札と操作を先に見せ、確率の一覧だけを必要に応じてスクロールする。 */
+.deck-list-section .mulligan-trainer {
+    background: var(--deck-list-panel-bg);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    flex: 1 1 auto;
+}
+
+.deck-list-section .mull-layout,
+.deck-list-section .mull-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+}
+
+.deck-list-section .mull-layout {
+    flex: 0 0 auto;
+    margin-top: 0;
+    gap: 6px;
+}
+
+.deck-list-section .mull-actions {
+    gap: 6px;
+    container: mulligan-outcomes / inline-size;
+}
+
+.deck-list-section .mull-actions > :not(.mull-outcome) {
+    flex: none;
+}
+
+.deck-list-section .mull-hand-chips {
+    flex-wrap: wrap;
+}
+
+.deck-list-section .mull-outcome-grid {
+    --mull-outcome-row-height: 48px;
+    --mull-outcome-row-gap: 4px;
+    --mull-outcome-three-rows: calc(3 * var(--mull-outcome-row-height) + 2 * var(--mull-outcome-row-gap));
+    --mull-outcome-card-max: 30px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: var(--mull-outcome-row-height);
+    gap: var(--mull-outcome-row-gap) 6px;
+    max-height: var(--mull-outcome-three-rows);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+@container mulligan-outcomes (min-width: 430px) {
+    .deck-list-section .mull-outcome-grid {
+        --mull-outcome-card-max: clamp(40px, calc((100cqw - 144px) / 8), 64px);
+        --mull-outcome-row-height: calc(var(--mull-outcome-card-max) * 532 / 424 + 10px);
+    }
+}
+
+/* 3列は候補が多く、PCのパネルに十分な幅がある場合だけ。 */
+@media (min-width: 1024px) {
+    @container mulligan-outcomes (min-width: 660px) {
+        .deck-list-section .mull-outcome-grid:has(.mull-outcome-row2:nth-of-type(7)) {
+            --mull-outcome-card-max: 40px;
+            --mull-outcome-row-height: 60px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+}
+
+/* 2列レイアウトでは、既存のパネルの高さを変えずに空きだけを確率表に回す。 */
+@media (min-width: 1024px) {
+    .deck-list-section :is(.mull-layout, .mull-actions) {
+        flex: 1 0 auto;
+    }
+
+    .deck-list-section .mull-outcome {
+        display: flex;
+        flex: 1 0 auto;
+        flex-direction: column;
+    }
+
+    .deck-list-section .mull-outcome-grid:has(.mull-outcome-row2:nth-of-type(7)) {
+        contain: size;
+        flex: 1 0 var(--mull-outcome-three-rows);
+        max-height: none;
+    }
+}
+
+.mull-outcome-more {
+    display: none;
+}
+
+/* 縦積み表示では確率欄をスクロールさせず、続きはその場で展開する。 */
+@media (width < 1024px) {
+    .deck-list-section .mulligan-trainer,
+    .deck-list-section .mull-outcome-grid {
+        overflow: visible;
+    }
+
+    .deck-list-section .mull-outcome-grid {
+        grid-auto-rows: auto;
+        max-height: none;
+        scrollbar-gutter: auto;
+    }
+
+    .deck-list-section .mull-outcome-grid {
+        --mull-outcome-card-max: 70px;
+    }
+
+    .mull-outcome-more {
+        display: block;
+        grid-column: 1 / -1;
+        min-height: 36px;
+        padding: 5px 9px;
+        border: 1px solid #e4c4cf;
+        border-radius: 8px;
+        background: #fff8f8;
+        color: #572c46;
+        font: inherit;
+        font-size: .82rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .mull-outcome-more:focus-visible {
+        outline: 2px solid #85527d;
+        outline-offset: -2px;
+    }
+
+    .mull-outcome-more[aria-expanded="false"] ~ .mull-outcome-row2 {
+        display: none;
+    }
+}
+
+.deck-list-section .mull-outcome-row2 {
+    padding: 3px 5px;
+    column-gap: 4px;
+}
+
+.deck-list-section .mull-outcome-hand {
+    --w: min(var(--mull-outcome-card-max), calc((100% - 3 * var(--gap)) / 4));
+    justify-content: start;
+}
+
+/* 狭い画面だけ、確率を手札の上に置く。 */
+@media (width < 1024px) {
+    .deck-list-section .mull-outcome-row2 {
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 3px;
+        box-sizing: border-box;
+    }
+
+    .deck-list-section .mull-outcome-pct {
+        grid-row: 1;
+        min-width: 0;
+        line-height: 16px;
+        text-align: left;
+    }
+
+    .deck-list-section .mull-outcome-hand {
+        --gap: 4px;
+        grid-row: 2;
+        justify-content: center;
+    }
+}
+
+.deck-list-section .mull-outcome-grid:focus-visible {
+    outline: 2px solid #85527d;
+    outline-offset: -2px;
+}
+
+:is(#mulligan-help-btn, #lethal-help-btn) {
+    flex-shrink: 0;
+    margin-inline: 1px 2px;
+}
+
+:is(#mulligan-help-btn, #lethal-help-btn):focus-visible {
+    outline: 2px solid #85527d;
+    outline-offset: 1px;
+}
+
+.mulligan-help-dialog {
+    box-sizing: border-box;
+    width: min(30rem, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 1.1rem 1.25rem;
+    border: 1px solid #eddce4;
+    border-radius: 12px;
+    background: #fff8f8;
+    color: #3e2934;
+}
+
+.mulligan-help-dialog::backdrop {
+    background: rgb(0 0 0 / 45%);
+}
+
+.mulligan-help-dialog h3 {
+    margin: 0 2rem .75rem 0;
+}
+
+.mulligan-help-dialog h4 {
+    margin: .7rem 0 .2rem;
+    font-size: .95em;
+}
+
+.mulligan-help-dialog h4 + p {
+    margin: 0;
 }
 
 #mulligan-trainer .info-label{
@@ -2241,11 +2692,6 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
 
 .mull-actions .btn-mulligan:active{
     transform: scale(0.98);
-}
-
-#deck-info .mull-hint{
-    font-size: .7rem;
-    color: #6b7280;
 }
 
 /* タイプ別 残り枚数チップ */
@@ -2377,21 +2823,6 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
 .mull-outcome-row2>* {
     min-width: 0;
 }
-/* ランク番号 */
-.mull-outcome-rank {
-    font-weight: 800;
-    font-size: .75rem;
-    opacity: .75;
-    display: inline-block;
-    min-width: 1.8rem;
-    text-align: left;
-}
-@media (max-width: 768px) {
-    .mull-outcome-rank {
-        font-size: .55rem;
-        min-width: 1.3rem;
-    }
-}
 
 /* 手札4枚：行の幅に収まるように自動縮小 */
 .mull-outcome-hand {
@@ -2498,17 +2929,6 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
     display: none;
 }
 
-.mull-outcome-more {
-    width: 100%;
-    margin-top: 8px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    border: 1px solid #dbeafe;
-    background: #eff6ff;
-    color: #1e3a8a;
-    font-weight: 800;
-    cursor: pointer;
-}
 
 .mull-outcome-more:active {
     transform: scale(.99);
@@ -3018,10 +3438,11 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
     font-weight: 700;
 }
 
-/* 解説の文字数表示に添える軽いリセット操作 */
+/* 解説のみのクリア操作を文字数表示の右端に配置 */
 .post-note-actions {
     display: flex;
-    align-items: baseline;
+    align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
     gap: 4px 12px;
 }
@@ -3031,19 +3452,27 @@ body.is-pwa-standalone #deck-info > .subtab-bar {
 }
 
 .post-note-reset {
-    border: 0;
-    background: transparent;
-    color: #64748b;
-    padding: 8px 4px;
-    font-size: .75rem;
-    line-height: 1.5;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    min-width: 86px;
+    margin-left: auto;
+    border: 1px solid #d9a3a3;
+    border-radius: 8px;
+    background: #fff3f3;
+    color: #9b3030;
+    padding: 6px 14px;
+    font-size: .85rem;
+    font-weight: 700;
+    line-height: 1.4;
     white-space: nowrap;
     cursor: pointer;
 }
 
 .post-note-reset:hover {
-    color: #8b5555;
-    text-decoration: underline;
+    background: #fce3e3;
+    border-color: #bc6b6b;
 }
 
 .post-note-reset:focus-visible {
@@ -3159,7 +3588,9 @@ textarea.is-char-limit-over {
 }
 #note-full-text {
     width: 100%;
-    height: 100%;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
     resize: none;
     font: inherit;
     line-height: 1.6;
@@ -4246,7 +4677,7 @@ font-size: .8rem;
     max-height: calc(100dvh - 24px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 16px;
+    padding: 12px;
     border: 1px solid var(--draft-border);
     border-radius: 14px;
     background: #fff;
@@ -4263,10 +4694,18 @@ font-size: .8rem;
 }
 
 .post-draft-status {
-    padding: 6px 0;
-    color: #475569;
-    font-size: .8rem;
-    line-height: 1.5;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--draft-border);
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #334155;
+    font-size: .85rem;
+    line-height: 1.4;
     overflow-wrap: anywhere;
 }
 
@@ -4302,8 +4741,8 @@ font-size: .8rem;
 }
 
 .post-draft-section + .post-draft-section {
-    margin-top: 16px;
-    padding-top: 16px;
+    margin-top: 12px;
+    padding-top: 12px;
     border-top: 1px solid #e2e8f0;
 }
 
@@ -4313,20 +4752,36 @@ font-size: .8rem;
     line-height: 1.5;
 }
 
-.post-draft-help {
-    margin: 6px 0 0;
+.post-draft-limit {
     color: #64748b;
-    font-size: .78rem;
-    line-height: 1.6;
+    font-size: .75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.post-draft-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.post-actions #post-input-reset {
+    color: #9b3030;
+    border-color: #d9a3a3;
+    background: #fff3f3;
+}
+
+.post-actions #post-input-reset:hover {
+    background: #fce3e3;
 }
 
 #post-history-select {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
-    min-height: 44px;
-    margin-top: 8px;
-    padding: 10px 8px;
+    height: 44px;
+    margin-top: 6px;
+    padding: 8px 10px;
     border: 1px solid var(--draft-border);
     border-radius: 8px;
     background: #f8fafc;
@@ -4350,34 +4805,35 @@ font-size: .8rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 44px;
+    min-height: 26px;
     gap: 8px;
 }
 
-.post-actions #post-draft-restore {
-    flex-direction: column;
-    gap: 4px;
-}
-
-#post-draft-restore .post-draft-status {
-    padding: 0;
-    font-weight: 400;
+.post-actions .post-draft-reset-section #post-input-reset {
+    margin-top: 0;
 }
 
 @media (min-width: 769px) {
     .post-draft-menu:not([hidden]) {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-        width: min(720px, calc(100vw - 24px));
+        gap: 12px;
+        width: min(600px, calc(100vw - 24px));
     }
 
     .post-draft-section + .post-draft-section {
         margin-top: 0;
         padding-top: 0;
-        padding-left: 16px;
+        padding-left: 12px;
         border-top: 0;
         border-left: 1px solid #e2e8f0;
+    }
+
+    .post-draft-section.post-draft-reset-section {
+        grid-column: 1 / -1;
+        padding: 12px 0 0;
+        border-top: 1px solid #e2e8f0;
+        border-left: 0;
     }
 
 }
@@ -4533,28 +4989,40 @@ font-size: .8rem;
     justify-content: center;
     /* min-height: 20px; */
     padding: 0.3rem 0.6rem;
-    border: 1px solid #2563eb;
+    border: 1px solid #a99acb;
     border-radius: 8px;
-    background: #2563eb;
-    color: #fff;
+    background: #f0ebfa;
+    color: #38265d;
     font-size: 12px;
     font-weight: 800;
     line-height: 1.2;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, .18);
+    box-shadow: none;
+}
+
+.saved-deck-match-link-btn img {
+    flex: none;
+    width: 1.35em;
+    height: 1.35em;
+    margin-inline-end: .3em;
+    object-fit: contain;
+}
+
+.saved-deck-match-link-btn:disabled img {
+    opacity: .55;
 }
 
 .saved-deck-match-link-btn:hover {
-    background: #1d4ed8;
-    border-color: #1d4ed8;
-    color: #fff;
+    background: #e5daf6;
+    border-color: #8b73b4;
+    color: #38265d;
     text-decoration: none;
 }
 
 .saved-deck-match-link-btn:focus-visible {
-    outline: 2px solid rgba(37, 99, 235, .45);
+    outline: 2px solid #75579f;
     outline-offset: 2px;
 }
 

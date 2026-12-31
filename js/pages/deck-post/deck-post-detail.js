@@ -46,13 +46,13 @@
   function cardImageSrc_(cardOrCd) {
     if (typeof window.getCardImageSrc === 'function') return window.getCardImageSrc(cardOrCd);
     const cd = normCd5_(typeof cardOrCd === 'object' ? (cardOrCd?.cd || cardOrCd?.id) : cardOrCd);
-    return cd ? `img/${cd}.webp` : 'img/00000.webp';
+    return cd ? `img/cards/${cd}.webp` : 'img/cards/00000.webp';
   }
 
   function cardImageErrorAttr_(cardOrCd) {
     const cd = normCd5_(typeof cardOrCd === 'object' ? (cardOrCd?.cd || cardOrCd?.id) : cardOrCd);
-    const normal = cd ? `img/${cd}.webp` : 'img/00000.webp';
-    return `if(!this.dataset.normalFallback){this.dataset.normalFallback=1;this.src='${normal}';}else{this.onerror=null;this.src='img/00000.webp';}`;
+    const normal = cd ? `img/cards/${cd}.webp` : 'img/cards/00000.webp';
+    return `if(!this.dataset.normalFallback){this.dataset.normalFallback=1;this.src='${normal}';}else{this.onerror=null;this.src='img/cards/00000.webp';}`;
   }
 
   function parseJsonObject_(value) {
@@ -213,13 +213,13 @@
    * 代表カードサムネ
    */
   function cardThumb(src, title) {
-    const safe = src ? src : 'img/noimage.webp';
+    const safe = escHtml_(window.normalizeCardAssetPath?.(src) || src || 'img/noimage.webp');
     const alt = title ? escHtml_(title) : '';
     return `
       <div class="thumb-box" role="button" aria-label="デッキリストを表示">
         <img loading="lazy" src="${safe}" alt="${alt}">
         <span class="thumb-deckpeek-badge">
-          <img src="img/deckicon.webp" alt="">
+          <img src="img/icons/deckicon.webp" alt="">
         </span>
       </div>
     `;
@@ -1844,7 +1844,7 @@
             >
               <img
                 class="zoom-ic"
-                src="./img/zoom_in_24.svg"
+                src="./img/icons/zoom_in_24.svg"
                 alt=""
                 aria-hidden="true"
                 decoding="async"
@@ -2387,7 +2387,7 @@ function renderDetailPaneForItem(item, basePaneId, opts = {}) {
   const mainRace = getMainRace(item.races);
   const oldGod = getOldGodNameFromItem(item) || 'なし';
   const codeNorm = String(item.shareCode || '').trim();
-  const repImg = item.repImg || '';
+  const repImg = escHtml_(window.normalizeCardAssetPath?.(item.repImg) || item.repImg || '');
   const deckNote = item.deckNote || item.comment || '';
   const bg = raceBg(item.races);
 

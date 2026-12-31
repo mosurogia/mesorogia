@@ -17,27 +17,27 @@
       href: 'cards.html',
       key: 'cards.html',
       label: '図鑑',
-      icon: './img/header_icon_1.webp',
+      icon: './img/icons/header_icon_1.webp',
       tabMenu: 'cards'
     },
     {
       href: 'deckmaker.html',
       key: 'deckmaker.html',
       label: 'デッキ',
-      icon: './img/header_icon_2.webp',
+      icon: './img/icons/header_icon_2.webp',
       tabMenu: 'deckmaker'
     },
     {
       href: 'deck-post.html',
       key: 'deck-post.html',
       label: '投稿',
-      icon: './img/header_icon_3.webp'
+      icon: './img/icons/header_icon_3.webp'
     },
     {
       href: 'tier.html',
       key: 'tier.html',
       label: 'ティア表',
-      icon: './img/header_icon_5.webp'
+      icon: './img/icons/header_icon_5.webp'
     },
     {
       href: 'info.html',
@@ -397,7 +397,7 @@
       </div>
 
       <div class="pwa-header-banner-preview" aria-hidden="true">
-        <img src="./img/pwa_preview.webp" alt="">
+        <img src="./img/page-previews/pwa_preview.webp" alt="">
       </div>
     `;
 

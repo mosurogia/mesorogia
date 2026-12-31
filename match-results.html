@@ -2,7 +2,6 @@
 <html lang="ja">
 
 <head>
-    <meta name="robots" content="noindex">
     <!-- ===== 基本設定 ===== -->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -19,7 +18,7 @@
     <!-- ===== OGP ===== -->
     <meta property="og:title" content="神託のメソロギア 戦績管理・対戦記録・勝率チェック｜モスロギア">
     <meta property="og:description" content="神託のメソロギアの戦績管理ページです。保存デッキごとの勝率、対戦結果、全体戦績を記録・確認できます。スマホ対応。">
-    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/homeOGP.png">
+    <meta property="og:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/homeOGP.png">
     <meta property="og:url" content="https://mosurogia.github.io/mesorogia-cards/match-results.html">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="モスロギア">
@@ -28,14 +27,14 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="神託のメソロギア 戦績管理・対戦記録・勝率チェック｜モスロギア">
     <meta name="twitter:description" content="神託のメソロギアの戦績管理ページです。保存デッキごとの勝率、対戦結果、全体戦績を記録・確認できます。スマホ対応。">
-    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/homeOGP.png">
+    <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/homeOGP.png">
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 
     <!-- ===== CSS ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-12-08-sidebar-tools-001">
-    <link rel="stylesheet" href="css/common-page124.css?v=2026-09-07-002">
+    <link rel="stylesheet" href="css/common.css?v=2026-12-31-l-pack-images-001">
+    <link rel="stylesheet" href="css/common-page124.css?v=2026-12-31-l-pack-images-001">
     <link rel="stylesheet" href="css/common-page24.css?v=2026-05-05-006">
-    <link rel="stylesheet" href="css/page5.css?v=2026-12-09-match-recent-retry-001">
+    <link rel="stylesheet" href="css/page5.css?v=2026-12-15-match-sticky-024">
     <!-- ===== 構造化データ ===== -->
     <script type="application/ld+json">
     {
@@ -110,22 +109,22 @@
     </div>
     <nav class="header-nav">
         <a href="cards.html">
-            <img src="img/header_icon_1.webp" alt="">
+            <img src="img/icons/header_icon_1.webp" alt="">
             <span>図鑑</span>
         </a>
 
         <a href="deckmaker.html">
-            <img src="img/header_icon_2.webp" alt="">
+            <img src="img/icons/header_icon_2.webp" alt="">
             <span>デッキメーカー</span>
         </a>
 
         <a href="deck-post.html">
-            <img src="img/header_icon_3.webp" alt="">
+            <img src="img/icons/header_icon_3.webp" alt="">
             <span>デッキ投稿</span>
         </a>
 
         <a class="header-nav-tier" href="tier.html">
-            <img src="img/header_icon_5.webp" alt="">
+            <img src="img/icons/header_icon_5.webp" alt="">
             <span>Tier表</span>
         </a>
     </nav>
@@ -155,7 +154,8 @@
 
 <main class="match-results-shell">
     <div class="match-results-layout">
-        <aside class="match-results-aside" aria-labelledby="recentMatchListTitle">
+        <aside class="match-results-aside" aria-label="戦績サイドバー">
+            <div id="matchDesktopOpponentStats"></div>
             <h2 id="recentMatchListTitle" class="match-section-title" tabindex="-1">直近10戦</h2>
             <div id="recentMatchError" class="today-match-empty recent-match-error" hidden>
                 <span role="status">戦績を読み込めませんでした。</span>
@@ -188,21 +188,10 @@
 
             <section class="match-detail-section match-tab-panel is-active" id="matchInputPanel" role="tabpanel"
                 aria-labelledby="matchInputTab" data-match-panel="input">
-                <aside class="app-ad-mock app-ad-mock--match" aria-label="仮広告">
+                <aside class="match-ad-mock match-ad-mock--top" aria-label="仮広告">
                     <span class="app-ad-mock__label">広告</span>
                     <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
                 </aside>
-                <div class="match-entry-deck-field">
-                    <span id="matchEntryDeckLabel" class="match-entry-field-label">現在のデッキ：未選択</span>
-                    <div class="match-entry-deck-rail">
-                        <button type="button" class="match-entry-deck-arrow" data-entry-deck-arrow="-1"
-                            aria-label="デッキ一覧を左へ" aria-controls="matchEntryDeckChoices" aria-disabled="true" hidden></button>
-                        <div id="matchEntryDeckChoices" class="match-entry-deck-choices" role="radiogroup" aria-label="現在のデッキ"></div>
-                        <button type="button" class="match-entry-deck-arrow" data-entry-deck-arrow="1"
-                            aria-label="デッキ一覧を右へ" aria-controls="matchEntryDeckChoices" aria-disabled="true" hidden></button>
-                    </div>
-                </div>
-
                 <div class="match-workspace">
                     <div class="match-workspace-tabs" role="tablist" aria-label="対戦入力と戦績の切り替え">
                         <button type="button" class="match-workspace-tab is-entry is-active" data-match-view-tab="entry"
@@ -215,6 +204,17 @@
                         data-match-view-panel="entry">
                         <input type="hidden" name="deckId" id="matchEntryDeckId">
                         <input type="hidden" name="playedAt" id="matchEntryPlayedAt">
+
+                        <div class="match-entry-deck-field">
+                            <span id="matchEntryDeckLabel" class="match-entry-field-label">現在のデッキ：未選択</span>
+                            <div class="match-entry-deck-rail">
+                                <button type="button" class="match-entry-deck-arrow" data-entry-deck-arrow="-1"
+                            aria-label="デッキ一覧を左へ" aria-controls="matchEntryDeckChoices" aria-disabled="true" hidden></button>
+                                <div id="matchEntryDeckChoices" class="match-entry-deck-choices" role="radiogroup" aria-label="現在のデッキ"></div>
+                                <button type="button" class="match-entry-deck-arrow" data-entry-deck-arrow="1"
+                            aria-label="デッキ一覧を右へ" aria-controls="matchEntryDeckChoices" aria-disabled="true" hidden></button>
+                            </div>
+                        </div>
 
                         <div class="match-entry-mode-row">
                             <fieldset class="match-entry-mode">
@@ -331,100 +331,40 @@
                     </form>
 
                     <div class="match-workspace-panel" data-match-view-panel="history" hidden>
-                        <div class="match-history-section" aria-labelledby="matchHistoryRateTitle">
+                        <div class="match-history-section" aria-label="戦績履歴">
                             <div class="match-history-heading" id="matchHistoryTitle"></div>
                             <div id="matchSummary">
                                 <div class="match-summary-grid">
-                                    <span class="match-summary-thumb" role="button" tabindex="0" data-match-summary-deck-select aria-haspopup="dialog" aria-label="表示するデッキを選択">
-                                        <img src="img/00000.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
-                                        <span class="match-summary-thumb-empty">未選択</span>
-                                    </span>
+                                    <button type="button" class="match-summary-deck-switch" data-match-summary-deck-select aria-haspopup="dialog" title="全体">
+                                        <span class="match-summary-thumb"><img src="img/cards/00000.webp" alt="" loading="lazy" onerror="this.src='img/cards/00000.webp'"></span>
+                                        <span class="match-summary-deck-copy">
+                                            <span class="match-summary-deck-caption">表示するデッキ</span>
+                                            <strong class="match-summary-title">全体</strong>
+                                        </span>
+                                        <svg class="match-summary-deck-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+                                    </button>
+                                    <div class="match-summary-deck-actions">
+                                        <button type="button" class="match-summary-tool-button match-summary-image-save" aria-label="画像保存" aria-disabled="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 16v4h14v-4M12 3v12m-4-4 4 4 4-4"/></svg><span>画像保存</span></button>
+                                    </div>
                                     <div class="match-summary-info">
-                                        <div class="match-summary-title">全体</div>
-                                        <div class="match-summary-stat">
-                                            <span>試合数</span>
-                                            <strong>--</strong>
-                                        </div>
-                                        <div class="match-summary-result">
-                                            <strong>--勝--敗</strong>
-                                            <span>（--%）</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="match-summary-chart-tabs">
-                                    <div class="match-summary-chart-tools">
-                                        <div class="match-summary-filter-group">
-                                            <div class="match-summary-date-filter">
-                                                <button type="button" class="match-summary-date-filter-button" data-match-summary-date-toggle aria-expanded="false">
-                                                    <span>期間</span>
-                                                    <strong>全期間</strong>
-                                                </button>
-                                                <div class="match-summary-date-filter-panel" hidden>
-                                                    <div class="match-summary-date-fields">
-                                                        <label>
-                                                            <span>開始</span>
-                                                            <button type="button" class="match-summary-date-value" data-match-summary-date-open="from">開始日</button>
-                                                        </label>
-                                                        <label>
-                                                            <span>終了</span>
-                                                            <button type="button" class="match-summary-date-value" data-match-summary-date-open="to">終了日</button>
-                                                        </label>
-                                                    </div>
-                                                    <label class="match-summary-environment-field">
-                                                        <span>環境から選ぶ</span>
-                                                        <select class="match-summary-environment-select" data-match-summary-environment-select disabled>
-                                                            <option value="">環境を選択</option>
-                                                        </select>
-                                                    </label>
-                                                    <div class="match-summary-date-filter-actions">
-                                                        <button type="button" data-match-summary-date-apply>適用</button>
-                                                        <button type="button" data-match-summary-date-reset>解除</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="match-summary-tournament-filter">
-                                                <button type="button" class="match-summary-date-filter-button match-summary-tournament-filter-button" data-match-summary-tournament-toggle aria-expanded="false">
-                                                    <span>大会戦績</span>
-                                                    <strong>指定なし</strong>
-                                                </button>
-                                                <div class="match-summary-date-filter-panel match-summary-tournament-filter-panel" hidden>
-                                                    <div class="match-summary-tournament-empty">大会情報がある戦績がありません</div>
-                                                    <div class="match-summary-date-filter-actions">
-                                                        <button type="button" data-match-summary-tournament-apply>適用</button>
-                                                        <button type="button" data-match-summary-tournament-reset>解除</button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="match-summary-chart-tool-actions">
-                                            <button type="button" class="match-summary-tool-button match-summary-refresh" id="matchHistoryRefresh" disabled aria-disabled="true">戦績取得</button>
-                                            <button type="button" class="match-summary-tool-button match-summary-image-save" aria-disabled="true">画像保存</button>
-                                        </div>
-                                    </div>
-                                    <div class="match-summary-chart-tab-list" role="tablist" aria-label="対面デッキタイプグラフの表示切り替え">
-                                        <button type="button" class="match-summary-chart-tab is-active" data-match-summary-chart-tab="usage" role="tab" aria-selected="true">
-                                            <span>対面率</span>
-                                            <strong>--</strong>
-                                        </button>
-                                        <button type="button" class="match-summary-chart-tab" data-match-summary-chart-tab="rate" role="tab" aria-selected="false">
-                                            <span>勝率</span>
-                                            <strong>--</strong>
-                                        </button>
-                                        <button type="button" class="match-summary-chart-tab" data-match-summary-chart-tab="win" role="tab" aria-selected="false">
-                                            <span>勝利</span>
-                                            <strong>--</strong>
-                                        </button>
-                                        <button type="button" class="match-summary-chart-tab" data-match-summary-chart-tab="lose" role="tab" aria-selected="false">
-                                            <span>敗北</span>
-                                            <strong>--</strong>
-                                        </button>
+                                        <div class="match-summary-stat"><span>試合数</span><strong>--</strong></div>
+                                        <div class="match-summary-result"><span class="match-summary-range-label">全期間</span><strong>--勝--敗</strong><span>（--%）</span></div>
                                     </div>
                                 </div>
                                 <div class="match-summary-chart-panels">
-                                    <div class="match-summary-chart-panel is-active">
-                                        <div class="match-summary-chart-card is-empty">
-                                            <div class="match-summary-bar-empty">戦績を読み込み中...</div>
+                                    <div class="match-summary-chart-card is-empty">
+                                        <div class="match-opponent-stats-heading">
+                                            <h3 class="match-opponent-stats-title" id="matchOpponentStatsTitle">グラフ</h3>
+                                            <div class="match-opponent-stats-actions">
+                                                <div class="match-summary-range" role="group" aria-label="集計する試合数">
+                                                    <button type="button" data-match-summary-range="all" aria-pressed="true">全期間</button>
+                                                    <button type="button" data-match-summary-range="recent" aria-pressed="false">直近100戦</button>
+                                                </div>
+                                                <button type="button" class="match-summary-tool-button match-summary-filter-open" data-match-summary-filter-open aria-haspopup="dialog" aria-label="フィルター" title="フィルター"><svg class="match-summary-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v5l-4 2v-7Z"/></svg><span class="match-summary-filter-text">フィルター</span></button>
+                                                <button type="button" class="match-summary-tool-button match-summary-reload" id="matchHistoryRefresh" aria-label="戦績を取得" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 5v5h-5m4.7 0A8 8 0 1 0 20 15"/></svg></button>
+                                            </div>
                                         </div>
+                                        <div class="match-summary-bar-empty">戦績を読み込み中...</div>
                                     </div>
                                 </div>
                             </div>
@@ -460,6 +400,16 @@
                 </div>
             </section>
         </div>
+        <aside class="match-ad-rail" aria-label="仮広告">
+            <div class="match-ad-mock match-ad-mock--rail">
+                <span class="app-ad-mock__label">広告</span>
+                <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
+            </div>
+            <div class="match-ad-mock match-ad-mock--rail match-ad-mock--rail-secondary">
+                <span class="app-ad-mock__label">広告</span>
+                <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
+            </div>
+        </aside>
     </div>
 </main>
 
@@ -546,24 +496,24 @@
 
 <!-- スクリプト群 -->
 <script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
-<script src="js/common/core/card-core.js?v=2026-12-08-card-images-001"></script>
+<script src="js/common/core/card-core.js?v=2026-12-16-dated-card-archives-001"></script>
 <script src="js/common/core/app-helpers.js?v=2026-10-25-004"></script>
 <script src="js/common/core/card-sort.js?v=2026-11-01-row-display-order-001"></script>
 <script src="js/common/storage/deck-saved-store.js?v=2026-05-05-006"></script>
 <script src="js/common/account/auth-core.js?v=2026-10-26-name-rules-001"></script>
 <script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
-<script src="js/common/account/account.js?v=2026-10-27-profile-input-001"></script>
+<script src="js/common/account/account.js?v=2026-12-16-image-folders-001"></script>
 <script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
-<script src="js/common/pwa/cache-config.js?v=2026-12-08-profile-entry-icon-001"></script>
-<script src="js/common/pwa/offline-cards.js?v=2026-05-06-003"></script>
-<script src="js/common/account/account-data-manager.js?v=2026-05-14-001"></script>
+<script src="js/common/pwa/cache-config.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/pwa/offline-cards.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/account/account-data-manager.js?v=2026-12-31-offline-cards-002"></script>
 <script src="js/common/account/account-match-results.js?v=2026-07-12-008"></script>
 <script src="js/common/deck/image-export.js?v=2026-07-10-001"></script>
-<script src="js/common/ui/header-menu.js?v=2026-12-08-history-001"></script>
+<script src="js/common/ui/header-menu.js?v=2026-12-16-image-folders-001"></script>
 <script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
 <script src="js/common/deck/tier-image-sources.js?v=2026-12-09-001"></script>
-<script src="js/pages/match-results/match-results.js?v=2026-12-09-match-recent-retry-001"></script>
-<script src="js/common/pwa/install-ui.js?v=2026-12-08-profile-entry-icon-001"></script>
-<script src="js/common/pwa/register.js?v=2026-06-15-001"></script>
+<script src="js/pages/match-results/match-results.js?v=2026-12-16-image-folders-001"></script>
+<script src="js/common/pwa/install-ui.js?v=2026-12-16-image-folders-001"></script>
+<script src="js/common/pwa/register.js?v=2026-12-31-offline-cards-002"></script>
 </body>
 </html>

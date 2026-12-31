@@ -722,13 +722,9 @@
   /**
    * 一覧カード群を描画
    */
-  // 本広告はまだ配信せず、確認用の仮枠をローカルと指定のテストURLに限定する。
+  // 本広告はまだ配信せず、確認用の仮枠をローカルだけに限定する。
   function isLocalPostAdPreview_() {
-    const isLocal = /^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(window.location.hostname);
-    const isTestPreview = window.location.hostname === 'mosurogia.github.io'
-      && window.location.pathname === '/mesorogia/deck-post.html'
-      && new URLSearchParams(window.location.search).get('ad-preview') === '1';
-    return isLocal || isTestPreview;
+    return /^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(window.location.hostname);
   }
 
   // PCでは通常一覧の未選択時だけ、案内の下で仮広告を試す。

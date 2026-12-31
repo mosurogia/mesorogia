@@ -192,7 +192,7 @@
       "startAt": "",
       "endAt": "",
       "url": "https://note.com/mosurogia_manmos/n/n13609c3a452c?sub_rt=share_pb",
-      "image": "img/イベントカレンダー/初心者限定ビンゴミッション.png",
+      "image": "img/イベントカレンダー/初心者限定ビンゴミッション.jpg",
       "sortOrder": 1
     },
     {
@@ -220,6 +220,54 @@
       "sortOrder": 4
     },
     {
+      "date": "2026-12-22",
+      "title": "2026メモリアルお得セット",
+      "type": "販売",
+      "label": "販売",
+      "description": "2026メモリアルパックチケットのお得なセットを3,000円で販売。12/22メンテナンス後から12/31 23:30まで。\n※掲載画像の価格・開始日は今回の販売情報と異なります。",
+      "startAt": "",
+      "endAt": "2026-12-31T23:30",
+      "url": "",
+      "image": "img/イベントカレンダー/2026メモリアルお得セット.jpg",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-22",
+      "title": "2026メモリアルパック開催",
+      "type": "期間限定パック",
+      "label": "期間限定パック",
+      "description": "2026年登場のカードを収録した記念パック！レジェンドの出現率は通常の2倍。レジェンドは2026年限定の箔押し仕様。\n12/22メンテナンス後から12/31まで！",
+      "startAt": "",
+      "endAt": "2027-01-01T00:00",
+      "url": "",
+      "image": "img/イベントカレンダー/2026メモリアルパック開催.jpg",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-28",
+      "title": "2026年ありがとうキャンペーン",
+      "type": "ゲームイベント",
+      "label": "ゲームイベント",
+      "description": "12/28メンテナンス後より、ゲーム内でお得セットやダイヤなどを購入した方にプレゼントを配布！\n配布内容は12/28メンテナンス前までの購入金額に応じて変わります。",
+      "startAt": "",
+      "endAt": "",
+      "url": "https://x.com/mythologia_jp/status/2135237117685150180",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-31",
+      "title": "2026年感謝セット",
+      "type": "販売",
+      "label": "販売",
+      "description": "ダイヤ7,500個、珠玉の結晶20個、プレミアム加工確定チケット1枚。5,000円・1人1回限定。12/31販売開始予定。",
+      "startAt": "",
+      "endAt": "",
+      "url": "",
+      "image": "img/イベントカレンダー/2026年感謝セット.png",
+      "sortOrder": 9999
+    },
+    {
       "date": "2026-06-01",
       "title": "Hパック開始",
       "type": "新パック",
@@ -241,6 +289,54 @@
       "endAt": "",
       "url": "",
       "image": "img/イベントカレンダー/Jパック追加.jpg",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-28",
+      "title": "アディショナルパック第6弾",
+      "type": "その他",
+      "label": "その他",
+      "description": "12/28メンテナンス後に新弾追加予定。アンドロイドの「トイマーチ」などを収録。",
+      "startAt": "",
+      "endAt": "",
+      "url": "",
+      "image": "img/イベントカレンダー/アディショナルパック第6弾.jpg",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-25",
+      "title": "クリスマスプレゼント",
+      "type": "ゲームイベント",
+      "label": "ゲームイベント",
+      "description": "12/25当日限定。ゲーム内のプレゼントボックスから受け取ろう！\n中身は当日のお楽しみ👀",
+      "startAt": "",
+      "endAt": "",
+      "url": "",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-23",
+      "title": "クリスマス限定「プレミアムお得セット」",
+      "type": "販売",
+      "label": "販売",
+      "description": "ダイヤ4,500個とプレミアム加工確定パックチケットのセット。3,000円・1人1回限定。12/23〜25販売予定（時刻未発表）。",
+      "startAt": "",
+      "endAt": "",
+      "url": "",
+      "image": "img/イベントカレンダー/クリスマス限定「プレミアムお得セット」.png",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-22",
+      "title": "デッキ構築応援ログインボーナス",
+      "type": "ログイン",
+      "label": "ログイン",
+      "description": "12/22より無期限開催。4日間のログインで初心者デッキ交換チケット4枚を獲得可能。初心者ビンゴと合わせて計5枚！ 初心者デッキにシェイド「霊園デッキ」とルミナス「白騎士デッキ」も追加。",
+      "startAt": "",
+      "endAt": "",
+      "url": "",
+      "image": "img/イベントカレンダー/デッキ構築応援ログインボーナス.webp",
       "sortOrder": 9999
     },
     {
@@ -268,6 +364,30 @@
       "sortOrder": 9999
     },
     {
+      "date": "2026-12-28",
+      "title": "ランクマッチのマッチング改修",
+      "type": "その他",
+      "label": "その他",
+      "description": "12/28にランクマッチのマッチング仕様を改修予定。",
+      "startAt": "",
+      "endAt": "",
+      "url": "",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2027-01-01",
+      "title": "ランクマッチのレート改修",
+      "type": "その他",
+      "label": "その他",
+      "description": "1/1にランクマッチのレート仕様を改修予定。",
+      "startAt": "",
+      "endAt": "",
+      "url": "",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
       "date": "2026-09-04",
       "title": "新パック記念ログインボーナス",
       "type": "ログイン",
@@ -288,7 +408,7 @@
       "startAt": "",
       "endAt": "",
       "url": "",
-      "image": "img/イベントカレンダー/毎月更新セット追加！.png",
+      "image": "img/イベントカレンダー/毎月更新セット追加！.jpg",
       "sortOrder": 9999
     },
     {
@@ -420,7 +540,7 @@
       "startAt": "2026-07-12T20:00",
       "endAt": "",
       "url": "https://tonamel.com/competition/SQsXH",
-      "image": "img/イベントカレンダー/第二回碧野杯.png",
+      "image": "img/イベントカレンダー/第二回碧野杯.jpg",
       "sortOrder": 9999
     },
     {
@@ -456,7 +576,7 @@
       "startAt": "2026-07-19T20:00",
       "endAt": "",
       "url": "https://tonamel.com/competition/UmZYh",
-      "image": "img/イベントカレンダー/第三回碧野杯.png",
+      "image": "img/イベントカレンダー/第三回碧野杯.jpg",
       "sortOrder": 9999
     },
     {
@@ -468,7 +588,7 @@
       "startAt": "2026-07-24T20:00",
       "endAt": "2026-07-25T00:00",
       "url": "https://t.co/1iVmkfubUf",
-      "image": "img/イベントカレンダー/エマちー杯練習大会.png",
+      "image": "img/イベントカレンダー/エマちー杯練習大会.jpg",
       "sortOrder": 9999
     },
     {
@@ -492,7 +612,7 @@
       "startAt": "2026-07-25T19:30",
       "endAt": "2026-07-25T22:00",
       "url": "https://tonamel.com/competition/ksCVG",
-      "image": "img/イベントカレンダー/第12回エマちー杯.png",
+      "image": "img/イベントカレンダー/第12回エマちー杯.jpg",
       "sortOrder": 9999
     },
     {
@@ -564,7 +684,7 @@
       "startAt": "2026-09-23T14:00",
       "endAt": "2026-09-23T19:00",
       "url": "",
-      "image": "img/イベントカレンダー/白銀杯.png",
+      "image": "img/イベントカレンダー/白銀杯.jpg",
       "sortOrder": 9999
     },
     {
@@ -636,7 +756,7 @@
       "startAt": "2026-10-04T21:00",
       "endAt": "2026-10-05T00:00",
       "url": "https://tonamel.com/competition/SAklv",
-      "image": "img/イベントカレンダー/第18回OWF.png",
+      "image": "img/イベントカレンダー/第18回OWF.jpg",
       "sortOrder": 9999
     },
     {
@@ -684,7 +804,7 @@
       "startAt": "2026-10-24T19:30",
       "endAt": "2026-10-25T00:00",
       "url": "https://tonamel.com/competition/5BWXX",
-      "image": "img/イベントカレンダー/第14回エマちー杯-シェイドリーダー縛り.png",
+      "image": "img/イベントカレンダー/第14回エマちー杯-シェイドリーダー縛り.jpg",
       "sortOrder": 9999
     },
     {
@@ -732,7 +852,7 @@
       "startAt": "2026-10-30T16:00",
       "endAt": "2026-11-04T00:00",
       "url": "",
-      "image": "img/イベントカレンダー/神託降臨パック開催.png",
+      "image": "img/イベントカレンダー/神託降臨パック開催.jpg",
       "sortOrder": 9999
     },
     {
@@ -756,7 +876,7 @@
       "startAt": "2026-11-28T00:00",
       "endAt": "2026-12-02T00:00",
       "url": "",
-      "image": "img/イベントカレンダー/神託降臨パック開催.png",
+      "image": "img/イベントカレンダー/神託降臨パック開催.jpg",
       "sortOrder": 9999
     },
     {
@@ -780,7 +900,67 @@
       "startAt": "2026-12-01T00:00",
       "endAt": "2027-01-01T00:00",
       "url": "",
-      "image": "img/イベントカレンダー/イベントマッチ『紅炎を纏いし竜を求めて』.png",
+      "image": "img/イベントカレンダー/イベントマッチ『紅炎を纏いし竜を求めて』.jpg",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-11",
+      "title": "カード大規模調整！",
+      "type": "その他",
+      "label": "その他",
+      "description": "140枚を超えるカードが大規模調整！！\n詳しい調整内容は図鑑ページからチェック！！",
+      "startAt": "2026-12-11T18:00",
+      "endAt": "",
+      "url": "",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-11",
+      "title": "デイリーカードショップ改修",
+      "type": "その他",
+      "label": "その他",
+      "description": "デイリーショップカードの表示がより分かりやすく！\nゴールドとレジェンドの背景がより豪華になります！",
+      "startAt": "2026-12-11T18:00",
+      "endAt": "",
+      "url": "https://x.com/mythologia_jp/status/2131311160544932104?a=knTwekPk07WMfZXFpEw&s=20",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-11",
+      "title": "ピックアップ！復刻SPセット",
+      "type": "販売",
+      "label": "販売",
+      "description": "過去に登場したSPセットがピックアップされて復刻販売！！！\n\n▼対象セット▼\n・発明家エジソンSPセット\n・翔舞士ファルクスSPセット\n・風花森の呪術師SPセット\n・契神導師・魂縁姫SPセット\n・契神導師・十耀珠SPセット",
+      "startAt": "2026-12-11T18:00",
+      "endAt": "2026-12-18T00:00",
+      "url": "https://x.com/mythologia_jp/status/2131314363000819985?s=20",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-11",
+      "title": "プレイマット販売",
+      "type": "販売",
+      "label": "販売",
+      "description": "ゲーム内にプレイマットが新しく実装＆販売！！！\n購入はゲーム内で\n「ショップ」→「サプライ」→「プレイマット」\nから購入可能です。\n初回は種族５種類のプレイマットが販売！",
+      "startAt": "2026-12-11T18:00",
+      "endAt": "",
+      "url": "https://x.com/mythologia_jp/status/2127685264646852887?a=Fmkgs-RTbQLv9oCu-yU&s=20",
+      "image": "",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-18",
+      "title": "プレイマットセット販売",
+      "type": "販売",
+      "label": "販売",
+      "description": "「ダレットプレイマットセット」\n「風花森の聖獣プレイマットセット」がショップにて販売！！",
+      "startAt": "2026-12-18T00:00",
+      "endAt": "2027-01-01T00:00",
+      "url": "",
+      "image": "img/イベントカレンダー/プレイマットセット販売.jpg",
       "sortOrder": 9999
     },
     {
@@ -794,9 +974,67 @@
       "url": "https://tonamel.com/competition/jCenF",
       "image": "img/イベントカレンダー/星霜杯.jpg",
       "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-28",
+      "title": "LパックSPセット販売",
+      "type": "販売",
+      "label": "販売",
+      "description": "「トイマーチ・ビスク」「トイマーチ・クラッカー」のSPセットが登場。各5,000円・1回限定。ダイヤ7,500個、対象カードのプレミアム加工1枚、限定スリーブ・アイコン付き。",
+      "startAt": "2026-12-28T18:00",
+      "endAt": "",
+      "url": "",
+      "image": "img/イベントカレンダー/LパックSPセット販売.png",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2026-12-28",
+      "title": "Lパックカードアイコン販売",
+      "type": "販売",
+      "label": "販売",
+      "description": "新カードのサプライアイコン10種がショップに追加。ラインナップは公式告知の画像で確認できます。",
+      "startAt": "2026-12-28T18:00",
+      "endAt": "",
+      "url": "https://x.com/mythologia_jp/status/2137463563031630019",
+      "image": "img/イベントカレンダー/Lパックカードアイコン販売.png",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2027-01-01",
+      "title": "イベントマッチ『再誕を告げる世界の胎動』",
+      "type": "ゲームイベント",
+      "label": "ゲームイベント",
+      "description": "ランクマッチで開催。交換所にプレミアム加工確定パックチケットと【初詣】大天使ラファエルが追加。トイマーチ・ビスクのリーダースキン使用で獲得ポイント＋200％。",
+      "startAt": "2027-01-01T00:00",
+      "endAt": "2027-02-01T00:00",
+      "url": "",
+      "image": "img/イベントカレンダー/イベントマッチ『再誕を告げる世界の胎動』.jpg",
+      "sortOrder": 9999
+    },
+    {
+      "date": "2027-01-01",
+      "title": "ランクマッチ シーズン8",
+      "type": "ゲームイベント",
+      "label": "ゲームイベント",
+      "description": "ランキング100位以内の報酬は【初詣】大天使ラファエルのプレイマット。",
+      "startAt": "2027-01-01T00:00",
+      "endAt": "2027-02-01T00:00",
+      "url": "",
+      "image": "",
+      "sortOrder": 9999
     }
   ],
   "features": [
+    {
+      "id": 1,
+      "title": "戦績機能",
+      "description": "対戦結果を記録して、保存デッキごとの勝率や対面別の成績を振り返れます。（ログインが必要です）",
+      "url": "match-results.html",
+      "image": "img/home-features/match-results.jpg",
+      "category": "戦績",
+      "priority": 9999,
+      "postCount": 0
+    },
     {
       "id": 3,
       "title": "マリガン",
@@ -888,16 +1126,6 @@
       "postCount": 0
     },
     {
-      "id": 12,
-      "title": "キャンペーン",
-      "description": "定期的に開催されるデッキ投稿キャンペーンに参加しよう",
-      "url": "deckmaker.html",
-      "image": "",
-      "category": "デッキメーカー",
-      "priority": 9999,
-      "postCount": 0
-    },
-    {
       "id": 13,
       "title": "欲しいカード追加",
       "description": "自分のデッキのマナ効率を見てさらに研究しよう",
@@ -914,6 +1142,16 @@
       "url": "deckmaker.html",
       "image": "",
       "category": "デッキメーカー",
+      "priority": 9999,
+      "postCount": 0
+    },
+    {
+      "id": 17,
+      "title": "カードフィルター",
+      "description": "種族やカテゴリ、特殊能力、BPなどの条件を組み合わせて、欲しいカードを探してみよう！",
+      "url": "cards.html",
+      "image": "img/home-features/card-filter.webp",
+      "category": "図鑑",
       "priority": 9999,
       "postCount": 0
     }

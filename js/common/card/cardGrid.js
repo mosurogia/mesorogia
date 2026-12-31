@@ -132,11 +132,13 @@
         setData_(cardDiv, 'data-ability_burn', flagToStr_(card.ability_burn));
         setData_(cardDiv, 'data-ability_bind', flagToStr_(card.ability_bind));
         setData_(cardDiv, 'data-ability_silence', flagToStr_(card.ability_silence));
+        const lockOn = window.hasCardLockOnEffect?.(card) === true;
+        setData_(cardDiv, 'data-ability_lock_on', flagToStr_(lockOn));
         //特殊効果を1つでも持つか（フィルター高速化用）
         const hasAbility =
         (flagToStr_(card.ability_burn) === 'true') ||
         (flagToStr_(card.ability_bind) === 'true') ||
-        (flagToStr_(card.ability_silence) === 'true');
+        (flagToStr_(card.ability_silence) === 'true') || lockOn;
 
         setData_(cardDiv, 'data-has_ability', hasAbility ? 'true' : 'false');
 
@@ -145,6 +147,10 @@
 
         // フラグ系
         setData_(cardDiv, 'data-bp', flagToStr_(card.BP_flag));
+        setData_(cardDiv, 'data-bp-supply', flagToStr_(card.BP_supply));
+        setData_(cardDiv, 'data-bp-consume', flagToStr_(card.BP_consume));
+        setData_(cardDiv, 'data-bp-reference', flagToStr_(card.BP_reference));
+        setData_(cardDiv, 'data-bp-opponent-decrease', flagToStr_(card.BP_opponent_decrease));
         setData_(cardDiv, 'data-draw', flagToStr_(card.draw));
         setData_(cardDiv, 'data-graveyard_recovery', flagToStr_(card.graveyard_recovery));
         setData_(cardDiv, 'data-cardsearch', flagToStr_(card.cardsearch));
@@ -228,11 +234,11 @@
         if (typeof window.setCardImageSrc === 'function') {
         window.setCardImageSrc(img, card);
         } else {
-        img.src = `img/${card.cd}.webp`;
+        img.src = `img/cards/${card.cd}.webp`;
         img.addEventListener('error', () => {
             if (img.dataset.fallbackApplied) return;
             img.dataset.fallbackApplied = '1';
-            img.src = 'img/00000.webp';
+            img.src = 'img/cards/00000.webp';
         });
         }
 

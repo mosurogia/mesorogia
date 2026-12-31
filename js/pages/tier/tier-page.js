@@ -1307,7 +1307,7 @@
         if (typeof window.getCardImageSrc === 'function') {
             return window.getCardImageSrc(card || cd);
         }
-        return `img/${cd}.webp`;
+        return `img/cards/${cd}.webp`;
     }
 
     function createDeckListCard(cd, count, card, isAdjusted, versionMode = 'before') {
@@ -1331,7 +1331,7 @@
         } else {
             image.src = getCardImageSrc(card || cd);
             image.addEventListener('error', () => {
-                image.src = 'img/00000.webp';
+                image.src = 'img/cards/00000.webp';
             }, { once: true });
         }
 
@@ -1589,7 +1589,7 @@
                 <div class="carddetail-meta">
                     <div class="card-title-row">
                         <button type="button" class="detail-zoom-btn" data-cd="${escapeHtml(cd)}" aria-label="画像を拡大" title="画像を拡大">
-                            <img class="zoom-ic" src="./img/zoom_in_24.svg" alt="" aria-hidden="true" decoding="async">
+                            <img class="zoom-ic" src="./img/icons/zoom_in_24.svg" alt="" aria-hidden="true" decoding="async">
                         </button>
                         <div class="carddetail-name">${escapeHtml(cardName)}</div>
                     </div>

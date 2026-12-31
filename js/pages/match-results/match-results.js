@@ -15,8 +15,10 @@
   let matchesLoading_ = false;
   let matchesLoadFailed_ = false;
   let editingMatchId_ = '';
-  let activeSummaryChartTab_ = 'usage';
   let summaryChartExpanded_ = false;
+  let summaryOpponentsOpen_ = false;
+  let summaryRecentOnly_ = false;
+  let summaryOpponentHistoryFilter_ = '';
   let lastSummaryPlaceholderKey_ = '';
   let summaryDeckSelectLastFocus_ = null;
   let loginRequiredPromptShown_ = false;
@@ -25,20 +27,12 @@
   let matchEntryToastTimer_ = 0;
   let summaryDateFilterFrom_ = '';
   let summaryDateFilterTo_ = '';
-  let summaryDateFilterDraftFrom_ = '';
-  let summaryDateFilterDraftTo_ = '';
-  let summaryDateFilterOpen_ = false;
-  let summaryDatePickerTarget_ = '';
-  let summaryDatePickerMonth_ = '';
   let summaryEnvironmentFilterId_ = '';
-  let summaryEnvironmentFilterDraftId_ = '';
   let summaryTournamentFilterName_ = '';
-  let summaryTournamentFilterDraftName_ = '';
-  let summaryTournamentFilterOpen_ = false;
   let summaryEnvironmentCatalog_ = [];
   let summaryEnvironmentCatalogPromise_ = null;
-  const matchImageOpponentSelection_ = new Set();
   const MATCH_IMAGE_OPPONENT_SELECTION_MAX_ = 5;
+  const MATCH_SUMMARY_RECENT_LIMIT_ = 100;
   const CUSTOM_OPPONENT_KEY_ = 'matchResultsCustomOpponentDecks';
   const ENVIRONMENTS_JSON_URL_ = './public/environments.json';
   const TIER_API_URL_ = 'https://script.google.com/macros/s/AKfycbww_gGboqJK5g5Fw3wLXSQO0uGw9Zx8pRG9F9falVfb_aVkwb_KcVmr6sK2RpjOw8mS3Q/exec';
@@ -140,7 +134,7 @@
     const value = String(raw || '').trim();
     if (!value) return '';
 
-    const direct = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/.exec(value);
+    const direct = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})(?:[ T]\d{1,2}:\d{1,2}(?::\d{1,2})?)?$/.exec(value);
     if (direct) {
       return `${direct[1]}-${pad2_(direct[2])}-${pad2_(direct[3])}`;
     }
@@ -151,7 +145,7 @@
   }
 
   function getMatchDateValue_(match) {
-    return parseMatchDateValue_(match?.playedAt || match?.date || match?.createdAt || '');
+    return [match?.playedAt, match?.date, match?.createdAt].map(parseMatchDateValue_).find(Boolean) || '';
   }
 
   function ymdToTime_(value) {
@@ -370,61 +364,6 @@
     return `${d.getFullYear()}-${pad2_(d.getMonth() + 1)}-${pad2_(d.getDate())}`;
   }
 
-  function getMonthValue_(dateValue) {
-    const value = parseMatchDateValue_(dateValue) || getTodayDateValue_();
-    return value.slice(0, 7);
-  }
-
-  function shiftMonthValue_(monthValue, diff) {
-    const [year, month] = String(monthValue || getTodayDateValue_().slice(0, 7)).split('-').map(Number);
-    const d = new Date(year, (month || 1) - 1 + diff, 1);
-    return `${d.getFullYear()}-${pad2_(d.getMonth() + 1)}`;
-  }
-
-  function renderSummaryDateCalendarHtml_() {
-    if (!summaryDatePickerTarget_) return '';
-
-    const selectedValue = summaryDatePickerTarget_ === 'from'
-      ? summaryDateFilterDraftFrom_
-      : summaryDateFilterDraftTo_;
-    const monthValue = summaryDatePickerMonth_ || getMonthValue_(selectedValue);
-    const [year, month] = monthValue.split('-').map(Number);
-    const firstDay = new Date(year, month - 1, 1).getDay();
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const today = getTodayDateValue_();
-    const blanks = Array.from({ length: firstDay }, () => '<span class="match-summary-calendar-blank"></span>').join('');
-    const days = Array.from({ length: daysInMonth }, (_, index) => {
-      const day = index + 1;
-      const value = `${year}-${pad2_(month)}-${pad2_(day)}`;
-      const classes = [
-        'match-summary-calendar-day',
-        value === selectedValue ? 'is-selected' : '',
-        value === today ? 'is-today' : '',
-      ].filter(Boolean).join(' ');
-      return `<button type="button" class="${classes}" data-match-summary-date-pick="${value}">${day}</button>`;
-    }).join('');
-
-    return `
-      <div class="match-summary-calendar" data-match-summary-calendar>
-        <div class="match-summary-calendar-head">
-          <button type="button" data-match-summary-month-prev aria-label="前の月">‹</button>
-          <strong>${year}年${month}月</strong>
-          <button type="button" data-match-summary-month-next aria-label="次の月">›</button>
-        </div>
-        <div class="match-summary-calendar-week">
-          <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
-        </div>
-        <div class="match-summary-calendar-days">
-          ${blanks}${days}
-        </div>
-        <div class="match-summary-calendar-foot">
-          <button type="button" data-match-summary-date-clear>日付を消す</button>
-          <button type="button" data-match-summary-date-today>今日</button>
-        </div>
-      </div>
-    `;
-  }
-
   function renderSummaryEnvironmentSelectHtml_(selectedId) {
     const selectedEnvironment = getSummaryEnvironmentById_(selectedId);
     const options = summaryEnvironmentCatalog_
@@ -457,28 +396,6 @@
         </select>
       </label>
       ${metaHtml}
-    `;
-  }
-
-  function renderSummaryTournamentOptionsHtml_(selectedName) {
-    const options = getSummaryTournamentOptions_();
-    if (!options.length) {
-      return '<div class="match-summary-tournament-empty">大会情報がある戦績がありません</div>';
-    }
-
-    const selectedKey = normalizeTournamentText_(selectedName);
-    return `
-      <div class="match-summary-tournament-options">
-        ${options.map(name => {
-          const checked = normalizeTournamentText_(name) === selectedKey ? ' checked' : '';
-          return `
-            <label class="match-summary-tournament-option">
-              <input type="radio" name="summaryTournamentFilter" value="${escapeHtml_(name)}"${checked}>
-              <span>${escapeHtml_(name)}</span>
-            </label>
-          `;
-        }).join('')}
-      </div>
     `;
   }
 
@@ -976,7 +893,7 @@
     root.innerHTML = `
       <div class="match-opponent-race-tabs" role="tablist" aria-label="対戦デッキの種族">
         ${raceTabs}
-        <button type="button" class="match-opponent-race-tab match-opponent-tier-open" data-opponent-tier-open aria-pressed="false" aria-controls="matchOpponentTierCandidates"><img class="match-opponent-tier-icon" src="img/header_icon_5.webp" alt="" width="24" height="24" decoding="async"><span>ティア表から選ぶ</span></button>
+        <button type="button" class="match-opponent-race-tab match-opponent-tier-open" data-opponent-tier-open aria-pressed="false" aria-controls="matchOpponentTierCandidates"><img class="match-opponent-tier-icon" src="img/icons/header_icon_5.webp" alt="" width="24" height="24" decoding="async"><span>ティア表から選ぶ</span></button>
       </div>
       <section class="match-opponent-race" id="matchOpponentRaceCandidates" data-opponent-race-candidates${getOpponentRaceStyle_(race)}>
         <div class="match-opponent-options">
@@ -1103,7 +1020,7 @@
     root.innerHTML = `
       <div class="match-opponent-race-tabs" role="tablist" aria-label="対戦デッキの種族">
         ${raceTabs}
-        <button type="button" class="match-opponent-race-tab match-opponent-tier-open" data-opponent-tier-open aria-pressed="false"><img class="match-opponent-tier-icon" src="img/header_icon_5.webp" alt="" width="24" height="24" decoding="async"><span>ティア表から選ぶ</span></button>
+        <button type="button" class="match-opponent-race-tab match-opponent-tier-open" data-opponent-tier-open aria-pressed="false"><img class="match-opponent-tier-icon" src="img/icons/header_icon_5.webp" alt="" width="24" height="24" decoding="async"><span>ティア表から選ぶ</span></button>
       </div>
       <section class="match-opponent-race" data-opponent-race-candidates${getOpponentRaceStyle_(race)}>
         <div class="match-opponent-options">
@@ -1305,17 +1222,21 @@
     return !!document.querySelector('[data-match-view-panel="history"].is-active:not([hidden])');
   }
 
+  function getSummaryOpponentKey_(match) {
+    return String(match?.opponentDeck || match?.opponent || '未指定');
+  }
+
   function buildSummaryFromMatches_(matches) {
     const list = Array.isArray(matches) ? matches : [];
     const total = list.length;
     let wins = 0;
     let losses = 0;
-    const byOpponent = {};
+    const byOpponent = Object.create(null);
     const byOpponentRace = {};
 
     list.forEach(match => {
       const result = String(match?.result || '').toLowerCase();
-      const key = String(match?.opponentDeck || match?.opponent || '未指定');
+      const key = getSummaryOpponentKey_(match);
       const race = getOpponentRaceByDeck_(key) || 'その他';
       byOpponent[key] = byOpponent[key] || { total: 0, wins: 0, losses: 0 };
       byOpponent[key].total += 1;
@@ -1354,12 +1275,10 @@
   }
 
   function getVisibleMatches_() {
-    let matches = cachedMatches_.slice();
-    if (activeScope_ === 'deck') {
-      const deckId = getScopeDeckId_();
-      matches = deckId
-        ? matches.filter(match => String(match?.deckId || '') === deckId)
-        : [];
+    let matches = getVisibleMatchesBeforeDateFilter_();
+    // デッキを選んでから最新の対戦を取り、その範囲を期間や大会でさらに絞る。
+    if (summaryRecentOnly_ && matches.length > MATCH_SUMMARY_RECENT_LIMIT_) {
+      matches = sortMatchRowsByTime_(matches).slice(0, MATCH_SUMMARY_RECENT_LIMIT_).map(row => row.item);
     }
     return matches
       .filter(isMatchInSummaryDateRange_)
@@ -1381,7 +1300,7 @@
     ));
   }
 
-  function shouldFallbackReplace_(res) {
+  function isMatchUpdateUnsupported_(res) {
     const error = String(res?.error || res?.message || '').toLowerCase();
     return !!error && (
       error.includes('unknown') ||
@@ -1445,7 +1364,7 @@
       const cd = normalizeCardCode_(code);
       return `
         <div class="deck-entry" data-cd="${escapeHtml_(cd)}">
-          <img src="img/${escapeHtml_(cd)}.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
+          <img src="img/cards/${escapeHtml_(cd)}.webp" alt="" loading="lazy" onerror="this.src='img/cards/00000.webp'">
           <div class="count-badge">x${count}</div>
         </div>
       `;
@@ -1463,7 +1382,7 @@
 
     overlay.dataset.deckIndex = String(index);
     renderMatchDeckPeek_(list, deck);
-    const isSummaryDeckPeek = !!thumbEl.closest('.match-summary-deck-modal');
+    const isSummaryDeckPeek = !!thumbEl.closest('.match-summary-deck-modal, .match-summary-deck-actions');
     overlay.classList.toggle('is-summary-deck-peek', isSummaryDeckPeek);
     overlay.style.display = 'block';
     overlay.style.left = '';
@@ -1472,13 +1391,15 @@
     overlay.style.bottom = '20px';
     overlay.style.width = '';
 
-    const choices = thumbEl.closest('.match-entry-deck-choices') || thumbEl.closest('.match-summary-deck-modal-dialog') || thumbEl;
+    const choices = thumbEl.closest('.match-entry-deck-choices') || thumbEl;
     const rect = thumbEl.getBoundingClientRect();
-    const widthRect = choices.getBoundingClientRect();
     const margin = 8;
-    const minWidth = isSummaryDeckPeek ? 300 : 200;
-    const maxLimit = isSummaryDeckPeek ? 460 : 360;
-    const maxWidth = Math.min(Math.max(minWidth, widthRect.width), maxLimit, window.innerWidth - margin * 2);
+    // 戦績概要と選択画面では、同じ4列のプレビュー幅を使う。
+    const compactModal = matchMedia('(max-width: 768px)').matches;
+    const summaryWidth = Math.min(compactModal ? 420 : 460, window.innerWidth - (compactModal ? 28 : 32));
+    const maxWidth = isSummaryDeckPeek
+      ? summaryWidth
+      : Math.min(Math.max(200, choices.getBoundingClientRect().width), 360, window.innerWidth - margin * 2);
     overlay.style.width = `${maxWidth}px`;
 
     const overlayWidth = overlay.offsetWidth || maxWidth;
@@ -1524,7 +1445,7 @@
     return `
       <button type="button" class="match-deck-card${active ? ' is-active' : ''}" data-deck-index="${index}"${raceStyle}>
         <span class="match-deck-thumb">
-          <img src="img/${escapeHtml_(mainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
+          <img src="img/cards/${escapeHtml_(mainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/cards/00000.webp'">
         </span>
         <span class="match-deck-body">
           <span class="match-deck-title">
@@ -1571,7 +1492,7 @@
       <div class="match-summary-deck-option${overallActive ? ' is-active' : ''}">
         <button type="button" class="match-summary-deck-option-main" data-match-summary-deck-option="-1">
           <span class="match-summary-deck-option-thumb">
-            <img src="img/00000.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
+            <img src="img/cards/00000.webp" alt="" loading="lazy" onerror="this.src='img/cards/00000.webp'">
           </span>
           <span class="match-summary-deck-option-body">
             <span class="match-summary-deck-option-name">全体</span>
@@ -1590,14 +1511,17 @@
         <div class="match-summary-deck-option${active ? ' is-active' : ''}"${raceStyle}>
           <button type="button" class="match-summary-deck-option-main" data-match-summary-deck-option="${index}">
             <span class="match-summary-deck-option-thumb">
-              <img src="img/${escapeHtml_(mainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
+              <img src="img/cards/${escapeHtml_(mainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/cards/00000.webp'">
             </span>
             <span class="match-summary-deck-option-body">
               <span class="match-summary-deck-option-name">${escapeHtml_(name)}</span>
               <span class="match-summary-deck-option-meta">${total}枚</span>
             </span>
           </button>
-          <button type="button" class="match-summary-deck-peek-button" data-match-summary-deck-peek-index="${index}">リスト</button>
+          <button type="button" class="match-summary-deck-peek-button" data-match-summary-deck-peek-index="${index}"
+            aria-label="${escapeHtml_(name)}のデッキリストを表示" title="デッキリストを表示">
+            <img src="img/icons/deckicon.webp" alt="" width="26" height="26">
+          </button>
         </div>
       `;
     }).join('');
@@ -1622,7 +1546,7 @@
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     try {
-      summaryDeckSelectLastFocus_?.focus?.();
+      summaryDeckSelectLastFocus_?.focus?.({ preventScroll: true });
     } catch (_) {}
   }
 
@@ -1635,9 +1559,12 @@
       activeDeckIndex_ = -1;
       activeScope_ = 'overall';
     }
+    summaryChartExpanded_ = false;
+    summaryOpponentHistoryFilter_ = '';
     closeSummaryDeckSelectModal_();
     renderDecks_();
     renderCurrentMatches_();
+    document.querySelector('.match-summary-grid .match-summary-deck-switch')?.focus({ preventScroll: true });
   }
 
   // タッチは標準のスワイプを使い、マウスで横に動かしたときだけ選択を抑止する。
@@ -1701,9 +1628,7 @@
     const desktop = matchMedia('(min-width: 769px)');
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     const update = () => {
-      const isSite = !document.documentElement.classList.contains('is-match-app')
-        && !document.body.classList.contains('is-pwa-standalone');
-      const visible = desktop.matches && isSite && rail.clientWidth > 0
+      const visible = desktop.matches && rail.clientWidth > 0
         && root.scrollWidth > rail.clientWidth + 1;
       left.hidden = right.hidden = !visible;
       // スナップ位置とスクロール端の数pxの差を吸収する。
@@ -1765,9 +1690,9 @@
           <input type="radio" name="entryDeckIndex" value="${index}"${checked}>
           <span class="match-entry-deck-card"${raceStyle}>
             <span class="match-entry-deck-thumb" role="button" tabindex="0" data-match-deck-peek-index="${index}" aria-label="${escapeHtml_(name)}のデッキリストを表示">
-              <img src="img/${escapeHtml_(mainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
+              <img src="img/cards/${escapeHtml_(mainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/cards/00000.webp'">
               <span class="thumb-deckpeek-badge" aria-hidden="true">
-                <img src="img/deckicon.webp" alt="">
+                <img src="img/icons/deckicon.webp" alt="">
               </span>
             </span>
             <span class="match-entry-deck-text">
@@ -1853,30 +1778,82 @@
       : '全体';
     const summaryMainCd = summaryDeck ? getDeckMainCd_(summaryDeck) : '00000';
     const summaryRaceStyle = summaryDeck ? getDeckRaceStyle_(summaryDeck) : '';
-    const summarySelectAttr = ` role="button" tabindex="0" data-match-summary-deck-select aria-haspopup="dialog" aria-label="表示するデッキを選択"`;
-    const summaryThumbLabel = summaryDeck ? '' : '<span class="match-summary-thumb-empty">未選択</span>';
-    return {
-      summaryDeckName,
-      summaryMainCd,
-      summaryRaceStyle,
-      summarySelectAttr,
-      summaryThumbLabel,
-    };
+    return { summaryDeckName, summaryMainCd, summaryRaceStyle };
+  }
+
+  function renderSummaryDeckSwitchHtml_(name, code) {
+    return `
+      <button type="button" class="match-summary-deck-switch" data-match-summary-deck-select aria-haspopup="dialog" title="${escapeHtml_(name)}">
+        <span class="match-summary-thumb"><img src="img/cards/${escapeHtml_(code)}.webp" alt="" loading="lazy" onerror="this.src='img/cards/00000.webp'"></span>
+        <span class="match-summary-deck-copy">
+          <span class="match-summary-deck-caption">表示するデッキ</span>
+          <strong class="match-summary-title">${escapeHtml_(name)}</strong>
+        </span>
+        <svg class="match-summary-deck-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    `;
+  }
+
+  // 横幅のある画面ではグラフを左欄へ、集計操作をデッキ概要へ移す。
+  const desktopOpponentLayout_ = matchMedia('(min-width: 1024px)');
+
+  function placeOpponentStats_() {
+    const root = document.getElementById('matchSummary');
+    const aside = document.getElementById('matchDesktopOpponentStats');
+    const overview = root?.querySelector('.match-summary-grid');
+    if (!overview || !aside) return;
+    const desktop = desktopOpponentLayout_.matches;
+    aside.closest('.match-results-layout')?.classList.toggle('has-match-sidebar', desktop);
+    const graph = root.querySelector('.match-summary-chart-panels') || aside.querySelector('.match-summary-chart-panels');
+    const heading = graph?.querySelector('.match-opponent-stats-heading');
+    if (!heading) return;
+    const controls = overview.querySelector('.match-summary-controls');
+    const actions = heading.querySelector('.match-opponent-stats-actions') || controls?.querySelector('.match-opponent-stats-actions');
+    const status = graph.querySelector('.match-summary-filter-status') || controls?.querySelector('.match-summary-filter-status');
+    const title = heading.querySelector('.match-opponent-stats-title-static, .match-opponent-stats-title > span');
+
+    if (desktop) {
+      if (title) title.textContent = '対面別戦績';
+      if (actions && !controls) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'match-summary-controls';
+        wrapper.append(actions);
+        if (status) wrapper.append(status);
+        overview.append(wrapper);
+      }
+      if (graph.parentElement !== aside) aside.replaceChildren(graph);
+    } else {
+      if (title) title.textContent = 'グラフ';
+      if (controls && actions) {
+        heading.append(actions);
+        if (status) heading.after(status);
+        controls.remove();
+      }
+      if (graph.parentElement !== root) root.append(graph);
+      aside.replaceChildren();
+    }
+    // 左欄ではすべて表示し、元の位置では従来の折りたたみ状態を復元する。
+    const extraRows = graph.querySelector('#matchOpponentExtraRows');
+    if (extraRows) extraRows.hidden = !desktop && !summaryChartExpanded_;
+    root.classList.toggle('is-opponents-in-aside', desktop);
   }
 
   function renderSummaryPlaceholder_(message) {
     const root = document.getElementById('matchSummary');
     if (!root) return;
 
-    const toolsHtml = renderSummaryChartToolsHtml_();
     const placeholderKey = [
       activeScope_,
+      summaryRecentOnly_,
       getScopeDeckId_(),
-      activeSummaryChartTab_,
       summaryEnvironmentFilterId_,
+      summaryDateFilterFrom_,
+      summaryDateFilterTo_,
+      summaryTournamentFilterName_,
       summaryEnvironmentCatalog_.map(env => env.envId).join(','),
       message || '',
-      shouldShowHistoryRefresh_() ? getHistoryRefreshText_() : 'disabled',
+      shouldShowHistoryRefresh_(),
+      getHistoryRefreshTitle_(),
     ].join('|');
     if (lastSummaryPlaceholderKey_ === placeholderKey && root.dataset.summaryState === 'placeholder') {
       updateHistoryActions_();
@@ -1887,59 +1864,33 @@
       summaryDeckName,
       summaryMainCd,
       summaryRaceStyle,
-      summarySelectAttr,
-      summaryThumbLabel,
     } = getSummaryDeckMeta_();
-    const summaryChartTabs = [
-      { key: 'usage', label: '対面率' },
-      { key: 'rate', label: '勝率' },
-      { key: 'win', label: '勝利' },
-      { key: 'lose', label: '敗北' },
-    ];
-    if (!summaryChartTabs.some(tab => tab.key === activeSummaryChartTab_)) {
-      activeSummaryChartTab_ = 'usage';
-    }
-
     root.innerHTML = `
       <div class="match-summary-grid"${summaryRaceStyle}>
-        <span class="match-summary-thumb"${summarySelectAttr}>
-          <img src="img/${escapeHtml_(summaryMainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
-          ${summaryThumbLabel}
-        </span>
+        ${renderSummaryDeckSwitchHtml_(summaryDeckName, summaryMainCd)}
+        ${renderSummaryDeckActionsHtml_()}
         <div class="match-summary-info">
-          <div class="match-summary-title">${escapeHtml_(summaryDeckName)}</div>
           <div class="match-summary-stat">
             <span>試合数</span>
             <strong>--</strong>
           </div>
           <div class="match-summary-result">
+            <span class="match-summary-range-label">${summaryRecentOnly_ ? `直近${MATCH_SUMMARY_RECENT_LIMIT_}戦` : '全期間'}</span>
             <strong>--勝--敗</strong>
             <span>（--%）</span>
           </div>
         </div>
       </div>
-      <div class="match-summary-chart-tabs">
-        ${toolsHtml}
-        <div class="match-summary-chart-tab-list" role="tablist" aria-label="対面デッキタイプグラフの表示切り替え">
-          ${summaryChartTabs.map(tab => {
-            const active = tab.key === activeSummaryChartTab_;
-            return `
-              <button type="button" class="match-summary-chart-tab${active ? ' is-active' : ''}" data-match-summary-chart-tab="${tab.key}" role="tab" aria-selected="${active ? 'true' : 'false'}">
-                <span>${escapeHtml_(tab.label)}</span>
-                <strong>--</strong>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
       <div class="match-summary-chart-panels">
         <div class="match-summary-chart-panel is-active">
           <div class="match-summary-chart-card is-empty">
+            ${renderSummaryHeadingHtml_()}
             <div class="match-summary-bar-empty">${escapeHtml_(message || '戦績を読み込み中...')}</div>
           </div>
         </div>
       </div>
     `;
+    placeOpponentStats_();
     root.dataset.summaryState = 'placeholder';
     lastSummaryPlaceholderKey_ = placeholderKey;
   }
@@ -1964,7 +1915,7 @@
     button.hidden = false;
     button.disabled = !enabled;
     button.setAttribute('aria-disabled', enabled ? 'false' : 'true');
-    button.textContent = getHistoryRefreshText_();
+    button.classList.toggle('is-loading', matchesLoading_);
     button.title = getHistoryRefreshTitle_();
     button.setAttribute('aria-label', getHistoryRefreshTitle_());
     updateSummaryImageAction_();
@@ -1975,11 +1926,10 @@
     return matchesDirty_ || !matchesLoaded_;
   }
 
-  function getHistoryRefreshText_() {
-    return matchesDirty_ && matchesLoaded_ ? '戦績更新' : '戦績取得';
-  }
-
   function getHistoryRefreshTitle_() {
+    if (matchesLoading_) return '戦績を読み込み中です。';
+    if (!isLoggedIn_()) return 'ログイン後に戦績を取得できます。';
+    if (!shouldShowHistoryRefresh_()) return '最新の戦績を表示しています。';
     return matchesDirty_ && matchesLoaded_
       ? '未反映の戦績がある可能性があります。更新してください。'
       : '戦績を取得します。';
@@ -2008,67 +1958,134 @@
     });
   }
 
-  function renderSummaryChartToolsHtml_() {
-    const canRefresh = shouldShowHistoryRefresh_();
-    const label = getHistoryRefreshText_();
-    const title = getHistoryRefreshTitle_();
-    const disabledAttr = canRefresh ? ' aria-disabled="false"' : ' disabled aria-disabled="true"';
-    const imageDisabledReason = getMatchImageUnavailableTitle_();
-    const imageDisabledAttr = imageDisabledReason ? ' aria-disabled="true"' : ' aria-disabled="false"';
-    const imageTitle = imageDisabledReason || 'デッキリストと戦績を画像保存します。';
-    const filterLabel = getSummaryDateFilterLabel_();
-    const tournamentLabel = getSummaryTournamentFilterLabel_();
-    const draftFrom = summaryDateFilterOpen_ ? summaryDateFilterDraftFrom_ : summaryDateFilterFrom_;
-    const draftTo = summaryDateFilterOpen_ ? summaryDateFilterDraftTo_ : summaryDateFilterTo_;
-    const draftEnvironmentId = summaryDateFilterOpen_ ? summaryEnvironmentFilterDraftId_ : summaryEnvironmentFilterId_;
-    const draftTournamentName = summaryTournamentFilterOpen_ ? summaryTournamentFilterDraftName_ : summaryTournamentFilterName_;
+  function renderSummaryDeckActionsHtml_() {
+    const reason = getMatchImageUnavailableTitle_();
+    const title = reason || 'デッキリストと戦績を画像保存します。';
     return `
-      <div class="match-summary-chart-tools">
-        <div class="match-summary-filter-group">
-          <div class="match-summary-date-filter${summaryDateFilterOpen_ ? ' is-open' : ''}">
-            <button type="button" class="match-summary-date-filter-button" data-match-summary-date-toggle aria-expanded="${summaryDateFilterOpen_ ? 'true' : 'false'}">
-              <span>期間</span>
-              <strong>${escapeHtml_(filterLabel)}</strong>
-            </button>
-            <div class="match-summary-date-filter-panel"${summaryDateFilterOpen_ ? '' : ' hidden'}>
-              <div class="match-summary-date-fields">
-                <label>
-                  <span>開始</span>
-                  <button type="button" class="match-summary-date-value" data-match-summary-date-open="from">${escapeHtml_(draftFrom ? formatDateFilterLabel_(draftFrom) : '開始日')}</button>
-                </label>
-                <label>
-                  <span>終了</span>
-                  <button type="button" class="match-summary-date-value" data-match-summary-date-open="to">${escapeHtml_(draftTo ? formatDateFilterLabel_(draftTo) : '終了日')}</button>
-                </label>
-              </div>
-              ${renderSummaryEnvironmentSelectHtml_(draftEnvironmentId)}
-              ${renderSummaryDateCalendarHtml_()}
-              <div class="match-summary-date-filter-actions">
-                <button type="button" data-match-summary-date-apply>適用</button>
-                <button type="button" data-match-summary-date-reset>解除</button>
-              </div>
-            </div>
-          </div>
-          <div class="match-summary-tournament-filter${summaryTournamentFilterOpen_ ? ' is-open' : ''}">
-            <button type="button" class="match-summary-date-filter-button match-summary-tournament-filter-button" data-match-summary-tournament-toggle aria-expanded="${summaryTournamentFilterOpen_ ? 'true' : 'false'}">
-              <span>大会戦績</span>
-              <strong>${escapeHtml_(tournamentLabel)}</strong>
-            </button>
-            <div class="match-summary-date-filter-panel match-summary-tournament-filter-panel"${summaryTournamentFilterOpen_ ? '' : ' hidden'}>
-              ${renderSummaryTournamentOptionsHtml_(draftTournamentName)}
-              <div class="match-summary-date-filter-actions">
-                <button type="button" data-match-summary-tournament-apply>適用</button>
-                <button type="button" data-match-summary-tournament-reset>解除</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="match-summary-chart-tool-actions">
-          <button type="button" class="match-summary-tool-button match-summary-refresh" id="matchHistoryRefresh" title="${escapeHtml_(title)}" aria-label="${escapeHtml_(title)}"${disabledAttr}>${escapeHtml_(label)}</button>
-          <button type="button" class="match-summary-tool-button match-summary-image-save" title="${escapeHtml_(imageTitle)}" aria-label="${escapeHtml_(imageTitle)}"${imageDisabledAttr}>画像保存</button>
-        </div>
+      <div class="match-summary-deck-actions">
+        ${activeScope_ === 'deck' && getActiveDeck_() ? `
+          <button type="button" class="match-summary-tool-button match-summary-deck-list" data-match-summary-deck-peek-index="${activeDeckIndex_}" title="選択中のデッキリストを表示" aria-label="選択中のデッキリストを表示">
+            <img src="img/icons/deckicon.webp" alt="" width="18" height="18">
+          </button>` : ''}
+
+        <button type="button" class="match-summary-tool-button match-summary-image-save" title="${escapeHtml_(title)}" aria-label="${escapeHtml_(title)}" aria-disabled="${Boolean(reason)}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 16v4h14v-4M12 3v12m-4-4 4 4 4-4"/></svg><span>画像保存</span>
+        </button>
       </div>
     `;
+  }
+
+  function renderSummaryHeadingHtml_(canCollapse = false) {
+    const filtered = Boolean(summaryDateFilterFrom_ || summaryDateFilterTo_ || summaryEnvironmentFilterId_ || summaryTournamentFilterName_);
+    const ready = shouldShowHistoryRefresh_();
+    const title = getHistoryRefreshTitle_();
+    return `
+      <div class="match-opponent-stats-heading">
+        <h3 class="match-opponent-stats-title" id="matchOpponentStatsTitle">
+          <span class="${canCollapse ? 'match-opponent-stats-title-static' : ''}">グラフ</span>
+          ${canCollapse ? `<button type="button" class="match-opponent-stats-toggle" data-match-opponents-toggle aria-controls="matchOpponentStatsContent" aria-expanded="${summaryOpponentsOpen_}" aria-label="対面別戦績のグラフ">
+            <span>グラフ</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>
+          </button>` : ''}
+        </h3>
+        <div class="match-opponent-stats-actions">
+          <div class="match-summary-range" role="group" aria-label="集計する試合数">
+            <button type="button" data-match-summary-range="all" aria-pressed="${!summaryRecentOnly_}">全期間</button>
+            <button type="button" data-match-summary-range="recent" aria-pressed="${summaryRecentOnly_}">直近${MATCH_SUMMARY_RECENT_LIMIT_}戦</button>
+          </div>
+          <button type="button" class="match-summary-tool-button match-summary-filter-open${filtered ? ' is-active' : ''}" data-match-summary-filter-open aria-haspopup="dialog" aria-label="フィルター${filtered ? '（適用中）' : ''}" title="フィルター"><svg class="match-summary-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16l-6 7v5l-4 2v-7Z"/></svg><span class="match-summary-filter-text">フィルター</span></button>
+          <button type="button" class="match-summary-tool-button match-summary-reload${matchesLoading_ ? ' is-loading' : ''}" id="matchHistoryRefresh" title="${escapeHtml_(title)}" aria-label="${escapeHtml_(title)}" aria-disabled="${!ready}"${ready ? '' : ' disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 5v5h-5m4.7 0A8 8 0 1 0 20 15"/></svg></button>
+        </div>
+      </div>
+      ${filtered ? `<p class="match-summary-filter-status">${escapeHtml_(getSummaryDateFilterLabel_())}${summaryTournamentFilterName_ ? ` ／ ${escapeHtml_(getSummaryTournamentFilterLabel_())}` : ''}</p>` : ''}
+    `;
+  }
+
+  // 入力中の値はモーダル内に保持し、「適用」で期間と大会をまとめて反映する。
+  function openSummaryFilterDialog_() {
+    let dialog = document.getElementById('matchSummaryFilterDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'matchSummaryFilterDialog';
+      dialog.className = 'match-summary-filter-dialog';
+      dialog.setAttribute('aria-labelledby', 'matchSummaryFilterTitle');
+      document.body.append(dialog);
+      dialog.addEventListener('close', () => {
+        document.querySelector('[data-match-summary-filter-open]')?.focus({ preventScroll: true });
+      });
+    }
+    if (dialog.open) return;
+    const tournamentOptions = getSummaryTournamentOptions_().map(name => {
+      const active = normalizeTournamentText_(name) === normalizeTournamentText_(summaryTournamentFilterName_);
+      return `<option value="${escapeHtml_(name)}"${active ? ' selected' : ''}>${escapeHtml_(name)}</option>`;
+    }).join('');
+    dialog.innerHTML = `
+      <form class="match-summary-filter-form">
+        <header class="match-summary-filter-head">
+          <h2 id="matchSummaryFilterTitle">戦績フィルター</h2>
+          <button type="button" class="match-summary-deck-modal-close" data-match-filter-close aria-label="閉じる">×</button>
+        </header>
+        <div class="match-summary-filter-body">
+          <fieldset>
+            <legend>期間</legend>
+            <div class="match-summary-date-fields">
+              <label><span>開始日</span><input name="from" type="date" value="${escapeHtml_(summaryDateFilterFrom_)}"></label>
+              <label><span>終了日</span><input name="to" type="date" value="${escapeHtml_(summaryDateFilterTo_)}"></label>
+            </div>
+            <div data-match-filter-environment>${renderSummaryEnvironmentSelectHtml_(summaryEnvironmentFilterId_)}</div>
+          </fieldset>
+          <fieldset>
+            <legend>大会戦績</legend>
+            <label><span class="sr-only">大会名</span><select name="tournament"><option value="">指定なし</option>${tournamentOptions}</select></label>
+          </fieldset>
+        </div>
+        <footer class="match-summary-filter-footer">
+          <button type="button" class="match-summary-tool-button" data-match-filter-clear>すべて解除</button>
+          <button type="submit" class="match-summary-tool-button is-primary">適用</button>
+        </footer>
+      </form>
+    `;
+    const form = dialog.querySelector('form');
+    const updateEnvironment = selected => {
+      const host = form.querySelector('[data-match-filter-environment]');
+      host.innerHTML = renderSummaryEnvironmentSelectHtml_(selected);
+      if (selected) {
+        form.elements.from.value = '';
+        form.elements.to.value = '';
+      }
+    };
+    form.addEventListener('change', event => {
+      if (event.target.matches('[data-match-summary-environment-select]')) {
+        updateEnvironment(event.target.value);
+        form.querySelector('[data-match-summary-environment-select]')?.focus({ preventScroll: true });
+      } else if (event.target.matches('input[type="date"]') && form.querySelector('[data-match-summary-environment-select]')?.value) {
+        updateEnvironment('');
+      }
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      let from = form.elements.from.value;
+      let to = form.elements.to.value;
+      if (from && to && from > to) [from, to] = [to, from];
+      summaryEnvironmentFilterId_ = form.querySelector('[data-match-summary-environment-select]')?.value || '';
+      summaryDateFilterFrom_ = summaryEnvironmentFilterId_ ? '' : from;
+      summaryDateFilterTo_ = summaryEnvironmentFilterId_ ? '' : to;
+      summaryTournamentFilterName_ = form.elements.tournament.value;
+      summaryChartExpanded_ = false;
+      dialog.close();
+      renderCurrentMatches_();
+    });
+    form.querySelector('[data-match-filter-close]').addEventListener('click', () => dialog.close());
+    form.querySelector('[data-match-filter-clear]').addEventListener('click', () => {
+      summaryDateFilterFrom_ = '';
+      summaryDateFilterTo_ = '';
+      summaryEnvironmentFilterId_ = '';
+      summaryTournamentFilterName_ = '';
+      summaryChartExpanded_ = false;
+      dialog.close();
+      renderCurrentMatches_();
+    });
+    dialog.showModal();
   }
 
   async function waitMatchImageAssets_(root) {
@@ -2090,39 +2107,138 @@
       const winRate = total ? wins / total : 0;
       return { name, total, wins, losses, winRate };
     })
-      .filter(item => item.total >= 3)
-      .sort((a, b) => b.winRate - a.winRate || b.total - a.total || a.name.localeCompare(b.name, 'ja'))
+      .filter(item => item.total > 0)
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ja'));
   }
 
-  function getMatchExportOpponentRows_(summary) {
+  // 画像に載せる対面は、履歴の絞り込みとは別に選べる。
+  function openMatchExportDialog_(trigger) {
+    if (getMatchImageUnavailableTitle_() || window.__isExportingMatchImg) return;
+    if (isSummaryTournamentFilterActive_()) {
+      exportMatchSummaryImage_([]);
+      return;
+    }
+    let dialog = document.getElementById('matchExportDialog');
+    if (!dialog) {
+      dialog = document.createElement('dialog');
+      dialog.id = 'matchExportDialog';
+      dialog.className = 'match-summary-filter-dialog match-export-dialog';
+      dialog.setAttribute('aria-labelledby', 'matchExportDialogTitle');
+      document.body.append(dialog);
+    }
+    if (dialog.open) return;
+    const deck = getActiveDeck_();
+    const summary = buildSummaryFromMatches_(getVisibleMatches_());
     const items = getMatchExportOpponentItems_(summary);
-    if (activeSummaryChartTab_ !== 'rate' || matchImageOpponentSelection_.size === 0) {
-      return items.slice(0, MATCH_IMAGE_OPPONENT_SELECTION_MAX_);
+    dialog.innerHTML = `
+      <form class="match-summary-filter-form">
+        <header class="match-summary-filter-head">
+          <h2 id="matchExportDialogTitle">画像に載せる対面を選ぶ</h2>
+          <button type="button" class="match-summary-deck-modal-close" data-match-export-close aria-label="閉じる">×</button>
+        </header>
+        <div class="match-export-dialog-body">
+          <figure class="match-export-preview">
+            <figcaption>画像プレビュー</figcaption>
+            <div class="match-export-preview-stage" data-match-export-preview>
+              <p role="status">プレビューを読み込み中…</p>
+            </div>
+          </figure>
+          <div class="match-summary-filter-body match-export-choices">
+            <div class="match-export-choices-info">
+            <p>最大${MATCH_IMAGE_OPPONENT_SELECTION_MAX_}件。0件なら対面欄なし。</p>
+            <button type="button" data-match-export-clear>全解除</button>
+          </div>
+          <div class="match-export-choice-list">
+            ${items.map((item, index) => `
+              <label class="match-export-choice"${getOpponentRaceStyle_(getOpponentRaceByDeck_(item.name))}>
+                <input type="checkbox" name="opponent" value="${escapeHtml_(item.name)}"${index < 3 ? ' checked' : ''}>
+                <span class="match-export-choice-name">${escapeHtml_(item.name)}</span>
+                <span class="match-export-choice-stats">${item.total}戦 <strong>${Math.round(item.winRate * 1000) / 10}%</strong></span>
+              </label>`).join('')}
+            </div>
+          </div>
+        </div>
+        <footer class="match-summary-filter-footer match-export-footer">
+          <output data-match-export-count aria-live="polite"></output>
+          <button type="submit" class="match-summary-tool-button is-primary">画像を生成</button>
+        </footer>
+      </form>`;
+    const form = dialog.querySelector('form');
+    const choices = Array.from(form.querySelectorAll('input[name="opponent"]'));
+    const clear = form.querySelector('[data-match-export-clear]');
+    const stage = form.querySelector('[data-match-export-preview]');
+    const choicePanel = form.querySelector('.match-export-choices');
+    let preview = null;
+    let resizeObserver = null;
+    function getSelectedNames() {
+      return choices.filter(input => input.checked).map(input => input.value);
     }
-
-    const selectedRows = items.filter(item => matchImageOpponentSelection_.has(item.name));
-    return selectedRows.length ? selectedRows.slice(0, MATCH_IMAGE_OPPONENT_SELECTION_MAX_) : items.slice(0, MATCH_IMAGE_OPPONENT_SELECTION_MAX_);
-  }
-
-  function pruneMatchImageOpponentSelection_(items) {
-    const names = new Set(items.map(item => item.name));
-    Array.from(matchImageOpponentSelection_).forEach(name => {
-      if (!names.has(name)) matchImageOpponentSelection_.delete(name);
+    function getSelectedRows() {
+      const names = new Set(getSelectedNames());
+      return items.filter(item => names.has(item.name));
+    }
+    function updateSelection() {
+      const count = getSelectedNames().length;
+      choices.forEach(input => { input.disabled = !input.checked && count >= MATCH_IMAGE_OPPONENT_SELECTION_MAX_; });
+      clear.disabled = count === 0;
+      form.querySelector('[data-match-export-count]').textContent = `${count} / ${MATCH_IMAGE_OPPONENT_SELECTION_MAX_}件`;
+      preview?.querySelector('.match-export-panel')?.replaceWith(buildMatchExportPanel_(summary, getSelectedRows()));
+    }
+    form.addEventListener('change', updateSelection);
+    clear.addEventListener('click', () => {
+      choices.forEach(input => { input.checked = false; });
+      updateSelection();
+      (choices[0] || form.querySelector('[type="submit"]')).focus();
     });
-  }
+    form.querySelector('[data-match-export-close]').addEventListener('click', () => dialog.close());
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const selected = getSelectedNames();
+      dialog.close();
+      exportMatchSummaryImage_(selected);
+    });
+    updateSelection();
+    if (trigger && document.activeElement !== trigger) trigger.focus({ preventScroll: true });
+    dialog.showModal();
 
-  function toggleMatchImageOpponentSelection_(name) {
-    const deckName = String(name || '').trim();
-    if (!deckName) return;
-    if (matchImageOpponentSelection_.has(deckName)) {
-      matchImageOpponentSelection_.delete(deckName);
-      return;
+    // 画像化と同じレイアウトを使い、チェック変更時は右の戦績欄だけ差し替える。
+    function disposePreview() {
+      if (dialog.open && stage.isConnected) return;
+      dialog.removeEventListener('close', disposePreview);
+      resizeObserver?.disconnect();
+      preview?.remove();
     }
-    if (matchImageOpponentSelection_.size >= MATCH_IMAGE_OPPONENT_SELECTION_MAX_) {
-      showMatchEntryToast_('戦績画像に載せる対面は5つまでです。');
-      return;
-    }
-    matchImageOpponentSelection_.add(deckName);
+    dialog.addEventListener('close', disposePreview);
+    buildMatchExportNode_(deck, summary, getSelectedRows()).then(node => {
+      if (!dialog.open || !stage.isConnected) return;
+      preview = node;
+      const width = Number.parseFloat(node.style.width);
+      const height = Number.parseFloat(node.style.height);
+      stage.style.setProperty('--match-export-preview-ratio', width + ' / ' + height);
+      Object.assign(node.style, { position: 'absolute', left: '50%', top: '50%', transformOrigin: 'center' });
+      node.setAttribute('aria-hidden', 'true');
+      stage.replaceChildren(node);
+      updateSelection();
+      const fit = () => {
+        // 縦並びでは一覧のスクロールバーを除いた幅に画像の両端を揃える。
+        const gutter = choicePanel.offsetWidth - choicePanel.clientWidth;
+        form.style.setProperty('--match-export-list-gutter', gutter + 'px');
+        const scale = Math.min(stage.clientWidth / width, stage.clientHeight / height);
+        node.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      };
+      resizeObserver = new ResizeObserver(fit);
+      resizeObserver.observe(stage);
+      resizeObserver.observe(choicePanel);
+      fit();
+    }).catch(() => {
+      if (!dialog.open || !stage.isConnected) return;
+      resizeObserver?.disconnect();
+      preview = null;
+      const message = document.createElement('p');
+      message.setAttribute('role', 'status');
+      message.textContent = 'プレビューを表示できませんでした。画像生成はお試しいただけます。';
+      stage.replaceChildren(message);
+    });
   }
 
   function getMatchExportRaceBarColor_(race) {
@@ -2139,15 +2255,15 @@
   }
 
   function getMatchExportPeriodText_() {
+    const recent = summaryRecentOnly_ ? `直近${MATCH_SUMMARY_RECENT_LIMIT_}戦` : '';
     const environment = getSummaryEnvironmentById_(summaryEnvironmentFilterId_);
-    if (environment) {
-      return environment.label || '';
+    let period = environment?.label || '';
+    if (!period && (summaryDateFilterFrom_ || summaryDateFilterTo_)) {
+      const from = summaryDateFilterFrom_ ? formatDateFilterLabel_(summaryDateFilterFrom_) : '指定なし';
+      const to = summaryDateFilterTo_ ? formatDateFilterLabel_(summaryDateFilterTo_) : '指定なし';
+      period = `${from}~${to}`;
     }
-    if (!summaryDateFilterFrom_ && !summaryDateFilterTo_) return '';
-
-    const from = summaryDateFilterFrom_ ? formatDateFilterLabel_(summaryDateFilterFrom_) : '指定なし';
-    const to = summaryDateFilterTo_ ? formatDateFilterLabel_(summaryDateFilterTo_) : '指定なし';
-    return `${from}~${to}`;
+    return [recent, period].filter(Boolean).join(' ／ ');
   }
 
   function renderMatchExportTournamentRowsHtml_() {
@@ -2180,7 +2296,7 @@
     }).join('') || '<div style="color:#64748b;font-size:38px;font-weight:800;">大会戦績がありません</div>';
   }
 
-  function buildMatchExportPanel_(summary) {
+  function buildMatchExportPanel_(summary, opponentRows) {
     const panel = document.createElement('aside');
     panel.className = 'match-export-panel';
     Object.assign(panel.style, {
@@ -2251,11 +2367,10 @@
           ${renderMatchExportTournamentCardRowsHtml_()}
         </div>
       `;
-    } else {
-      const opponentRows = getMatchExportOpponentRows_(summary);
+    } else if (opponentRows.length) {
       const rows = opponentRows.map(item => {
         const pct = Math.round(item.winRate * 1000) / 10;
-        const bar = Math.max(4, Math.min(100, pct));
+        const bar = Math.max(0, Math.min(100, pct));
         const color = getMatchExportRaceBarColor_(getOpponentRaceByDeck_(item.name));
         return `
           <div style="display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:14px;align-items:center;">
@@ -2275,17 +2390,17 @@
       ranking.innerHTML = `
         <div style="font-size:48px;font-weight:900;margin-bottom:24px;">対面勝率</div>
         <div style="display:grid;gap:30px;">
-          ${rows || '<div style="color:#64748b;font-size:38px;font-weight:800;">対面データなし</div>'}
+          ${rows}
         </div>
-        <div style="margin:22px 0 0;color:#64748b;font-size:26px;font-weight:800;">※試合数が少ないものは省いています</div>
       `;
     }
 
-    panel.append(rateBlock, ranking);
+    panel.append(rateBlock);
+    if (ranking.hasChildNodes()) panel.append(ranking);
     return panel;
   }
 
-  async function buildMatchExportNode_(deck, summary) {
+  async function buildMatchExportNode_(deck, summary, opponentRows) {
     if (typeof window.ensureCardMapLoaded === 'function') {
       await window.ensureCardMapLoaded();
     }
@@ -2344,7 +2459,7 @@
       gap: `${columnGap}px`,
       minHeight: '0',
     });
-    body.append(deckNode, buildMatchExportPanel_(summary));
+    body.append(deckNode, buildMatchExportPanel_(summary, opponentRows));
 
     const footer = document.createElement('footer');
     Object.assign(footer.style, {
@@ -2369,7 +2484,7 @@
     return root;
   }
 
-  async function exportMatchSummaryImage_() {
+  async function exportMatchSummaryImage_(opponentNames) {
     const disabledReason = getMatchImageUnavailableTitle_();
     if (disabledReason) {
       showMatchEntryToast_(disabledReason);
@@ -2380,13 +2495,15 @@
     const deck = getActiveDeck_();
     const matches = getVisibleMatches_();
     const summary = buildSummaryFromMatches_(matches);
+    const selected = new Set(opponentNames);
+    const opponentRows = getMatchExportOpponentItems_(summary).filter(item => selected.has(item.name));
     const fileName = `${sanitizeFileName_(deck?.name || 'deck')}-match-${formatCompactDate_()}.png`;
     const loader = window.__DeckImgLoading?.show?.('戦績画像生成中...');
     let node = null;
 
     window.__isExportingMatchImg = true;
     try {
-      node = await buildMatchExportNode_(deck, summary);
+      node = await buildMatchExportNode_(deck, summary, opponentRows);
       document.body.appendChild(node);
       await waitMatchImageAssets_(node);
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -2421,6 +2538,89 @@
     }
   }
 
+  // 対戦数の多い対面から、試合数と勝敗を一緒に表示する。
+  function renderMatchOpponentSummaryHtml_(summary) {
+    const items = Object.entries(summary.byOpponent || {}).map(([name, item]) => ({
+      name,
+      total: Number(item.total || 0),
+      wins: Number(item.wins || 0),
+      losses: Number(item.losses || 0),
+    })).filter(item => item.total > 0)
+      .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'ja'));
+    const tournament = isSummaryTournamentFilterActive_();
+    const hiddenCount = Math.max(0, items.length - 5);
+    const rows = items.map(item => {
+      const winShare = Math.round(item.wins / item.total * 1000) / 10;
+      const loseShare = Math.round(item.losses / item.total * 1000) / 10;
+      const race = getOpponentRaceByDeck_(item.name);
+      const raceStyle = getOpponentRaceStyle_(race);
+      const opponentFilterTitle = race && race !== 'その他' ? `この対面で履歴を絞り込む（${race}）` : 'この対面で履歴を絞り込む';
+      return `
+        <div class="match-opponent-stat-row" role="listitem">
+          <div class="match-opponent-stat-heading"${raceStyle}>
+            <button type="button" class="match-opponent-stat-select" data-match-history-opponent="${escapeHtml_(item.name)}"
+              aria-controls="matchHistoryBody" aria-pressed="${summaryOpponentHistoryFilter_ === item.name}" title="${escapeHtml_(opponentFilterTitle)}">
+              <span class="match-opponent-stat-name">
+                <svg class="match-opponent-stat-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false">
+                  <circle cx="10.5" cy="10.5" r="5.5"></circle><path d="m15 15 4.5 4.5"></path>
+                </svg>
+                <span>${escapeHtml_(item.name)}</span>
+              </span>
+              <span class="match-opponent-stat-values">
+                <span>${item.total}戦</span>
+                <span><b class="match-opponent-stat-win">${item.wins}勝</b><b class="match-opponent-stat-lose">${item.losses}敗</b></span>
+                <strong class="match-opponent-stat-rate" aria-label="勝率 ${winShare}%">${winShare}%</strong>
+              </span>
+            </button>
+          </div>
+          <div class="match-opponent-stat-track" aria-hidden="true">
+            <span class="match-opponent-stat-fill is-win" style="width:${winShare}%"></span>
+            <span class="match-opponent-stat-fill is-lose" style="width:${loseShare}%"></span>
+          </div>
+        </div>
+      `;
+    });
+    const moreLabel = `その他${hiddenCount}種類を見る ▼`;
+    return `
+      <section class="match-summary-chart-card match-opponent-stats" aria-labelledby="matchOpponentStatsTitle">
+        ${renderSummaryHeadingHtml_(true)}
+        <div class="match-opponent-stats-content" id="matchOpponentStatsContent" data-open="${summaryOpponentsOpen_}">
+          ${rows.length ? `<div class="match-summary-bar-list" role="list">${rows.slice(0, 5).join('')}</div>` : '<div class="match-summary-bar-empty">対面データがありません。</div>'}
+          ${hiddenCount ? `
+            <button type="button" class="match-summary-bar-more-button" data-match-summary-chart-more aria-controls="matchOpponentExtraRows" aria-expanded="${summaryChartExpanded_}"${summaryChartExpanded_ ? ' hidden' : ''}>
+              ${moreLabel}
+            </button>
+            <div class="match-summary-bar-list" id="matchOpponentExtraRows" role="list"${summaryChartExpanded_ ? '' : ' hidden'}>${rows.slice(5).join('')}</div>
+            <button type="button" class="match-summary-bar-more-button" data-match-summary-chart-less aria-controls="matchOpponentExtraRows"${summaryChartExpanded_ ? '' : ' hidden'}>その他を閉じる ▲</button>` : ''}
+          ${tournament ? `<details class="match-opponent-stats-tournament"><summary>大会の試合一覧</summary>${renderSummaryTournamentListHtml_(getVisibleMatches_())}</details>` : ''}
+        </div>
+      </section>
+    `;
+  }
+
+  // 追加の対面は上位5件の下に展開し、閉じる操作は追加一覧の末尾に置く。
+  function setExtraOpponentsOpen_(open, moveFocus = false) {
+    summaryChartExpanded_ = open;
+    const more = document.querySelector('[data-match-summary-chart-more]');
+    const less = document.querySelector('[data-match-summary-chart-less]');
+    const rows = document.getElementById('matchOpponentExtraRows');
+    if (!more || !less || !rows) return;
+    more.setAttribute('aria-expanded', String(open));
+    more.hidden = open;
+    less.hidden = !open;
+    rows.hidden = !open;
+    if (!moveFocus) return;
+    if (open) {
+      rows.querySelector('[data-match-history-opponent]')?.focus({ preventScroll: true });
+    } else {
+      more.focus({ preventScroll: true });
+      const rect = more.getBoundingClientRect();
+      const sticky = document.querySelector('#matchSummary .match-summary-grid');
+      const top = sticky && getComputedStyle(sticky).position === 'sticky' ? Math.max(0, sticky.getBoundingClientRect().bottom) : 0;
+      if (rect.top < top || rect.bottom > window.innerHeight) more.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }
+
   function renderSummary_(summaryRes) {
     const root = document.getElementById('matchSummary');
     if (!root) return;
@@ -2439,196 +2639,28 @@
       summaryDeckName,
       summaryMainCd,
       summaryRaceStyle,
-      summarySelectAttr,
-      summaryThumbLabel,
     } = getSummaryDeckMeta_();
-    const rateDisplay = `${Number.isFinite(rate) ? rate : 0}%`;
-    const isTournamentSummary = isSummaryTournamentFilterActive_();
-    const visibleMatches = getVisibleMatches_();
-    const summaryChartTabs = [
-      { key: 'usage', label: '対面率', total },
-      { key: 'rate', label: isTournamentSummary ? '大会一覧' : '勝率', total, displayValue: isTournamentSummary ? total : rateDisplay },
-      { key: 'win', label: '勝利', total: wins },
-      { key: 'lose', label: '敗北', total: losses },
-    ];
-    if (!summaryChartTabs.some(tab => tab.key === activeSummaryChartTab_)) {
-      activeSummaryChartTab_ = 'usage';
-    }
-    const opponentItems = Object.entries(summaryRes.byOpponent || {}).map(([name, item]) => {
-      const opponentTotal = Number(item?.total || 0);
-      const opponentWins = Number(item?.wins || 0);
-      const opponentLosses = Number(item?.losses || 0);
-      return {
-        name,
-        total: opponentTotal,
-        wins: opponentWins,
-        losses: opponentLosses,
-        winRate: opponentTotal ? opponentWins / opponentTotal : 0,
-      };
-    });
-    const getChartItems_ = tab => {
-      const withValues = opponentItems.map(item => {
-        if (tab.key === 'win') {
-          return {
-            name: item.name,
-            count: item.wins,
-            countLabel: `${item.wins}勝`,
-            percent: tab.total ? item.wins / tab.total : 0,
-          };
-        }
-        if (tab.key === 'lose') {
-          return {
-            name: item.name,
-            count: item.losses,
-            countLabel: `${item.losses}敗`,
-            percent: tab.total ? item.losses / tab.total : 0,
-          };
-        }
-        if (tab.key === 'rate') {
-          const ratePercent = Math.round((item.winRate || 0) * 1000) / 10;
-          return {
-            name: item.name,
-            count: item.total,
-            countLabel: `${item.wins}勝${item.losses}敗`,
-            percent: item.winRate,
-            rateLabel: `${Number.isFinite(ratePercent) ? ratePercent : 0}%`,
-            isRate: true,
-          };
-        }
-        return {
-          name: item.name,
-          count: item.total,
-          countLabel: `${item.total}戦`,
-          percent: tab.total ? item.total / tab.total : 0,
-        };
-      }).filter(item => tab.key === 'rate' ? item.count >= 3 : item.count > 0);
-
-      if (tab.key === 'rate') {
-        return withValues.sort((a, b) => b.percent - a.percent || b.count - a.count || a.name.localeCompare(b.name));
-      }
-      return withValues.sort((a, b) => b.count - a.count || b.percent - a.percent || a.name.localeCompare(b.name));
-    };
-    const summaryChartPanels = summaryChartTabs.map(tab => {
-      if (tab.key === 'rate' && isTournamentSummary) {
-        const active = tab.key === activeSummaryChartTab_;
-        return `
-          <div class="match-summary-chart-panel${active ? ' is-active' : ''}"${active ? '' : ' hidden'}>
-            ${renderSummaryTournamentListHtml_(visibleMatches)}
-          </div>
-        `;
-      }
-
-      const chartItems = getChartItems_(tab);
-      if (tab.key === 'rate') pruneMatchImageOpponentSelection_(chartItems);
-      const canPickMatchImageOpponents = tab.key === 'rate' && !getMatchImageUnavailableTitle_();
-      const shownItems = summaryChartExpanded_ ? chartItems : chartItems.slice(0, 5);
-      const hiddenCount = Math.max(0, chartItems.length - 5);
-      const maxBarCount = chartItems.reduce((max, item) => Math.max(max, Number(item.count || 0)), 0);
-      const barRowsHtml = shownItems.length
-        ? shownItems.map(item => {
-          const percent = Math.round((item.percent || 0) * 1000) / 10;
-          const relativePercent = tab.key === 'rate'
-            ? percent
-            : maxBarCount ? (Number(item.count || 0) / maxBarCount) * 100 : 0;
-          const barPercent = Math.max(0, Math.min(100, relativePercent));
-          const barColor = getRaceBgVar_(getOpponentRaceByDeck_(item.name));
-          const selectedForImage = canPickMatchImageOpponents && matchImageOpponentSelection_.has(item.name);
-          const disabledForImage = canPickMatchImageOpponents
-            && !selectedForImage
-            && matchImageOpponentSelection_.size >= MATCH_IMAGE_OPPONENT_SELECTION_MAX_;
-          const nameHtml = canPickMatchImageOpponents
-            ? `
-              <span class="match-summary-bar-name-wrap">
-                <button type="button" class="match-summary-export-pick${selectedForImage ? ' is-selected' : ''}" data-match-summary-export-pick="${escapeHtml_(item.name)}" aria-pressed="${selectedForImage ? 'true' : 'false'}" aria-label="${escapeHtml_(item.name)}を戦績画像に載せる"${disabledForImage ? ' disabled aria-disabled="true"' : ''}></button>
-                <span class="match-summary-bar-name">${escapeHtml_(item.name)}</span>
-              </span>
-            `
-            : `<span class="match-summary-bar-name">${escapeHtml_(item.name)}</span>`;
-          return `
-            <div class="match-summary-bar-row${item.isRate ? ' is-rate' : ''}" style="--match-summary-bar-color:${barColor};">
-              ${nameHtml}
-              <span class="match-summary-bar-track" aria-hidden="true">
-                <span class="match-summary-bar-fill" style="--match-summary-bar-percent:${barPercent}%;">
-                  <span>${escapeHtml_(item.countLabel)}</span>
-                </span>
-              </span>
-              <span class="match-summary-bar-rate">${escapeHtml_(item.rateLabel || `${Number.isFinite(percent) ? percent : 0}%`)}</span>
-            </div>
-          `;
-        }).join('')
-        : `<div class="match-summary-bar-empty">${escapeHtml_(tab.label)}の対面データなし</div>`;
-      const moreHtml = hiddenCount > 0
-        ? `
-          <div class="match-summary-bar-more">
-            <span class="match-summary-bar-separator" aria-hidden="true"></span>
-            <button type="button" class="match-summary-bar-more-button" data-match-summary-chart-more>
-              ${summaryChartExpanded_ ? 'その他を閉じる ▲' : `その他${hiddenCount}種類を見る ▼`}
-            </button>
-          </div>
-        `
-        : '';
-      const rateNoteHtml = tab.key === 'rate'
-        ? '<div class="match-summary-bar-note">※試合数が少ないものは省いています</div>'
-        : '';
-      const imagePickNoteHtml = canPickMatchImageOpponents
-        ? `<div class="match-summary-bar-note">左の□を選ぶと、戦績画像に載せる対面を最大${MATCH_IMAGE_OPPONENT_SELECTION_MAX_}件まで指定できます。</div>`
-        : '';
-      const chartLabel = chartItems.length
-        ? `${tab.label}：${chartItems.map(item => `${item.name}${item.countLabel}`).join('、')}`
-        : `${tab.label}：対面データなし`;
-      const active = tab.key === activeSummaryChartTab_;
-      const chartStateClass = tab.total > 0 ? '' : ' is-empty';
-
-      return `
-        <div class="match-summary-chart-panel${active ? ' is-active' : ''}" data-match-summary-chart-panel="${tab.key}"${active ? '' : ' hidden'}>
-          <div class="match-summary-chart-card${chartStateClass}" role="img" aria-label="${escapeHtml_(chartLabel)}">
-            <div class="match-summary-bar-list">
-              ${barRowsHtml}
-              ${moreHtml}
-              ${imagePickNoteHtml}
-              ${rateNoteHtml}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
-
     root.innerHTML = `
       <div class="match-summary-grid"${summaryRaceStyle}>
-        <span class="match-summary-thumb"${summarySelectAttr}>
-          <img src="img/${escapeHtml_(summaryMainCd)}.webp" alt="" loading="lazy" onerror="this.src='img/00000.webp'">
-          ${summaryThumbLabel}
-        </span>
+        ${renderSummaryDeckSwitchHtml_(summaryDeckName, summaryMainCd)}
+        ${renderSummaryDeckActionsHtml_()}
         <div class="match-summary-info">
-          <div class="match-summary-title">${escapeHtml_(summaryDeckName)}</div>
           <div class="match-summary-stat">
             <span>試合数</span>
             <strong>${total}</strong>
           </div>
           <div class="match-summary-result">
+            <span class="match-summary-range-label">${summaryRecentOnly_ ? `直近${MATCH_SUMMARY_RECENT_LIMIT_}戦` : '全期間'}</span>
             <strong>${wins}勝${losses}敗</strong>
             <span>（${Number.isFinite(rate) ? rate : 0}%）</span>
           </div>
         </div>
       </div>
-      <div class="match-summary-chart-tabs">
-        ${renderSummaryChartToolsHtml_()}
-        <div class="match-summary-chart-tab-list" role="tablist" aria-label="対面デッキタイプグラフの表示切り替え">
-          ${summaryChartTabs.map(tab => {
-            const active = tab.key === activeSummaryChartTab_;
-            return `
-              <button type="button" class="match-summary-chart-tab${active ? ' is-active' : ''}" data-match-summary-chart-tab="${tab.key}" role="tab" aria-selected="${active ? 'true' : 'false'}">
-                <span>${escapeHtml_(tab.label)}</span>
-                <strong>${escapeHtml_(tab.displayValue ?? String(Number(tab.total || 0)))}</strong>
-              </button>
-            `;
-          }).join('')}
-        </div>
-      </div>
       <div class="match-summary-chart-panels">
-        ${summaryChartPanels}
+        ${renderMatchOpponentSummaryHtml_(summaryRes)}
       </div>
     `;
+    placeOpponentStats_();
   }
 
   function getFullTournament_(matchOrTournament) {
@@ -2764,7 +2796,7 @@
     }).join('');
   }
 
-  function renderTournamentPanelHtml_(tournament) {
+  function renderTournamentPanelHtml_(tournament, { edit = false } = {}) {
     const data = getFullTournament_(tournament) || { names: [], rounds: [], games: [] };
     const segments = [
       ['予選', ['R1', 'R2', 'R3', 'R4', 'R5']],
@@ -2788,6 +2820,11 @@
             </div>
           </div>
           <div class="match-tournament-round-row">
+            ${edit ? `<fieldset class="match-entry-mode match-entry-format" data-match-entry-format hidden>
+              <legend class="sr-only">対戦形式</legend>
+              <label class="match-choice-button"><input type="radio" name="tournamentFormat" value="bo1"${data.format !== 'BO3' ? ' checked' : ''}><span>BO1</span></label>
+              <label class="match-choice-button"><input type="radio" name="tournamentFormat" value="bo3"${data.format === 'BO3' ? ' checked' : ''}><span>BO3</span></label>
+            </fieldset>` : ''}
             <select name="tournamentRound" class="match-tournament-round-select" aria-label="ラウンド">
               <option value="">ラウンドを選択</option>
               ${legacyRounds ? `<option value="__legacy__" data-legacy-rounds="${escapeHtml_(JSON.stringify(data.rounds))}" selected>${escapeHtml_(data.rounds.join('・'))}（登録済み）</option>` : ''}
@@ -2833,29 +2870,29 @@
     const opponent = item.opponentDeck || item.opponent || '';
     const memo = item.memo || '';
     const tournament = getFullTournament_(item);
-    const bo3 = tournament?.format === 'BO3';
 
     return `
       <form class="match-history-edit-form" data-match-edit-form="${escapeHtml_(matchId)}">
+        <div class="match-history-edit-top match-history-edit-wide">
+          <label class="match-history-edit-field match-history-edit-date">
+            <span>対戦日</span>
+            <input type="date" name="playedDate" value="${escapeHtml_(getMatchDateValue_(item))}" required>
+          </label>
 
-        <div class="match-entry-mode-row match-history-edit-wide">
-          <fieldset class="match-entry-mode">
-            <legend class="sr-only">対戦モード</legend>
-            <label class="match-choice-button"><input type="radio" name="entryMode" value="normal"${!tournament ? ' checked' : ''}><span>通常戦</span></label>
-            <label class="match-choice-button"><input type="radio" name="entryMode" value="tournament"${tournament ? ' checked' : ''}><span>大会戦</span></label>
-          </fieldset>
-          <fieldset class="match-entry-mode match-entry-format" data-match-entry-format hidden>
-            <legend class="sr-only">対戦形式</legend>
-            <label class="match-choice-button"><input type="radio" name="tournamentFormat" value="bo1"${!bo3 ? ' checked' : ''}><span>BO1</span></label>
-            <label class="match-choice-button"><input type="radio" name="tournamentFormat" value="bo3"${bo3 ? ' checked' : ''}><span>BO3</span></label>
-          </fieldset>
+          <div class="match-entry-mode-row">
+            <fieldset class="match-entry-mode">
+              <legend class="sr-only">対戦モード</legend>
+              <label class="match-choice-button"><input type="radio" name="entryMode" value="normal"${!tournament ? ' checked' : ''}><span>通常戦</span></label>
+              <label class="match-choice-button"><input type="radio" name="entryMode" value="tournament"${tournament ? ' checked' : ''}><span>大会戦</span></label>
+            </fieldset>
+          </div>
+
+          <input type="hidden" name="opponentDeck" value="${escapeHtml_(opponent)}" required>
+          <button type="button" class="match-opponent-open match-edit-opponent-open"
+            data-edit-opponent-open aria-haspopup="dialog" aria-controls="matchEditOpponentDialog">
+            <span class="match-entry-field-label" data-edit-opponent-label>対戦デッキ：${escapeHtml_(opponent || '未選択')}</span>
+          </button>
         </div>
-
-        <input type="hidden" name="opponentDeck" value="${escapeHtml_(opponent)}" required>
-        <button type="button" class="match-opponent-open match-edit-opponent-open match-history-edit-wide"
-          data-edit-opponent-open aria-haspopup="dialog" aria-controls="matchEditOpponentDialog">
-          <span class="match-entry-field-label" data-edit-opponent-label>対戦デッキ：${escapeHtml_(opponent || '未選択')}</span>
-        </button>
         <dialog id="matchEditOpponentDialog" class="match-opponent-dialog" data-edit-opponent-dialog aria-labelledby="matchEditOpponentDialogTitle">
           <div class="match-opponent-dialog-head">
             <h2 id="matchEditOpponentDialogTitle">対戦デッキを選択</h2>
@@ -2866,7 +2903,7 @@
           </div>
         </dialog>
 
-        ${renderTournamentPanelHtml_(tournament)}
+        ${renderTournamentPanelHtml_(tournament, { edit: true })}
 
         <div class="match-entry-choice-row match-history-edit-wide" data-match-standard-choices>
           <fieldset class="match-entry-choice">
@@ -2940,6 +2977,18 @@
       });
   }
 
+  // 選択した対面は下の履歴だけに適用し、集計や画像保存には影響させない。
+  function renderOpponentFilteredHistory_(matches) {
+    const opponent = summaryOpponentHistoryFilter_;
+    const filtered = opponent ? matches.filter(match => getSummaryOpponentKey_(match) === opponent) : matches;
+    renderMatchRows_(filtered);
+    if (!opponent) return;
+    const notice = document.createElement('div');
+    notice.className = 'match-history-opponent-filter';
+    notice.innerHTML = `<span>対面：${escapeHtml_(opponent)}（${filtered.length}戦）</span><button type="button" data-match-history-opponent-clear>解除</button>`;
+    document.getElementById('matchHistoryBody')?.prepend(notice);
+  }
+
   function renderMatchRows_(matches) {
     const body = document.getElementById('matchHistoryBody');
     if (!body) return;
@@ -2968,12 +3017,13 @@
 
           const showOwnDeck = activeScope_ !== 'deck';
           return `
-            <article class="match-history-item" data-match-id="${escapeHtml_(matchId)}" data-opponent-race="${escapeHtml_(opponentRace)}"${getMatchHistoryRaceStyle_(opponentRace)}>
-              <div class="match-history-top">
+            <article class="match-history-item${editing ? ' is-editing' : ''}" data-match-id="${escapeHtml_(matchId)}" data-opponent-race="${escapeHtml_(opponentRace)}"${getMatchHistoryRaceStyle_(opponentRace)}>
+              ${editing ? `<div class="match-history-edit-title">戦績を編集${showOwnDeck && deckName ? ` <span>${escapeHtml_(deckName)}</span>` : ''}</div>` : ''}
+              <div class="match-history-top"${editing ? ' hidden' : ''}>
                 <strong class="match-history-result is-${escapeHtml_(String(result || '').toLowerCase())}">${escapeHtml_(resultLabel_(result))}</strong>
                 <span>${escapeHtml_(formatDate_(playedAt))}</span>
               </div>
-              <div class="match-history-body-row">
+              <div class="match-history-body-row"${editing ? ' hidden' : ''}>
                 <div class="match-history-info">
                   <div class="match-history-meta today-match-decks">
                     ${showOwnDeck && deckName ? `
@@ -3096,8 +3146,10 @@
     }
 
     const matches = getVisibleMatches_();
-    renderSummary_(buildSummaryFromMatches_(matches));
-    renderMatchRows_(matches);
+    const summary = buildSummaryFromMatches_(matches);
+    if (summaryOpponentHistoryFilter_ && !summary.byOpponent[summaryOpponentHistoryFilter_]) summaryOpponentHistoryFilter_ = '';
+    renderSummary_(summary);
+    renderOpponentFilteredHistory_(matches);
     updateHistoryActions_();
   }
 
@@ -3595,6 +3647,19 @@
     }
   }
 
+  // 入力した日付だけを変え、元の対戦時刻を端末の表示基準で維持する。
+  function replaceMatchPlayedDate_(match, value) {
+    const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!parts) return '';
+    const [, year, month, day] = parts.map(Number);
+    const time = getMatchHistoryTime_(match);
+    const next = Number.isFinite(time) ? new Date(time) : new Date(0);
+    if (!Number.isFinite(time)) next.setHours(0, 0, 0, 0);
+    next.setFullYear(year, month - 1, day);
+    if (next.getFullYear() !== year || next.getMonth() !== month - 1 || next.getDate() !== day) return '';
+    return next.toISOString();
+  }
+
   async function saveMatchEdit_(form) {
     const matchId = String(form?.dataset?.matchEditForm || '').trim();
     const original = cachedMatches_.find(item => getMatchId_(item) === matchId);
@@ -3626,10 +3691,19 @@
       return;
     }
 
+    const chosenDate = String(form.elements.playedDate?.value || '');
+    const dateChanged = chosenDate !== getMatchDateValue_(original);
+    const playedAt = dateChanged ? replaceMatchPlayedDate_(original, chosenDate) : original.playedAt || '';
+    if (!chosenDate || (dateChanged && !playedAt)) {
+      showMatchEntryToast_('有効な対戦日を入力してください。');
+      form.elements.playedDate?.focus();
+      return;
+    }
+
     const payload = {
       matchId,
       deckId: getMatchDeckId_(original),
-      playedAt: original.playedAt || original.date || original.createdAt || '',
+      playedAt,
       result,
       opponentDeck,
       rating: original.rating || '',
@@ -3662,40 +3736,36 @@
         return;
       }
 
-      let usedReplace = false;
-      let res = await window.AccountMatchResults?.update?.(payload);
-      if (!res?.ok && shouldFallbackReplace_(res)) {
-        const deleteRes = await window.AccountMatchResults?.remove?.(matchId);
-        if (!deleteRes?.ok) {
-          window.alert?.(deleteRes?.error || '古い戦績の削除に失敗しました。');
-          return;
-        }
-
-        const addRes = await window.AccountMatchResults?.add?.(payload);
-        if (!addRes?.ok) {
-          matchesDirty_ = true;
-          window.alert?.(addRes?.error || '古い戦績は削除しましたが、新しい内容の登録に失敗しました。戦績を更新して確認してください。');
-          loadMatches_();
-          return;
-        }
-
-        res = addRes;
-        usedReplace = true;
-      }
-
+      const res = await window.AccountMatchResults?.update?.(payload);
       if (!res?.ok) {
-        window.alert?.(res?.error || '保存に失敗しました。');
+        // 更新できないサーバーでも削除・再登録で代用しない。
+        const message = isMatchUpdateUnsupported_(res)
+          ? '戦績の編集にはサーバーの更新が必要です。元の戦績は削除していません。'
+          : (res?.error || '戦績を保存できませんでした。');
+        window.alert?.(message);
         return;
       }
 
-      editingMatchId_ = '';
-      if (usedReplace) {
-        matchesDirty_ = true;
-        await loadMatches_();
-      } else {
-        updateCachedMatch_(matchId, payload);
-        renderCurrentMatches_();
+      // 古い更新APIが日付を保存しなかった場合に、成功表示だけ出さない。
+      if (dateChanged) {
+        let savedPlayedAt = res.playedAt;
+        if (!savedPlayedAt) {
+          const refreshed = await window.AccountMatchResults?.list?.({ limit: 1000 });
+          const saved = refreshed?.ok && normalizeMatches_(refreshed).find(item => getMatchId_(item) === matchId);
+          savedPlayedAt = saved?.playedAt;
+        }
+        if (!savedPlayedAt || getMatchHistoryTime_({ playedAt: savedPlayedAt }) !== Date.parse(playedAt)) {
+          matchesDirty_ = true;
+          window.alert?.('対戦日の保存を確認できませんでした。戦績を再取得して確認してください。');
+          return;
+        }
       }
+
+      editingMatchId_ = '';
+      const patch = { ...payload };
+      if (!dateChanged) delete patch.playedAt;
+      updateCachedMatch_(matchId, patch);
+      renderCurrentMatches_();
       showMatchEntryToast_('戦績を編集しました');
     } catch (e) {
       window.alert?.(e?.message || '保存に失敗しました。');
@@ -3765,181 +3835,62 @@
         return;
       }
 
-      const dateToggle = event.target.closest('[data-match-summary-date-toggle]');
-      if (dateToggle) {
-        summaryDateFilterOpen_ = !summaryDateFilterOpen_;
-        if (summaryDateFilterOpen_) {
-          summaryTournamentFilterOpen_ = false;
-          summaryDateFilterDraftFrom_ = summaryDateFilterFrom_;
-          summaryDateFilterDraftTo_ = summaryDateFilterTo_;
-          summaryEnvironmentFilterDraftId_ = summaryEnvironmentFilterId_;
-          summaryDatePickerTarget_ = '';
-          summaryDatePickerMonth_ = getMonthValue_(summaryDateFilterDraftFrom_ || summaryDateFilterDraftTo_);
+      const rangeButton = event.target.closest('[data-match-summary-range]');
+      if (rangeButton) {
+        const range = rangeButton.dataset.matchSummaryRange === 'recent' ? 'recent' : 'all';
+        const onlyRecent = range === 'recent';
+        if (summaryRecentOnly_ !== onlyRecent) {
+          summaryRecentOnly_ = onlyRecent;
+          renderCurrentMatches_();
+          document.querySelector(`[data-match-summary-range="${range}"]`)?.focus({ preventScroll: true });
         }
-        renderCurrentMatches_();
         return;
       }
 
-      const tournamentToggle = event.target.closest('[data-match-summary-tournament-toggle]');
-      if (tournamentToggle) {
-        summaryTournamentFilterOpen_ = !summaryTournamentFilterOpen_;
-        if (summaryTournamentFilterOpen_) {
-          summaryDateFilterOpen_ = false;
-          summaryDatePickerTarget_ = '';
-          summaryTournamentFilterDraftName_ = summaryTournamentFilterName_;
+      if (event.target.closest('[data-match-summary-filter-open]')) {
+        openSummaryFilterDialog_();
+        return;
+      }
+
+      const opponentHistory = event.target.closest('[data-match-history-opponent]');
+      const clearOpponentHistory = event.target.closest('[data-match-history-opponent-clear]');
+      if (opponentHistory || clearOpponentHistory) {
+        const previous = summaryOpponentHistoryFilter_;
+        const name = opponentHistory?.dataset.matchHistoryOpponent || '';
+        summaryOpponentHistoryFilter_ = name === previous ? '' : name;
+        const buttons = Array.from(document.querySelectorAll('[data-match-history-opponent]'));
+        buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.matchHistoryOpponent === summaryOpponentHistoryFilter_)));
+        renderOpponentFilteredHistory_(getVisibleMatches_());
+        if (clearOpponentHistory) {
+          (buttons.find(button => button.dataset.matchHistoryOpponent === previous)
+            || document.querySelector('[data-match-summary-chart-more]:not([hidden])'))?.focus();
         }
-        renderCurrentMatches_();
         return;
       }
 
-      const tournamentOption = event.target.closest('input[name="summaryTournamentFilter"]');
-      if (tournamentOption) {
-        summaryTournamentFilterDraftName_ = String(tournamentOption.value || '').trim();
-        renderCurrentMatches_();
-        return;
-      }
-
-      if (event.target.closest('[data-match-summary-tournament-apply]')) {
-        summaryTournamentFilterName_ = summaryTournamentFilterDraftName_;
-        summaryTournamentFilterOpen_ = false;
-        summaryChartExpanded_ = false;
-        renderCurrentMatches_();
-        return;
-      }
-
-      if (event.target.closest('[data-match-summary-tournament-reset]')) {
-        summaryTournamentFilterName_ = '';
-        summaryTournamentFilterDraftName_ = '';
-        summaryTournamentFilterOpen_ = false;
-        summaryChartExpanded_ = false;
-        renderCurrentMatches_();
-        return;
-      }
-
-      const dateOpen = event.target.closest('[data-match-summary-date-open]');
-      if (dateOpen) {
-        summaryEnvironmentFilterDraftId_ = '';
-        summaryDatePickerTarget_ = dateOpen.dataset.matchSummaryDateOpen || 'from';
-        const currentValue = summaryDatePickerTarget_ === 'from'
-          ? summaryDateFilterDraftFrom_
-          : summaryDateFilterDraftTo_;
-        summaryDatePickerMonth_ = getMonthValue_(currentValue);
-        renderCurrentMatches_();
-        return;
-      }
-
-      if (event.target.closest('[data-match-summary-month-prev]')) {
-        summaryDatePickerMonth_ = shiftMonthValue_(summaryDatePickerMonth_, -1);
-        renderCurrentMatches_();
-        return;
-      }
-
-      if (event.target.closest('[data-match-summary-month-next]')) {
-        summaryDatePickerMonth_ = shiftMonthValue_(summaryDatePickerMonth_, 1);
-        renderCurrentMatches_();
-        return;
-      }
-
-      const datePick = event.target.closest('[data-match-summary-date-pick]');
-      if (datePick) {
-        summaryEnvironmentFilterDraftId_ = '';
-        const value = String(datePick.dataset.matchSummaryDatePick || '').trim();
-        if (summaryDatePickerTarget_ === 'to') summaryDateFilterDraftTo_ = value;
-        else {
-          summaryDatePickerTarget_ = 'from';
-          summaryDateFilterDraftFrom_ = value;
-        }
-        summaryDatePickerMonth_ = getMonthValue_(value);
-        renderCurrentMatches_();
-        return;
-      }
-
-      if (event.target.closest('[data-match-summary-date-clear]')) {
-        if (summaryDatePickerTarget_ === 'to') summaryDateFilterDraftTo_ = '';
-        else summaryDateFilterDraftFrom_ = '';
-        renderCurrentMatches_();
-        return;
-      }
-
-      if (event.target.closest('[data-match-summary-date-today]')) {
-        summaryEnvironmentFilterDraftId_ = '';
-        const today = getTodayDateValue_();
-        if (summaryDatePickerTarget_ === 'to') summaryDateFilterDraftTo_ = today;
-        else {
-          summaryDatePickerTarget_ = 'from';
-          summaryDateFilterDraftFrom_ = today;
-        }
-        summaryDatePickerMonth_ = getMonthValue_(today);
-        renderCurrentMatches_();
-        return;
-      }
-
-      const dateApply = event.target.closest('[data-match-summary-date-apply]');
-      if (dateApply) {
-        let from = summaryDateFilterDraftFrom_;
-        let to = summaryDateFilterDraftTo_;
-        if (from && to && from > to) {
-          const swapped = from;
-          from = to;
-          to = swapped;
-        }
-        if (summaryEnvironmentFilterDraftId_) {
-          summaryEnvironmentFilterId_ = summaryEnvironmentFilterDraftId_;
-          summaryDateFilterFrom_ = '';
-          summaryDateFilterTo_ = '';
-          summaryDateFilterDraftFrom_ = '';
-          summaryDateFilterDraftTo_ = '';
-        } else {
-          summaryEnvironmentFilterId_ = '';
-          summaryDateFilterFrom_ = from;
-          summaryDateFilterTo_ = to;
-        }
-        summaryDateFilterOpen_ = false;
-        summaryDatePickerTarget_ = '';
-        summaryChartExpanded_ = false;
-        renderCurrentMatches_();
-        return;
-      }
-
-      if (event.target.closest('[data-match-summary-date-reset]')) {
-        summaryDateFilterFrom_ = '';
-        summaryDateFilterTo_ = '';
-        summaryDateFilterDraftFrom_ = '';
-        summaryDateFilterDraftTo_ = '';
-        summaryEnvironmentFilterId_ = '';
-        summaryEnvironmentFilterDraftId_ = '';
-        summaryDateFilterOpen_ = false;
-        summaryDatePickerTarget_ = '';
-        summaryChartExpanded_ = false;
-        renderCurrentMatches_();
-        return;
-      }
-
-      const summaryChartTab = event.target.closest('[data-match-summary-chart-tab]');
-      if (summaryChartTab) {
-        activeSummaryChartTab_ = summaryChartTab.dataset.matchSummaryChartTab || 'usage';
-        summaryChartExpanded_ = false;
-        renderCurrentMatches_();
-        return;
-      }
-
-      const summaryExportPick = event.target.closest('[data-match-summary-export-pick]');
-      if (summaryExportPick) {
-        event.preventDefault();
-        toggleMatchImageOpponentSelection_(summaryExportPick.dataset.matchSummaryExportPick);
-        renderCurrentMatches_();
+      const graphToggle = event.target.closest('[data-match-opponents-toggle]');
+      if (graphToggle) {
+        summaryOpponentsOpen_ = !summaryOpponentsOpen_;
+        graphToggle.setAttribute('aria-expanded', String(summaryOpponentsOpen_));
+        document.getElementById('matchOpponentStatsContent').dataset.open = String(summaryOpponentsOpen_);
+        if (!summaryOpponentsOpen_) setExtraOpponentsOpen_(false);
         return;
       }
 
       if (event.target.closest('[data-match-summary-chart-more]')) {
-        summaryChartExpanded_ = !summaryChartExpanded_;
-        renderCurrentMatches_();
+        setExtraOpponentsOpen_(true, true);
         return;
       }
 
-      if (event.target.closest('.match-summary-image-save')) {
+      if (event.target.closest('[data-match-summary-chart-less]')) {
+        setExtraOpponentsOpen_(false, true);
+        return;
+      }
+
+      const imageSave = event.target.closest('.match-summary-image-save');
+      if (imageSave) {
         event.preventDefault();
-        exportMatchSummaryImage_();
+        openMatchExportDialog_(imageSave);
         return;
       }
 
@@ -4030,7 +3981,7 @@
       }
 
       if (event.target.closest('#matchHistoryRefresh')) {
-        loadMatches_();
+        if (shouldShowHistoryRefresh_()) loadMatches_();
         return;
       }
 
@@ -4222,18 +4173,6 @@
         return;
       }
 
-      const environmentSelect = event.target.closest('[data-match-summary-environment-select]');
-      if (environmentSelect) {
-        summaryEnvironmentFilterDraftId_ = String(environmentSelect.value || '').trim();
-        if (summaryEnvironmentFilterDraftId_) {
-          summaryDateFilterDraftFrom_ = '';
-          summaryDateFilterDraftTo_ = '';
-          summaryDatePickerTarget_ = '';
-        }
-        renderCurrentMatches_();
-        return;
-      }
-
       const resultRadio = event.target.closest('input[name="result"]');
       if (resultRadio) {
         document.querySelectorAll('#matchEntryForm input[name="result"]').forEach(input => {
@@ -4279,7 +4218,7 @@
       }
 
       const summaryDeckSelect = event.target.closest('[data-match-summary-deck-select]');
-      if (summaryDeckSelect && ['Enter', ' '].includes(event.key)) {
+      if (summaryDeckSelect && !summaryDeckSelect.matches('button') && ['Enter', ' '].includes(event.key)) {
         event.preventDefault();
         openSummaryDeckSelectModal_(summaryDeckSelect);
         return;
@@ -4297,7 +4236,7 @@
       }
 
       const deckPeek = event.target.closest('[data-match-deck-peek-index], [data-match-summary-deck-peek-index]');
-      if (!deckPeek || !['Enter', ' '].includes(event.key)) return;
+      if (!deckPeek || deckPeek.matches('button') || !['Enter', ' '].includes(event.key)) return;
       event.preventDefault();
       const deckIndex = deckPeek.dataset.matchDeckPeekIndex ?? deckPeek.dataset.matchSummaryDeckPeekIndex;
       showMatchDeckPeek_(Number(deckIndex), deckPeek);
@@ -4421,6 +4360,11 @@
   }
 
   function init_() {
+    placeOpponentStats_();
+    desktopOpponentLayout_.addEventListener('change', () => {
+      placeOpponentStats_();
+      void refreshRecentMatches_();
+    });
     initOpponentDialog_();
 
     initEntryDeckDrag_();
@@ -4440,9 +4384,6 @@
     renderHeaderAuth_();
     renderCurrentMatches_();
     void refreshRecentMatches_();
-    matchMedia('(min-width: 701px)').addEventListener('change', event => {
-      if (event.matches) void refreshRecentMatches_();
-    });
     loadSummaryEnvironmentCatalog_().then(() => {
       if (isHistoryViewActive_()) renderCurrentMatches_();
     });

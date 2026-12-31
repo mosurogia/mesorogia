@@ -958,7 +958,7 @@
       if (typeof window.setCardImageSrc === 'function') {
         window.setCardImageSrc(image, card || DEFAULT_CARD_CD);
       } else {
-        const imageSrc = window.getCardImageSrc?.(card || DEFAULT_CARD_CD) || `img/${card?.cd || DEFAULT_CARD_CD}.webp`;
+        const imageSrc = window.getCardImageSrc?.(card || DEFAULT_CARD_CD) || `img/cards/${card?.cd || DEFAULT_CARD_CD}.webp`;
         image.src = imageSrc;
       }
       image.alt = card?.name ? `推しカード：${card.name}` : '推しカード';

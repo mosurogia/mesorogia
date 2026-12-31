@@ -118,7 +118,7 @@
     function buildShareButton(item, type, className) {
         const button = createElement('button', className || 'glossary-card__share');
         const icon = document.createElement('img');
-        icon.src = './img/共有のアイコン.png';
+        icon.src = './img/icons/共有のアイコン.png';
         icon.alt = '';
         icon.setAttribute('aria-hidden', 'true');
         button.type = 'button';
@@ -134,7 +134,7 @@
     function buildXShareButton(item, type) {
         const button = createElement('button', 'glossary-card__share glossary-card__share--x');
         const icon = document.createElement('img');
-        icon.src = './img/x-logo.svg';
+        icon.src = './img/icons/x-logo.svg';
         icon.alt = '';
         icon.setAttribute('aria-hidden', 'true');
         button.type = 'button';

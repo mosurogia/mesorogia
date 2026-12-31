@@ -202,13 +202,13 @@
     // 既存のページ用アイコンを使い、未整備の項目だけ共通の線画を添える。
     function addSidebarPageIcons(panel) {
         const imageByPage = {
-            'cards.html': 'header_icon_1.webp',
-            'deckmaker.html': 'header_icon_2.webp',
-            'deck-post.html': 'header_icon_3.webp',
-            'match-results.html': 'header_icon_4.webp',
-            'tier.html': 'header_icon_5.webp',
-            'glossary.html': 'header_icon_6.webp',
-            'profile-card.html': 'header_icon_7.webp',
+            'cards.html': 'icons/header_icon_1.webp',
+            'deckmaker.html': 'icons/header_icon_2.webp',
+            'deck-post.html': 'icons/header_icon_3.webp',
+            'match-results.html': 'icons/header_icon_4.webp',
+            'tier.html': 'icons/header_icon_5.webp',
+            'glossary.html': 'icons/header_icon_6.webp',
+            'profile-card.html': 'icons/header_icon_7.webp',
             install: 'appicon_192.webp'
         };
         const shapeByItem = {

@@ -10,7 +10,7 @@
 (function(){
   'use strict';
 
-  const IMG_DIR = 'img/';
+  const IMG_DIR = 'img/cards/';
   const FALLBACK_IMG = IMG_DIR + '00000.webp';
 
   async function exportGroupImage(opts = {}){

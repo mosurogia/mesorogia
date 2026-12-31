@@ -546,6 +546,11 @@ body.is-card-pick-open #deckpeek-button {
     --ring-accent: rgb(var(--pack-k-accent-rgb));
 }
 
+.card-pick-option[data-pack="Land of Curiosities"] {
+    --ring: rgb(var(--pack-l-rgb));
+    --ring-accent: rgb(var(--pack-l-accent-rgb));
+}
+
 .card-pick-option[data-pack="その他特殊カード"] {
     --ring: rgb(var(--pack-special-rgb));
     --ring-accent: rgb(var(--pack-special-accent-rgb));
@@ -914,6 +919,243 @@ body.is-card-pick-open #deckpeek-button {
     display: block;
 }
 
+/* 検索項目ナビ：大画面は左固定、小画面は従来タブと項目一覧。 */
+#filterModal .modal-content {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 80px);
+    overflow: hidden;
+}
+
+/* カード検索中はページ上部へ戻るボタンがフッター操作に重ならないようにする。 */
+body:has(#filterModal[style*="display: flex"]) :is(#scrollTopFixed, .app-back-to-top) {
+    display: none !important;
+}
+
+#filterModal .filter-modal-head {
+    position: relative;
+    flex: 0 0 auto;
+    margin-bottom: 0;
+}
+
+.filter-modal-workspace {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+}
+
+.filter-modal-right {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+}
+
+.filter-modal-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding-top: 5px;
+    scrollbar-gutter: stable;
+}
+
+#filterModal .modal-footer {
+    flex: 0 0 auto;
+    position: relative;
+    bottom: auto;
+    z-index: 2;
+    margin-top: 0;
+}
+
+.filter-modal-sidebar {
+    display: none;
+}
+
+.filter-modal-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.filter-jump-toggle {
+    margin-right: 12px;
+    padding: 5px 8px;
+    min-height: 30px;
+    border: 1px solid #d6dce3;
+    border-radius: 6px;
+    background: #f7f7f9;
+    color: #334155;
+    font-size: .8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.filter-jump-toggle[aria-expanded="true"] {
+    background: #fce9ee;
+    border-color: #c23b5a;
+    color: #a8304d;
+}
+
+#filterModal .filter-modal-head {
+    z-index: 3;
+}
+
+.filter-mobile-jumps {
+    position: absolute;
+    top: 100%;
+    right: 10px;
+    left: 10px;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid #d6dce3;
+    border-radius: 9px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.16);
+    max-height: min(430px, calc(100dvh - 180px));
+    overflow-y: auto;
+}
+
+.filter-mobile-jumps[hidden] {
+    display: none;
+}
+
+.filter-mobile-jumps .filter-jump-top {
+    grid-column: 1 / -1;
+}
+
+.filter-mobile-jumps .filter-jump-btn {
+    min-height: 32px;
+    text-align: center;
+    font-size: .8rem;
+    background: #fff;
+    border-color: #d6dce3;
+}
+
+@media (min-width: 600px) and (max-width: 1199px) {
+    .filter-mobile-jumps {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.filter-jump-btn {
+    min-height: 32px;
+    padding: 4px 8px;
+    font: inherit;
+    font-size: .8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    color: #334155;
+    background: #f7f7f9;
+    border: 1px solid rgba(0,0,0,.12);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.filter-jump-btn:hover,
+.filter-jump-btn:focus-visible {
+    background: #fce9ee;
+    color: #a8304d;
+    border-color: #c23b5a;
+}
+
+@media (max-width: 768px) {
+    #filterModal .modal-content {
+        height: calc(100dvh - 32px);
+    }
+}
+
+@media (min-width: 1200px) {
+    #filterModal .modal-content {
+        width: min(1180px, calc(100dvw - 40px));
+        max-width: 1180px;
+    }
+
+    #filterModal .filter-modal-head .filter-modal-tabs,
+    #filterModal .filter-mobile-jumps,
+    #filterModal .filter-jump-toggle {
+        display: none;
+    }
+
+    .filter-modal-workspace {
+        gap: 10px;
+    }
+
+    .filter-modal-sidebar {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 180px;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 5px 10px 5px 0;
+        border-right: 1px solid #e5e7eb;
+    }
+
+    #filterModal .filter-modal-pane {
+        display: block;
+    }
+    #filterModal .filter-modal-pane + .filter-modal-pane {
+        border-top: 1px solid #dce1e7;
+        margin-top: 8px;
+        padding-top: 8px;
+    }
+    .filter-sidebar-section {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+    }
+    .filter-sidebar-section + .filter-sidebar-section {
+        border-top: 1px solid #e1e5e9;
+        padding-top: 6px;
+        margin-top: 4px;
+    }
+
+    .filter-modal-sidebar .filter-modal-tab {
+        flex-shrink: 0;
+        min-height: 32px;
+        padding: 5px 7px;
+        margin-bottom: 3px;
+        text-align: left;
+        font-size: .86rem;
+        border-radius: 6px;
+        background: #f5f5f7;
+    }
+
+    .filter-modal-sidebar .filter-modal-tab.is-active {
+        background: #fce9ee;
+    }
+
+    .filter-modal-sidebar .filter-modal-tab::after {
+        content: none;
+    }
+
+    .filter-sidebar-jumps {
+        display: grid;
+        gap: 1px;
+        margin: 0 0 5px 7px;
+        padding-left: 5px;
+        border-left: 1px solid #ddd;
+    }
+
+    .filter-sidebar-jumps .filter-jump-btn {
+        min-height: 25px;
+        background: transparent;
+        border-color: transparent;
+        padding: 2px 5px;
+    }
+}
+
+
 .filter-auth-lock {
     display: flex;
     align-items: center;
@@ -1025,9 +1267,21 @@ body.is-card-pick-open #deckpeek-button {
 .card-detail-modal-title-row {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 32px 32px 44px 32px;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px;
+}
+
+.card-detail-modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+}
+
+.card-detail-modal-actions > button {
+    flex: 0 0 auto;
 }
 
 .card-detail-modal-title {
@@ -1080,7 +1334,8 @@ body.is-card-pick-open #deckpeek-button {
 .card-detail-modal-save {
     display: grid;
     place-items: center;
-    min-width: 44px;
+    min-width: 54px;
+    white-space: nowrap;
     height: 32px;
     padding: 0 8px;
     border: 1px solid rgba(0, 0, 0, .14);
@@ -1317,30 +1572,21 @@ body.is-card-pick-open #deckpeek-button {
         display: contents;
     }
 
-    .card-detail-modal-close,
-    .card-detail-modal-save,
-    .card-detail-modal-move-hint {
-        width: 28px;
-        height: 28px;
-    }
-
-    .card-detail-modal-save {
-        min-width: 36px;
-        padding: 0 5px;
-        font-size: .7rem;
-    }
-
     .card-detail-modal-title-row {
         grid-area: title;
-        grid-template-columns: minmax(0, 1fr) 28px 36px 28px 32px;
+        align-items: start;
         gap: 4px;
     }
 
-    .card-detail-modal-title { grid-column: 1 / 5; grid-row: 1; }
-    .card-detail-modal-favorite { grid-column: 5; grid-row: 1; }
-    .card-detail-modal-move-hint { grid-column: 2; grid-row: 2; }
-    .card-detail-modal-save { grid-column: 3; grid-row: 2; }
-    .card-detail-modal-close { grid-column: 4 / 6; grid-row: 2; justify-self: end; }
+    /* 小画面の拡大表示では、通常の詳細表示と重なる操作を出さない。 */
+    .card-detail-modal-actions {
+        gap: 4px;
+    }
+
+    .card-detail-modal-favorite,
+    .card-detail-modal-save {
+        display: none;
+    }
 
     .card-detail-modal-help {
         position: fixed;
@@ -1486,24 +1732,53 @@ body.is-card-pick-open #deckpeek-button {
     outline-offset: 2px;
 }
 
+/* カテゴリは色分けを維持し、狭い幅でも押しやすい密度にする。 */
+.filter-group[data-key="カテゴリ"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+    gap: 4px;
+}
+
 .filter-group[data-key="カテゴリ"] .filter-btn {
-    position: relative;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 1px 3px;
+    min-height: 42px;
+    padding: 4px 5px;
 }
 
 .filter-category-name,
 .filter-category-reading {
     display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.filter-category-reading {
+    grid-column: 1 / -1;
+    font-size: .78em;
+    line-height: 1.1;
 }
 
 .filter-category-count {
-    position: absolute;
-    top: 8px;
-    right: 4px;
+    align-self: start;
+    justify-self: end;
     font-size: .65em;
     font-weight: 500;
     line-height: 1;
     opacity: .72;
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .filter-group[data-key="カテゴリ"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.filter-group[data-key="カテゴリ"] .filter-btn[hidden] {
+    display: none;
 }
 
 
@@ -1511,7 +1786,6 @@ body.is-card-pick-open #deckpeek-button {
    5) GROUP EXCEPTIONS（横一列チップ）
 ===================================================== */
 :where(.filter-group[data-key="所持フィルター"],
-    .filter-group[data-key="BP（ブレッシングポイント）要素"],
     .filter-group[data-key="レアリティ"],
     .filter-group[data-key="タイプ"]) {
     grid-template-columns: none !important;
@@ -1520,7 +1794,6 @@ body.is-card-pick-open #deckpeek-button {
 }
 
 :where(.filter-group[data-key="所持フィルター"],
-    .filter-group[data-key="BP（ブレッシングポイント）要素"],
     .filter-group[data-key="レアリティ"],
     .filter-group[data-key="タイプ"]) .filter-btn {
     width: 100%;
@@ -1587,6 +1860,61 @@ body.is-card-pick-open #deckpeek-button {
     gap: 2px;
     padding: 8px 4px;
     font-size: clamp(.6rem, 2.5vw, 1rem);
+}
+
+/* カードグループは名前を省略せず、プレビュー操作を独立して見せる。 */
+#filterModal .filter-group[data-key="カードグループ"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 5px;
+}
+#filterModal .filter-group[data-key="カードグループ"] .filter-btn[data-group] {
+    min-height: 44px;
+    padding: 6px 8px;
+    gap: 6px;
+    font-size: .9rem;
+}
+#filterModal .filter-group[data-key="カードグループ"] .cg-label {
+    flex: 1 1 auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+    text-align: left;
+}
+#filterModal .filter-group[data-key="カードグループ"] .cg-right {
+    gap: 4px;
+}
+#filterModal .filter-group[data-key="カードグループ"] .cg-count {
+    font-size: .75em;
+}
+#filterModal .filter-group[data-key="カードグループ"] .cg-drop {
+    width: 30px;
+    height: 30px;
+}
+#filterModal .filter-group[data-key="カードグループ"] .is-preview-open .cg-drop {
+    background: #e3eefb;
+    border-color: #83acd9;
+    color: #234d78;
+}
+@media (max-width: 1199px) {
+    #filterModal .filter-group[data-key="カードグループ"] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+    }
+    #filterModal .filter-group[data-key="カードグループ"] .filter-btn[data-group] {
+        padding: 5px 6px;
+        gap: 5px;
+        font-size: .78rem;
+    }
+    #filterModal .filter-group[data-key="カードグループ"] .cg-right {
+        gap: 3px;
+    }
+    #filterModal .filter-group[data-key="カードグループ"] .cg-count {
+        font-size: .68rem;
+    }
+}
+@media (max-width: 480px) {
+    #filterModal .filter-group[data-key="カードグループ"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 /* データソース表示・認証ボタン共通 */
@@ -1861,15 +2189,6 @@ body.is-card-pick-open #deckpeek-button {
     text-overflow: ellipsis;
 }
 
-#cg-preview-row .cgpr-close {
-    border: 1px solid rgba(0, 0, 0, .16);
-    background: #fff;
-    border-radius: 10px;
-    padding: 2px 10px;
-    font-size: 14px;
-    cursor: pointer;
-}
-
 /* 横1列 + 横スクロール */
 #cg-preview-row .cgpr-body {
     display: flex;
@@ -1894,29 +2213,31 @@ body.is-card-pick-open #deckpeek-button {
     padding: 6px 2px;
 }
 
-/*「＋グループを作る」専用見た目 */
-.filter-btn.is-link {
-    border-style: dashed;
-    opacity: .95;
-    font-weight: 800;
-    justify-content: center;
+/* 保存状態の隣に置くグループ作成ボタン。 */
+#filterModal .filter-card-group-source-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
-
-    border: 1px dashed rgba(34, 197, 94, .55);
-    background: linear-gradient(180deg, rgba(220, 252, 231, .95) 0%, rgba(187, 247, 208, .95) 100%);
-    color: #14532d;
-
-    font-weight: 900;
 }
-
-.filter-btn.is-link:hover {
-    background: linear-gradient(180deg, rgba(220, 252, 231, 1) 0%, rgba(167, 243, 208, 1) 100%);
-    border-color: rgba(34, 197, 94, .75);
-    box-shadow: 0 2px 10px rgba(34, 197, 94, .18);
+#filterModal .filter-group-create-btn {
+    min-height: 30px;
+    padding: 5px 9px;
+    border: 1px solid #b5d9f3;
+    border-radius: 8px;
+    background: #edf6ff;
+    color: #1f3f5f;
+    font-size: .78rem;
+    font-weight: 700;
+    white-space: nowrap;
 }
-
-.filter-btn.is-link:active {
-    transform: translateY(1px);
+#filterModal .filter-group-create-btn:hover:not(:disabled) {
+    background: #dceeff;
+    border-color: #83acd9;
+}
+#filterModal .filter-group-create-btn:disabled {
+    opacity: .5;
+    cursor: default;
 }
 
 /* =====================================================
@@ -2072,6 +2393,11 @@ body.is-card-pick-open #deckpeek-button {
     --ring-accent: rgb(var(--pack-k-accent-rgb));
 }
 
+.filter-group[data-key="パック名"] .filter-btn[data-pack="Land of Curiosities"] {
+    --ring: rgb(var(--pack-l-rgb));
+    --ring-accent: rgb(var(--pack-l-accent-rgb));
+}
+
 
 .filter-group[data-key="パック名"] .filter-btn[data-pack="その他特殊カード"] {
     --ring: rgb(var(--pack-special-rgb));
@@ -2156,7 +2482,8 @@ body.is-card-pick-open #deckpeek-button {
    11) CATEGORY（is-ring + data-cat-race で種族色注入）
 ===================================================== */
 .filter-group[data-key="カテゴリ"] .filter-btn {
-    font-size: clamp(.6rem, 2vw, 1rem);
+    font-size: clamp(.72rem, 2.4vw, .875rem);
+    line-height: 1.15;
 }
 
 .filter-group[data-key="カテゴリ"] .filter-btn[data-cat-race="ドラゴン"] {
@@ -2498,13 +2825,13 @@ body.is-card-pick-open #deckpeek-button {
     border-top: 2px solid #eee;
 }
 
-/* 特殊効果 */
-.filter-group[data-key="特殊効果"] {
+/* 状態異常 */
+.filter-group[data-key="状態異常"] {
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
 }
 
 @media (max-width: 768px) {
-    .filter-group[data-key="特殊効果"] {
+    .filter-group[data-key="状態異常"] {
         grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     }
 }
@@ -3550,4 +3877,63 @@ body.is-pwa-standalone .card-detail-action-btn {
     border-right-width: 8px;
     border-bottom: 8px solid var(--favorite-guide-background);
     top: -8px;
+}
+
+/* 小画面では項目間とモーダル内側の余白を減らし、ボタンの押しやすさを維持する。 */
+@media (max-width: 1199px) {
+    #filterModal .modal-content {
+        padding: 8px 10px;
+    }
+    #filterModal .filter-modal-head {
+        margin-inline: -10px;
+    }
+    #filterModal .filter-maintitle {
+        padding: 6px 10px;
+    }
+    #filterModal .filter-modal-tab {
+        min-height: 38px;
+    }
+    #filterModal .filter-modal-scroll {
+        padding-top: 2px;
+        scrollbar-width: thin;
+    }
+    #filterModal :is(#main-filters, #detail-filters, #personal-filters) > .filter-block {
+        margin: 0;
+        padding: 4px 4px 5px;
+    }
+    #filterModal .filter-numeric-section .filter-block {
+        margin-block: 2px;
+        padding-block: 3px;
+    }
+    #filterModal .filter-head {
+        margin-bottom: 2px;
+    }
+}
+
+/* BPの4分類はスマホで2列にし、長いラベルを切らない。 */
+.filter-group[data-key="BP要素"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 768px) {
+    .filter-group[data-key="BP要素"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* 数値検索の内側は既存の選択UIをそのまま使う。 */
+.filter-numeric-section .filter-block {
+    margin-inline: 0;
+    padding-inline: 4px;
+}
+
+/* 小画面の検索タブを3等分する。 */
+@media (max-width: 1199px) {
+    #filterModal .filter-modal-tabs {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding-inline: 8px;
+    }
+    #filterModal .filter-modal-tabs .filter-modal-tab::after {
+        left: 10px;
+        right: 10px;
+    }
 }

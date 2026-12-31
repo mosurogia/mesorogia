@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f8fafc"/><stop offset="1" stop-color="#047857" stop-opacity=".23"/></linearGradient></defs>
+<rect width="640" height="360" fill="url(#bg)"/>
+<circle cx="600" cy="20" r="126" fill="#047857" opacity=".09"/>
+<rect x="35" y="44" width="570" height="272" rx="23" fill="#fff" stroke="#d5deed"/>
+<path d="M57 44h526a22 22 0 0 1 22 22v13H35V66a22 22 0 0 1 22-22Z" fill="#eff3fa"/>
+<circle cx="57" cy="62" r="4" fill="#047857"/><circle cx="71" cy="62" r="4" fill="#9aa9bd"/><circle cx="85" cy="62" r="4" fill="#b9c5d4"/>
+<g font-family="'Yu Gothic', Meiryo, sans-serif">
+<rect x="60" y="115" width="133" height="33" rx="16" fill="#047857"/><text x="73" y="137" fill="white" font-size="15" font-weight="700">カード図鑑</text>
+<text x="60" y="192" fill="#17253d" font-size="25" font-weight="700">所持率共有</text><text x="60" y="226" fill="#465774" font-size="17" font-weight="700">所持データを共有</text>
+<rect x="319" y="88" width="240" height="175" rx="15" fill="#eef3fa"/>
+<rect x="340" y="110" width="191" height="17" rx="9" fill="#dce4f0"/><rect x="340" y="110" width="141" height="17" rx="9" fill="#047857"/><rect x="340" y="149" width="191" height="17" rx="9" fill="#dce4f0"/><rect x="340" y="149" width="116" height="17" rx="9" fill="#047857"/><rect x="340" y="188" width="191" height="17" rx="9" fill="#dce4f0"/><rect x="340" y="188" width="169" height="17" rx="9" fill="#047857"/>
+<rect x="60" y="267" width="210" height="7" rx="4" fill="#dfe7f3"/><rect x="60" y="283" width="133" height="6" rx="3" fill="#e8eef7"/>
+</g>
+</svg>

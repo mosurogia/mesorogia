@@ -315,6 +315,13 @@
                         カードデータを保存
                     </button>
                 </div>
+                <div class="account-maintenance-item">
+                    <div class="account-maintenance-text">
+                        <strong>スマート保存</strong>
+                        <span>次の投稿1ページと一部の参考デッキを先読みします。OFFでも閲覧済みデータは一時保存します。</span>
+                    </div>
+                    <button type="button" class="btn ghost" data-smart-save-toggle aria-label="スマート保存" aria-pressed="false">OFF</button>
+                </div>
             </div>
 
             <div class="account-offline-card-status-row">

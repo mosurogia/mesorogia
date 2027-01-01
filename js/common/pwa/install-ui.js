@@ -357,6 +357,7 @@
     }
 
     try {
+      window.MesorogiaSmartSave?.clearTemporaryStorage?.();
       window.clearDeckPostListBrowserCache_?.();
       const tierCacheTask = window.clearTierListBrowserCache_?.();
       if (tierCacheTask && typeof tierCacheTask.catch === 'function') {
@@ -364,14 +365,8 @@
           console.warn('Tier表キャッシュの再取得に失敗しました。', error);
         });
       }
-      const removeKeys = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (key.indexOf('DeckPostListAll:') === 0 || key.indexOf('DeckPostListPage:') === 0)) {
-          removeKeys.push(key);
-        }
-      }
-      removeKeys.forEach(key => localStorage.removeItem(key));
+      // デモ版と本番の一時保存は別々に扱う。
+      window.MesorogiaSmartSave?.clearTemporaryStorage?.();
       localStorage.removeItem('deckmaker_invalid_race_guide_seen_at');
     } catch (_) {}
 

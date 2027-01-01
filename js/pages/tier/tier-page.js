@@ -17,6 +17,9 @@
         environments: [],
         currentEnvironmentIndex: 0,
         postCache: new Map(),
+        savedGuideCache: new Map(),
+        guideFetchPromises: new Map(),
+        smartGuidePrefetched: new Set(),
         guideDeckListHtmlCache: new Map(),
         prefetchedPostPages: new Set(),
         guideObserver: null,
@@ -38,6 +41,55 @@
     };
     const TIER_CACHE_KEY = 'tier-list-cache-v2:' + new URL('.', location.href).pathname;
     const TIER_CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+    const TIER_SAMPLE_CACHE_KEY = 'tier-sample-cache-v1:' + new URL('.', location.href).pathname;
+    const TIER_SAMPLE_TTL = 60 * 60 * 1000;
+    const TIER_SAMPLE_LIMIT = 40;
+    const SMART_GUIDE_BATCH_LIMIT = 20;
+    const TIER_SAMPLE_MAX_CHARS = 64000;
+
+    function readSavedGuideCache() {
+        try {
+            const raw = localStorage.getItem(TIER_SAMPLE_CACHE_KEY);
+            if (!raw || raw.length > TIER_SAMPLE_MAX_CHARS) return;
+            const rows = JSON.parse(raw);
+            if (!Array.isArray(rows)) return;
+            rows.slice(0, TIER_SAMPLE_LIMIT).forEach((entry) => {
+                if (entry && typeof entry.postId === 'string' && Number.isFinite(entry.savedAt) &&
+                    entry.savedAt <= Date.now() && Date.now() - entry.savedAt <= TIER_SAMPLE_TTL &&
+                    entry.item?.postId === entry.postId && extractDeckMap(entry.item)) {
+                    state.savedGuideCache.set(entry.postId, entry);
+                }
+            });
+        } catch (_) {}
+    }
+
+    function persistSavedGuideCache() {
+        try {
+            const entries = [...state.savedGuideCache.values()]
+                .filter((entry) => entry.savedAt <= Date.now() && Date.now() - entry.savedAt <= TIER_SAMPLE_TTL)
+                .sort((a,b) => b.savedAt - a.savedAt).slice(0, TIER_SAMPLE_LIMIT);
+            while (JSON.stringify(entries).length > TIER_SAMPLE_MAX_CHARS && entries.length) entries.pop();
+            state.savedGuideCache = new Map(entries.map((entry) => [entry.postId, entry]));
+            localStorage.setItem(TIER_SAMPLE_CACHE_KEY, JSON.stringify(entries));
+        } catch (_) {}
+    }
+
+    function saveGuidePostSnapshot(item, persist = true) {
+        const cards = extractDeckMap(item);
+        const postId = String(item?.postId || '').trim();
+        if (!postId || !cards || Object.keys(cards).length > 60) return;
+        const preview = { postId, cards, races: item.races || item.race || '',
+            createdAt: String(item.createdAt || ''), updatedAt: String(item.updatedAt || ''), version: String(item.version || '') };
+        state.savedGuideCache.set(postId, { postId, savedAt: Date.now(), item: preview });
+        if (persist) persistSavedGuideCache();
+    }
+
+    function getSavedGuidePost(postId) {
+
+        const entry = state.savedGuideCache.get(postId);
+        if (!entry || Date.now() - entry.savedAt > TIER_SAMPLE_TTL) return null;
+        return entry.item;
+    }
     const TIER_FETCH_MAX_ATTEMPTS = 3;
     const TIER_FETCH_TIMEOUT_MS = 8000;
     const TIER_FETCH_RETRY_BASE_DELAY_MS = 1000;
@@ -1245,7 +1297,7 @@
 
     function getPostCardContextCacheKey(item) {
         const postId = String(item && item.postId || '').trim();
-        if (postId) return `post:${postId}`;
+        if (postId) return 'post:' + postId + ':' + String(item?.createdAt || '') + ':' + String(item?.updatedAt || '');
         return `date:${String(item && item.createdAt || '')}:${String(item && item.updatedAt || '')}`;
     }
 
@@ -1877,7 +1929,13 @@
 
     async function fetchPostById(postId) {
         if (state.postCache.has(postId)) return state.postCache.get(postId);
+        if (state.guideFetchPromises.has(postId)) return state.guideFetchPromises.get(postId);
+        const promise = requestGuidePostById(postId).finally(() => state.guideFetchPromises.delete(postId));
+        state.guideFetchPromises.set(postId, promise);
+        return promise;
+    }
 
+    async function requestGuidePostById(postId) {
         const base = window.DECKPOST_API_BASE || window.GAS_API_BASE || '';
         if (!base) throw new Error('デッキ投稿APIが設定されていません');
 
@@ -1886,12 +1944,19 @@
         url.searchParams.set('postId', postId);
 
         const data = await fetchPostJson(url.toString());
-        if (!data || data.ok === false) throw new Error(data && (data.reason || data.error) || 'デッキ投稿を取得できませんでした');
+        if (!data || data.ok === false) {
+            if (data?.ok === false) {
+                state.savedGuideCache.delete(postId);
+                persistSavedGuideCache();
+            }
+            throw new Error(data && (data.reason || data.error) || 'デッキ投稿を取得できませんでした');
+        }
 
         const item = normalizeFetchedPost(data, postId);
         if (!item) throw new Error('デッキ投稿の形式が不正です');
 
         state.postCache.set(postId, item);
+        saveGuidePostSnapshot(item);
         return item;
     }
 
@@ -1919,8 +1984,15 @@
         rows.forEach((row) => {
             const postId = String(row && row.postId || '').trim();
             const item = normalizeFetchedPost(row, postId);
-            if (postId && item) state.postCache.set(postId, item);
+            if (postId && item) {
+                state.postCache.set(postId, item);
+                saveGuidePostSnapshot(item, false);
+            }
         });
+        missingIds.forEach((id) => {
+            if (!state.postCache.has(id)) state.savedGuideCache.delete(id);
+        });
+        persistSavedGuideCache();
 
         return ids.map((id) => state.postCache.get(id)).filter(Boolean);
     }
@@ -2017,7 +2089,20 @@
         setGuideEnvironmentStatus('デッキリスト切り替え中', false);
 
         try {
-            const item = await fetchPostById(postId);
+            const saved = getSavedGuidePost(postId);
+            const pending = fetchPostById(postId);
+            // 取得中の失敗を先に捕捉し、保存表示の描画より早く失敗しても未処理にしない。
+            pending.catch(() => {});
+            if (saved && !state.postCache.has(postId)) {
+                try {
+                    await renderDeckList(mergeGuidePostHistoryDates(guideCard, saved), list);
+                    if (guideCard.isConnected && String(guideCard.dataset.postId || '').trim() === postId) {
+                        setGuideDeckStatus(guideCard, '保存済み・最新確認中', false);
+
+                    }
+                } catch (_) {}
+            }
+            const item = await pending;
             if (!guideCard.isConnected || String(guideCard.dataset.postId || '').trim() !== postId) return;
             if (typeof window.ensureCardMapLoaded === 'function') {
                 await window.ensureCardMapLoaded().catch(() => null);
@@ -2036,7 +2121,13 @@
             }
         } catch (error) {
             console.warn('[tier] デッキリストを取得できませんでした。', error);
-            setGuideDeckStatus(guideCard, 'デッキリストの取得に失敗しました。投稿リンクから確認してください。', true);
+            if (!guideCard.isConnected || String(guideCard.dataset.postId || '').trim() !== postId) return;
+            if (getSavedGuidePost(postId) && hasRenderedDeckList(list)) {
+                setGuideDeckStatus(guideCard, '保存済み・最新確認失敗', true);
+            } else {
+                list.replaceChildren();
+                setGuideDeckStatus(guideCard, 'デッキリストの取得に失敗しました。投稿リンクから確認してください。', true);
+            }
             setGuideEnvironmentStatus('デッキリスト取得失敗', true);
         } finally {
             if (String(guideCard.dataset.postId || '').trim() === postId) {
@@ -2061,8 +2152,21 @@
     }
 
     async function preloadGuideDeckLists() {
+        if (!window.MesorogiaSmartSave?.enabled() || navigator.onLine === false || document.hidden) {
+            observeGuideDeckCards();
+            return;
+        }
+        const environment = state.environments[state.currentEnvironmentIndex];
+        const key = environment ? getEnvironmentKey(environment, state.currentEnvironmentIndex) : '';
+        if (!key || state.smartGuidePrefetched.has(key)) {
+            observeGuideDeckCards();
+            return;
+        }
+        state.smartGuidePrefetched.add(key);
         const guideCards = Array.from(document.querySelectorAll('.tier-guide-deck[data-post-id]'));
-        const targetCards = guideCards.filter((card) => !hasLoadedGuideDeckData(card));
+        const targetCards = guideCards.filter((card) => !hasLoadedGuideDeckData(card) &&
+            card.dataset.loading !== '1' && !state.guideFetchPromises.has(String(card.dataset.postId || '').trim()))
+            .slice(0, SMART_GUIDE_BATCH_LIMIT);
         const postIds = targetCards.map((card) => String(card.dataset.postId || '').trim()).filter(Boolean);
         if (!targetCards.length) {
             if (guideCards.length) {
@@ -2070,23 +2174,46 @@
             } else {
                 setGuideEnvironmentStatus('デッキリストなし', false);
             }
+            observeGuideDeckCards();
             return;
         }
-        if (!postIds.length) return;
+        if (!postIds.length) { observeGuideDeckCards(); return; }
 
+        targetCards.forEach((card) => { card.dataset.loading = '1'; });
         state.triedBatchLoad = true;
         setGuideEnvironmentStatus('デッキリスト切り替え中', false);
 
         try {
-            await fetchPostsByIds(postIds);
+            const pending = fetchPostsByIds(postIds);
+            pending.catch(() => {});
+            await Promise.allSettled(targetCards.map(async (card) => {
+                const postId = String(card.dataset.postId || '').trim();
+                const cached = getSavedGuidePost(postId);
+                const list = card.querySelector('[data-tier-guide-list]');
+                if (!cached || !card.isConnected || !list || state.postCache.has(postId)) return;
+                await renderDeckList(mergeGuidePostHistoryDates(card, cached), list);
+                if (card.isConnected && String(card.dataset.postId || '').trim() === postId) {
+                    setGuideDeckStatus(card, '保存済み・最新確認中', false);
+                }
+            }));
+            await pending;
             if (typeof window.ensureCardMapLoaded === 'function') {
                 await window.ensureCardMapLoaded().catch(() => null);
             }
-            await Promise.all(targetCards.map(renderGuideDeckFromCache));
+            await Promise.all(targetCards.map(async (card) => {
+                if (!card.isConnected) return;
+                if (!await renderGuideDeckFromCache(card)) {
+                    card.querySelector('[data-tier-guide-list]')?.replaceChildren();
+                    setGuideDeckStatus(card, 'デッキリスト未登録', true);
+                }
+            }));
             setGuideEnvironmentLabel(state.environments[state.currentEnvironmentIndex], state.currentEnvironmentIndex);
         } catch (error) {
             console.warn('[tier] デッキリストの一括取得に失敗しました。個別取得へ切り替えます。', error);
             setGuideEnvironmentStatus('デッキリスト切り替え待ち', false);
+        } finally {
+            targetCards.forEach((card) => { delete card.dataset.loading; });
+            // 上限を超えたカードや先読み失敗分は画面に近づいた時だけ個別取得する。
             observeGuideDeckCards();
         }
     }
@@ -2499,7 +2626,8 @@
         // Tier表の描画を優先し、デッキリストは次の描画後に取得する。
         requestAnimationFrame(() => {
             if (state.currentEnvironmentIndex === index && state.environments[index] === environment) {
-                preloadGuideDeckLists();
+                if (window.MesorogiaSmartSave?.enabled() && state.tierConfirmed) preloadGuideDeckLists();
+                else observeGuideDeckCards();
             }
         });
     }
@@ -3127,6 +3255,7 @@
             document.documentElement.classList.remove('tier-offline');
             saveTierCache(data);
             applyTierData(data);
+            if (window.MesorogiaSmartSave?.enabled()) requestAnimationFrame(() => preloadGuideDeckLists());
             setTierFetchStatus('最終取得：' + new Date(state.tierSavedAt).toLocaleString('ja-JP', {
                 month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
             }));
@@ -3153,6 +3282,9 @@
 
     window.clearTierListBrowserCache_ = async function () {
         state.postCache.clear();
+        state.savedGuideCache.clear();
+        state.smartGuidePrefetched.clear();
+        try { localStorage.removeItem(TIER_SAMPLE_CACHE_KEY); } catch (_) {}
         state.guideDeckListHtmlCache.clear();
         state.prefetchedPostPages.clear();
         state.postCardContextCache.clear();
@@ -3171,6 +3303,7 @@
             window.addEventListener('online', () => location.reload(), { once: true });
             return;
         }
+        readSavedGuideCache();
         bindEnvironmentControls();
         bindTierImageExport();
         bindTierComparison();

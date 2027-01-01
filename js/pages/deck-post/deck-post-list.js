@@ -31,6 +31,17 @@
   let applyingLatestSnapshot_ = false;
   let listManualCacheRefreshBusy_ = false;
   const LIST_BROWSER_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+  const FIRST_PAGE_CACHE_TTL_MS = 60 * 60 * 1000;
+  const FIRST_PAGE_CACHE_MAX_CHARS = 100000;
+  let latestFirstPage_ = null;
+  let firstRefreshPromise_ = null;
+  let nextPagePrefetch_ = null;
+  let firstCacheGeneration_ = 0;
+  let sortFetchBusy_ = false;
+
+  function smartSaveEnabled_() {
+    return !!window.MesorogiaSmartSave?.enabled() && navigator.onLine !== false;
+  }
 
   function wait_(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -121,6 +132,8 @@
       el.textContent = total
         ? `条件に合う投稿を検索中… ${loaded} / ${total}`
         : `条件に合う投稿を検索中… ${loaded}件読込済み`;
+    } else if (!allListFetchPromise_) {
+      el.textContent = '取得済み ' + loaded + (total ? ' / ' + total + '件' : '件');
     } else if (backgroundListController_?.stopped) {
       el.textContent = '裏読み停止中';
     } else {
@@ -165,11 +178,11 @@
     return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
   }
 
-  function updateListCacheStatus_(savedAt) {
+  function updateListCacheStatus_(savedAt, label = "") {
     const el = ensureListCacheStatusEl_();
     if (!el) return;
     const text = el.querySelector('[data-list-cache-updated]');
-    if (text) text.textContent = `最終更新: ${formatListCacheUpdatedAt_(savedAt)}`;
+    if (text) text.textContent = '最終更新: ' + formatListCacheUpdatedAt_(savedAt) + (label ? '（' + label + '）' : '');
     el.hidden = false;
     updateListCacheRefreshButton_();
   }
@@ -187,13 +200,13 @@
       return;
     }
 
-    const isLoading = !!state?.list?.loading || !!allListFetchPromise_ || !!listLatestRefreshPromise_;
+    const isLoading = !!state?.list?.loading || !!allListFetchPromise_ || !!listLatestRefreshPromise_ || !!firstRefreshPromise_;
     btn.hidden = isLoading;
     if (isLoading) return;
 
     btn.disabled = false;
     btn.removeAttribute('aria-busy');
-    btn.textContent = listLatestSnapshot_ ? '最新を表示' : '更新';
+    btn.textContent = (listLatestSnapshot_ || latestFirstPage_) ? '最新を表示' : '更新';
   }
 
   function hasCompleteAllItems_() {
@@ -458,7 +471,10 @@
   }
 
   function clearBrowserListPageCache_(page) {
+    firstCacheGeneration_ += 1;
+    latestFirstPage_ = null;
     try {
+      localStorage.removeItem(firstPageCacheKey_());
       const tokenKey = getBrowserListCacheTokenKey_();
       localStorage.removeItem(getBrowserListAllCacheKey_());
       localStorage.removeItem(getBrowserListPageCacheKey_(page));
@@ -466,7 +482,8 @@
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (!key) continue;
-        if (key.indexOf('DeckPostListPage:') !== 0 && key.indexOf('DeckPostListAll:') !== 0) continue;
+        const scope = new URL('.', location.href).pathname;
+        if (!key.startsWith('DeckPostListPage:v3:' + scope + ':') && !key.startsWith('DeckPostListAll:v2:' + scope + ':')) continue;
         if (tokenKey && !key.endsWith(`:${tokenKey}`) && key.indexOf(':anon') < 0) continue;
         removeKeys.push(key);
       }
@@ -525,10 +542,10 @@
 
     const sortSelect = document.getElementById('sortSelect');
     if (sortSelect) {
-      sortSelect.disabled = !ready;
+      sortSelect.disabled = sortFetchBusy_;
       sortSelect.title = ready
         ? ''
-        : '並び替えは全投稿の読み込み完了後に使えます';
+        : '並び替えを選ぶと必要な投稿を取得します';
       if (!ready && sortSelect.value !== 'new') {
         sortSelect.value = 'new';
         if (state?.list) state.list.sortKey = 'new';
@@ -2011,15 +2028,12 @@ document.addEventListener('click', async (e) => {
    * 背景で全件取得を開始する
    */
   function prefetchAllListInBackground_() {
-    const state = getDeckPostState_();
-    if (state?.list?.hasAllItems || allListFetchPromise_) return;
-    updateFilterReadyState_();
-    fetchAllList().catch((e) => {
-      console.warn('prefetchAllListInBackground_ failed:', e);
-    });
+    scheduleNextPagePrefetch_(getCurrentListPage_());
   }
 
   function stopSlowBackgroundListFetch_(label = '裏読み停止中') {
+    // 送信前の次ページ先読みを取り消す。送信済みは同じページを開くときに再利用する。
+    if (nextPagePrefetch_ && !nextPagePrefetch_.started) nextPagePrefetch_.cancelled = true;
     if (backgroundListController_) {
       backgroundListController_.stopped = true;
       backgroundListController_.reason = label;
@@ -2028,81 +2042,61 @@ document.addEventListener('click', async (e) => {
   }
 
   function startSlowBackgroundListFetch_() {
-    const state = getDeckPostState_();
-    if (state?.list?.hasAllItems || normalizeCompleteAllItemsState_()) {
-      updateListLoadProgress_();
-      return;
-    }
-    if (allListFetchPromise_) return;
-
-    backgroundListController_ = { stopped: false, reason: '', startedAt: Date.now() };
-    updateListLoadProgress_();
-    fetchAllList().catch((e) => {
-      console.warn('startSlowBackgroundListFetch_ failed:', e);
-      updateListLoadProgress_('裏読み停止中');
-    });
+    scheduleNextPagePrefetch_(getCurrentListPage_());
   }
 
-  async function prefetchListPage_(page) {
+  function prefetchListPage_(page) {
     const state = getDeckPostState_();
     const p = Math.max(Number(page || 1), 1);
-    if (p <= 1 || shouldUseAllItemsForList_()) return null;
-    if (state?.list?.pageCache?.[p]) return state.list.pageCache[p];
-    if (document.hidden) return null;
+    const from = Number(state?.list?.currentPage || 1);
+    if (!smartSaveEnabled_() || document.hidden || p !== from + 1 || shouldUseAllItemsForList_()) return Promise.resolve(null);
+    if (state?.list?.pageCache?.[p]) return Promise.resolve(state.list.pageCache[p]);
+    if (p > Number(state?.list?.totalPages || 1)) return Promise.resolve(null);
+    if (nextPagePrefetch_?.page === p && !nextPagePrefetch_.cancelled) return nextPagePrefetch_.promise;
+    if (nextPagePrefetch_?.started) return Promise.resolve(null);
+    if (nextPagePrefetch_) nextPagePrefetch_.cancelled = true;
 
-    if (!backgroundListController_ || backgroundListController_.stopped) {
-      backgroundListController_ = { stopped: false, reason: '', startedAt: Date.now() };
-    }
-
-    const controller = backgroundListController_;
-    const okToContinue = await waitBackgroundInterval_(controller, BACKGROUND_FETCH_DELAY_MS);
-    if (!okToContinue) return null;
-
-    const offset = (p - 1) * PAGE_LIMIT;
-    const res = await enqueueBackgroundListRequest_(() => window.DeckPostApi.apiList({
-      limit: PAGE_LIMIT,
-      offset,
-      mine: false,
-      sort: 'new',
-    }));
-
-    if (!res || !res.ok) {
-      throw createListFetchError_((res && res.error) || 'list page prefetch failed', res);
-    }
-
-    const items = Array.isArray(res.items) ? res.items : [];
-    const total = Number(res.total || state.list.total || 0);
-    if (total > 0) state.list.sourceTotal = total;
-    const totalPages = Math.max(1, Math.ceil(Math.max(total, 0) / PAGE_LIMIT));
-
-    state.list.pageCache = state.list.pageCache || {};
-    state.list.pageCache[p] = {
-      items,
-      total,
-      totalPages,
-      nextOffset: res.nextOffset ?? null,
-    };
-    state.list.total = total;
-    state.list.totalPages = totalPages;
-    mergeListItemsDedup_(items);
-    updateListLoadProgress_();
-
-    return state.list.pageCache[p];
+    const task = { page: p, from, started: false, cancelled: false,
+      generation: firstCacheGeneration_, key: firstPageCacheKey_(), promise: null };
+    nextPagePrefetch_ = task;
+    task.promise = (async () => {
+      await wait_(BACKGROUND_FETCH_DELAY_MS);
+      if (firstRefreshPromise_) await firstRefreshPromise_;
+      // 表示ページ・設定・アカウントが変わったら不要な通信はしない。
+      const canStart = () => !task.cancelled && smartSaveEnabled_() && !document.hidden &&
+        !latestFirstPage_ && !shouldUseAllItemsForList_() &&
+        Number(state.list.currentPage) === task.from && task.generation === firstCacheGeneration_ &&
+        task.key === firstPageCacheKey_() && !state.list.pageCache?.[p];
+      if (!canStart()) return null;
+      const res = await enqueueBackgroundListRequest_(() => {
+        if (!canStart()) return null;
+        task.started = true;
+        return window.DeckPostApi.apiList({ limit: PAGE_LIMIT, offset: (p - 1) * PAGE_LIMIT, mine: false, sort: 'new' });
+      });
+      if (!res?.ok || !Array.isArray(res.items) || task.generation !== firstCacheGeneration_ ||
+          task.key !== firstPageCacheKey_() || latestFirstPage_) return null;
+      const total = Number(res.total ?? state.list.total ?? 0);
+      const entry = { items: res.items, total, totalPages: Math.max(1, Math.ceil(total / PAGE_LIMIT)),
+        nextOffset: res.nextOffset ?? null };
+      state.list.pageCache = state.list.pageCache || {};
+      state.list.pageCache[p] = entry;
+      return entry;
+    })().catch((error) => {
+      console.warn('次ページの先読み失敗:', error);
+      return null;
+    }).finally(() => {
+      if (nextPagePrefetch_ === task) nextPagePrefetch_ = null;
+    });
+    return task.promise;
   }
 
   function scheduleNextPagePrefetch_(fromPage) {
     const state = getDeckPostState_();
-    if (shouldUseAllItemsForList_() || document.hidden) return;
+    if (!smartSaveEnabled_() || document.hidden || shouldUseAllItemsForList_()) return;
     const nextPage = Number(fromPage || state?.list?.currentPage || 1) + 1;
-    const totalPages = Number(state?.list?.totalPages || 1);
-    if (nextPage > totalPages) return;
-    if (state?.list?.pageCache?.[nextPage]) return;
-    if (getLoadedPageItems_(nextPage)) return;
-
-    prefetchListPage_(nextPage).catch((e) => {
-      console.warn('prefetchListPage_ failed:', e);
-      stopSlowBackgroundListFetch_('裏読み停止中');
-    });
+    if (nextPage > Number(state?.list?.totalPages || 1) ||
+        state.list.pageCache?.[nextPage] || getLoadedPageItems_(nextPage)) return;
+    prefetchListPage_(nextPage);
   }
 
   function stopCurrentPageDetailPrefetch_() {
@@ -2134,37 +2128,16 @@ document.addEventListener('click', async (e) => {
 
   function startCurrentPageDetailPrefetch_(pageItems) {
     stopCurrentPageDetailPrefetch_();
-
-    const items = (Array.isArray(pageItems) ? pageItems : [])
-      .filter((item) => !!getPostIdFromPrefetchItem_(item));
-    if (!items.length) return;
-
-    const D = detail();
-    if (typeof D.prefetchPostDetail !== 'function' || typeof D.prefetchPostDetails !== 'function') {
-      return;
-    }
-
+    if (!window.matchMedia('(min-width: 1024px)').matches ||
+        getUnselectedAdPreviewPane_()?.querySelector('.post-detail-ad-preview') ||
+        document.querySelector('#postList .post-card.is-active')) return;
+    const firstItem = (Array.isArray(pageItems) ? pageItems : []).find((item) => !!getPostIdFromPrefetchItem_(item));
+    if (!firstItem || typeof detail().prefetchPostDetail !== 'function') return;
     const controller = { stopped: false, startedAt: Date.now() };
     currentPageDetailPrefetchController_ = controller;
-
-    const [firstItem, ...restItems] = items;
-    const firstPostId = getPostIdFromPrefetchItem_(firstItem);
-
-    (async () => {
-      await D.prefetchPostDetail(firstItem, { signal: controller });
-      if (controller.stopped) return;
-
-      showFirstCardAfterDetailPrefetch_(controller, firstPostId);
-
-      if (restItems.length) {
-        await D.prefetchPostDetails(restItems, {
-          concurrency: 1,
-          signal: controller,
-        });
-      }
-    })().catch((e) => {
-      if (!controller.stopped) console.warn('current page detail prefetch failed:', e);
-    });
+    detail().prefetchPostDetail(firstItem, { signal: controller }).then(() => {
+      if (!controller.stopped) showFirstCardAfterDetailPrefetch_(controller, getPostIdFromPrefetchItem_(firstItem));
+    }).catch((error) => console.warn('選択予定の投稿詳細の取得失敗:', error));
   }
 
   function hasActivePostFilter_() {
@@ -2194,13 +2167,146 @@ document.addEventListener('click', async (e) => {
   }
 
   function getBrowserListAllCacheKey_() {
-    return `DeckPostListAll:v1:new:${PAGE_LIMIT}:${getBrowserListCacheTokenKey_()}`;
+    return 'DeckPostListAll:v2:' + new URL('.', location.href).pathname + ':new:' + PAGE_LIMIT + ':' + getBrowserListCacheTokenKey_();
   }
 
   function getBrowserListPageCacheKey_(page) {
     const p = Math.max(1, Number(page || 1) || 1);
     const tokenKey = getBrowserListCacheTokenKey_();
-    return `DeckPostListPage:v2:new:${PAGE_LIMIT}:${p}:${tokenKey}`;
+    return 'DeckPostListPage:v3:' + new URL('.', location.href).pathname + ':new:' + PAGE_LIMIT + ':' + p + ':' + tokenKey;
+  }
+
+  function firstPageCachePrefix_() {
+    return 'DeckPostFirstPage:v1:' + new URL('.', location.href).pathname + ':';
+  }
+
+  function firstPageCacheKey_() {
+    return firstPageCachePrefix_() + getBrowserListCacheTokenKey_();
+  }
+
+  function publicListPreview_(item) {
+    const fields = ['postId','title','posterName','username','posterX','createdAt','updatedAt','created_at','updated_at',
+      'races','race','raceKey','mainRace','deckRace','deckName','deckCategory','category','name','repImg','count',
+      'tagsAuto','tagsPick','tagsUser','tagsTitle','titleBadge','titleTags','likeCount','liked',
+      'code','codeNorm','shareCode','deckNoteLength','hasCardNotes'];
+    const preview = {};
+    fields.forEach((field) => {
+      if (Object.hasOwn(item, field)) preview[field] = item[field];
+    });
+    return preview;
+  }
+
+  function makeFirstPageSnapshot_(response) {
+    if (!response?.ok || !Array.isArray(response.items) || response.items.length > PAGE_LIMIT ||
+        response.items.some((item) => !item || !String(item.postId || '').trim())) return null;
+    const total = Number(response.total ?? response.items.length);
+    if (!Number.isFinite(total) || total < response.items.length) return null;
+    return {
+      savedAt: Date.now(), items: response.items.map(publicListPreview_), total,
+      totalPages: Math.max(1, Math.ceil(total / PAGE_LIMIT)),
+      nextOffset: response.nextOffset ?? null
+    };
+  }
+
+  function readFirstPageCache_() {
+    try {
+      const raw = localStorage.getItem(firstPageCacheKey_());
+      if (!raw || raw.length > FIRST_PAGE_CACHE_MAX_CHARS) return null;
+      const data = JSON.parse(raw);
+      if (!Number.isFinite(data?.savedAt) || data.savedAt <= 0 || data.savedAt > Date.now() ||
+          Date.now() - data.savedAt > FIRST_PAGE_CACHE_TTL_MS) return null;
+      const snapshot = makeFirstPageSnapshot_({ ok: true, ...data });
+      return snapshot ? { ...snapshot, savedAt: data.savedAt } : null;
+    } catch (_) { return null; }
+  }
+
+  function writeFirstPageCache_(response) {
+    try {
+      const data = makeFirstPageSnapshot_(response);
+      if (!data) return null;
+      const raw = JSON.stringify(data);
+      if (raw.length > FIRST_PAGE_CACHE_MAX_CHARS) return null;
+      // 同じサイトの古いアカウント別の先頭ページは残さない。
+      const key = firstPageCacheKey_();
+      const remove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const candidate = localStorage.key(i);
+        if (candidate?.startsWith(firstPageCachePrefix_()) && candidate !== key) remove.push(candidate);
+      }
+      remove.forEach((candidate) => localStorage.removeItem(candidate));
+      localStorage.setItem(key, raw);
+      return data;
+    } catch (_) { return null; }
+  }
+
+  function initFirstPageFromSnapshot_(snapshot) {
+    const state = getDeckPostState_();
+    state.list.allItems = snapshot.items.slice();
+    state.list.items = snapshot.items;
+    state.list.filteredItems = snapshot.items;
+    state.list.total = snapshot.total;
+    state.list.sourceTotal = snapshot.total;
+    state.list.totalPages = snapshot.totalPages;
+    state.list.currentPage = 1;
+    state.list.nextOffset = snapshot.nextOffset;
+    state.list.hasAllItems = snapshot.total === snapshot.items.length;
+    state.list.pageCache = { 1: snapshot };
+    listUsingBrowserCache_ = true;
+    updateFilterReadyState_();
+    updateListCacheStatus_(snapshot.savedAt, '保存済み');
+  }
+
+  function sameFirstPage_(a, b) {
+    return !!a && !!b && a.total === b.total &&
+      JSON.stringify(a.items.map(publicListPreview_)) === JSON.stringify(b.items.map(publicListPreview_));
+  }
+
+  async function refreshFirstPage_(displayed) {
+    if (navigator.onLine === false || firstRefreshPromise_) return firstRefreshPromise_;
+    const generation = firstCacheGeneration_;
+    const key = firstPageCacheKey_();
+    if (displayed) updateListCacheStatus_(displayed.savedAt, '最新確認中');
+    firstRefreshPromise_ = (async () => {
+      const result = await window.DeckPostApi.apiList({ limit: PAGE_LIMIT, offset: 0, mine: false, sort: 'new' });
+      if (generation !== firstCacheGeneration_ || key !== firstPageCacheKey_()) return null;
+      if (!result?.ok) throw new Error('初回一覧の再取得失敗');
+      const snapshot = writeFirstPageCache_(result) || makeFirstPageSnapshot_(result);
+      if (!snapshot) throw new Error('初回一覧データ不正');
+      // 全件の鮮度を1ページだけの取得で延長しない。
+      if (!sameFirstPage_(displayed, snapshot)) {
+        try { localStorage.removeItem(getBrowserListAllCacheKey_()); } catch (_) {}
+        latestFirstPage_ = snapshot;
+        if (displayed) updateListCacheStatus_(displayed.savedAt, '最新取得済み');
+      } else {
+        updateListCacheStatus_(displayed?.allItems ? displayed.savedAt : snapshot.savedAt, displayed?.allItems ? '先頭確認済み' : '');
+      }
+      return snapshot;
+    })().catch((error) => {
+      if (displayed && generation === firstCacheGeneration_ && key === firstPageCacheKey_()) {
+        updateListCacheStatus_(displayed.savedAt, '最新確認失敗');
+      }
+      console.warn('先頭ページ再取得に失敗しました', error);
+      return null;
+    }).finally(() => {
+      firstRefreshPromise_ = null;
+
+      updateListCacheRefreshButton_();
+    });
+    updateListCacheRefreshButton_();
+    return firstRefreshPromise_;
+  }
+
+  async function applyLatestFirstPage_(page = 1) {
+    if (!latestFirstPage_) return false;
+    const snapshot = latestFirstPage_;
+    latestFirstPage_ = null;
+    stopSlowBackgroundListFetch_('裏読み停止中');
+    initFirstPageFromSnapshot_(snapshot);
+    listUsingBrowserCache_ = false;
+    updateListCacheStatus_(snapshot.savedAt);
+    await loadListPage(Math.min(Math.max(1, page), snapshot.totalPages), { useLatestSnapshot: false });
+    updateListCacheRefreshButton_();
+    return true;
   }
 
   function readBrowserListAllCache_() {
@@ -2251,7 +2357,9 @@ document.addEventListener('click', async (e) => {
         total,
         totalPages: Math.max(1, Math.ceil(Math.max(total, 0) / PAGE_LIMIT)),
       };
-      localStorage.setItem(getBrowserListAllCacheKey_(), JSON.stringify(payload));
+      const raw = JSON.stringify(payload);
+      // 全件保存も端末容量に上限を設ける。表示のためのメモリには影響しない。
+      if (raw.length <= 1000000) localStorage.setItem(getBrowserListAllCacheKey_(), raw);
       updateListCacheStatus_(savedAt);
       return { ...payload };
     } catch (_) {
@@ -2260,7 +2368,7 @@ document.addEventListener('click', async (e) => {
     }
   }
 
-  async function collectLatestListSnapshot_() {
+  async function collectLatestListSnapshot_({ background = false } = {}) {
     const limit = FETCH_LIMIT;
     let offset = 0;
     let total = 0;
@@ -2271,15 +2379,20 @@ document.addEventListener('click', async (e) => {
     updateListLoadProgress_('最新一覧を取得中…');
 
     while (true) {
+      if (background && (!smartSaveEnabled_() || document.hidden)) throw new Error('先読み停止');
       let res = null;
       try {
-        res = await enqueueBackgroundListRequest_(() => window.DeckPostApi.apiList({
+        res = await enqueueBackgroundListRequest_(() => {
+          if (background && (!smartSaveEnabled_() || document.hidden)) throw new Error('先読み停止');
+          return window.DeckPostApi.apiList({
           limit,
           offset,
           mine: false,
           sort: 'new',
-        }));
+          });
+        });
       } catch (e) {
+        if (background && (!smartSaveEnabled_() || document.hidden)) throw e;
         errorCount += 1;
         if (errorCount >= BACKGROUND_MAX_ERROR_COUNT) {
           throw createListFetchError_(e?.message || 'latest list fetch failed');
@@ -2318,6 +2431,8 @@ document.addEventListener('click', async (e) => {
       if (total && allItems.length >= total) break;
     }
 
+    writeFirstPageCache_({ ok: true, items: allItems.slice(0, PAGE_LIMIT), total: total || allItems.length,
+      nextOffset: allItems.length > PAGE_LIMIT ? PAGE_LIMIT : null });
     const saved = writeBrowserListAllCache_(allItems, total || allItems.length);
     updateListLoadProgress_(`最新一覧を取得しました ${allItems.length}件`);
     return {
@@ -2328,12 +2443,12 @@ document.addEventListener('click', async (e) => {
     };
   }
 
-  async function refreshLatestListSnapshot_() {
+  async function refreshLatestListSnapshot_(options = {}) {
     if (listLatestRefreshPromise_) return listLatestRefreshPromise_;
 
     listLatestRefreshPromise_ = (async () => {
       updateListCacheRefreshButton_();
-      const snapshot = await collectLatestListSnapshot_();
+      const snapshot = await collectLatestListSnapshot_(options);
       listLatestSnapshot_ = snapshot;
       return snapshot;
     })().catch((e) => {
@@ -2366,6 +2481,7 @@ document.addEventListener('click', async (e) => {
       state.list.sourceTotal = state.list.total;
       listUsingBrowserCache_ = false;
       listLatestSnapshot_ = null;
+      latestFirstPage_ = null;
 
       window.DeckPostFilter?.rebuildFilteredItems?.();
       const filteredCount = Array.isArray(state.list.filteredItems)
@@ -2394,14 +2510,13 @@ document.addEventListener('click', async (e) => {
     const p = Math.min(Math.max(Number(page || 1), 1), maxKnownPages);
     const offset = (p - 1) * PAGE_LIMIT;
 
+    const active = nextPagePrefetch_;
+    if (active?.page === p && active.started) await active.promise;
     await listBackgroundChain_.catch(() => {});
-
-    const res = await window.DeckPostApi.apiList({
-      limit: PAGE_LIMIT,
-      offset,
-      mine: false,
-      sort: 'new',
-    });
+    const prefetched = state.list.pageCache?.[p];
+    const res = prefetched
+      ? { ok: true, ...prefetched }
+      : await window.DeckPostApi.apiList({ limit: PAGE_LIMIT, offset, mine: false, sort: 'new' });
 
     if (!res || !res.ok) {
       throw createListFetchError_((res && res.error) || 'list page fetch failed', res);
@@ -2426,6 +2541,11 @@ document.addEventListener('click', async (e) => {
     state.list.totalPages = totalPages;
     state.list.currentPage = Math.min(Math.max(p, 1), state.list.totalPages);
     state.list.nextOffset = res.nextOffset ?? null;
+    mergeListItemsDedup_(items);
+    if (p === 1) {
+      const saved = writeFirstPageCache_(res);
+      if (saved) updateListCacheStatus_(saved.savedAt);
+    }
 
     return items;
   }
@@ -2971,6 +3091,10 @@ document.addEventListener('click', async (e) => {
     if (!listEl) return;
 
     const requestedPage = Math.max(Number(page || 1), 1);
+    if (opts.useLatestSnapshot && latestFirstPage_ && !listLatestSnapshot_ && !hasActivePostFilter_() && !hasListSort_()) {
+      await applyLatestFirstPage_(requestedPage);
+      return;
+    }
     if (opts.useLatestSnapshot && listLatestSnapshot_ && !applyingLatestSnapshot_) {
       await applyLatestListSnapshot_(requestedPage);
       return;
@@ -3103,6 +3227,7 @@ document.addEventListener('click', async (e) => {
       return;
     }
 
+    if (!usesAllItems) mergeListItemsDedup_(pageItems);
     renderPostListInto('postList', pageItems, { mode: 'list' });
     scheduleVisibleSpDetailWarmup_();
 
@@ -3113,9 +3238,7 @@ document.addEventListener('click', async (e) => {
     if (resultCountTop) resultCountTop.textContent = `投稿：${total}件`;
 
     updatePagerUI();
-    scheduleNextPagePrefetch_(p);
-    startSlowBackgroundListFetch_();
-    startCurrentPageDetailPrefetch_(pageItems);
+    if (smartSaveEnabled_()) scheduleNextPagePrefetch_(p);
 
     scrollToPostListTop_();
   }
@@ -3554,6 +3677,14 @@ document.addEventListener('click', async (e) => {
 
     if (!window.__deckPostListVisibilityBound) {
       window.__deckPostListVisibilityBound = true;
+      window.addEventListener('mesorogia:smart-save-change', () => {
+        if (!smartSaveEnabled_()) {
+          stopSlowBackgroundListFetch_('裏読み停止中');
+          stopCurrentPageDetailPrefetch_();
+        } else if (!document.hidden && !hasActivePostFilter_() && !hasListSort_()) {
+          scheduleNextPagePrefetch_(getDeckPostState_().list.currentPage);
+        }
+      });
       document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
           stopSlowBackgroundListFetch_('裏読み停止中');
@@ -3571,16 +3702,27 @@ document.addEventListener('click', async (e) => {
 
       state.list.sortKey = sortSelect.value || 'new';
 
-      sortSelect.addEventListener('change', () => {
+      sortSelect.addEventListener('change', async () => {
+        if (sortFetchBusy_) return;
         const nextSort = sortSelect.value || 'new';
+        state.list.sortKey = nextSort;
         if (nextSort !== 'new' && !(state?.list?.hasAllItems || normalizeCompleteAllItemsState_())) {
-          sortSelect.value = 'new';
-          state.list.sortKey = 'new';
-          return;
+          sortFetchBusy_ = true;
+          sortSelect.disabled = true;
+          try {
+            await fetchAllList();
+            if (!state.list.hasAllItems) throw new Error('全投稿の読み込みが完了していません');
+            state.list.sortKey = nextSort;
+            sortSelect.value = nextSort;
+          } catch (error) {
+            state.list.sortKey = 'new';
+            sortSelect.value = 'new';
+            window.showActionToast?.('並び替えに必要な投稿を取得できませんでした');
+            return;
+          } finally { sortFetchBusy_ = false; sortSelect.disabled = false; }
         }
-
-        state.list.sortKey = sortSelect.value || 'new';
         window.DeckPostList?.applySortAndRerenderList?.();
+
       });
     }
 
@@ -3599,6 +3741,18 @@ document.addEventListener('click', async (e) => {
         cacheRefreshBtn.textContent = listLatestSnapshot_ ? '表示中' : '更新中';
 
         try {
+          if (latestFirstPage_ && !listLatestSnapshot_ && !hasActivePostFilter_() && !hasListSort_()) {
+            await applyLatestFirstPage_(page);
+            window.showActionToast?.('最新の投稿一覧を表示しました');
+            return;
+          }
+          if (!hasActivePostFilter_() && !hasListSort_() && !listLatestSnapshot_) {
+            const result = await refreshFirstPage_(null);
+            if (!result) throw new Error('先頭ページ更新失敗');
+            await applyLatestFirstPage_(page);
+            window.showActionToast?.('投稿一覧を更新しました');
+            return;
+          }
           if (listLatestSnapshot_) {
             await applyLatestListSnapshot_(page);
             window.showActionToast?.('最新の投稿一覧を表示しました');
@@ -3629,9 +3783,11 @@ document.addEventListener('click', async (e) => {
       const sharedPostId = getSharedPostIdFromUrl_();
       const adoptionCardCd = getAdoptionCardCdFromUrl_();
       const shouldLoadAllInitially = shouldLoadAllItemsInitially_();
-      const initialBrowserCache = (!sharedPostId && !adoptionCardCd && !shouldLoadAllInitially)
-        ? readBrowserListPageCache_(1)
-        : null;
+      const normalList = !sharedPostId && !adoptionCardCd && !shouldLoadAllInitially;
+      const firstCache = normalList ? readFirstPageCache_() : null;
+      const fullCache = normalList ? readBrowserListPageCache_(1) : null;
+      const initialBrowserCache = fullCache && (!firstCache || fullCache.savedAt >= firstCache.savedAt || sameFirstPage_(fullCache, firstCache)) ? fullCache : null;
+      const initialFirstCache = initialBrowserCache ? null : firstCache;
       window.debugLog?.('L0 list init branch', {
         sharedPostId,
         adoptionCardCd,
@@ -3640,7 +3796,7 @@ document.addEventListener('click', async (e) => {
         hasAllItems: !!state?.list?.hasAllItems,
         items: Array.isArray(state?.list?.items) ? state.list.items.length : 'not array',
       });
-      if (!initialBrowserCache) window.DeckPostList?.showListStatusMessage?.(
+      if (!initialBrowserCache && !initialFirstCache) window.DeckPostList?.showListStatusMessage?.(
         'loading',
         '最新の投稿を読み込み中…'
       );
@@ -3681,7 +3837,9 @@ document.addEventListener('click', async (e) => {
         if (state.list.total > 0) state.list.sourceTotal = state.list.total;
         listUsingBrowserCache_ = true;
         updateFilterReadyState_();
-        updateListCacheStatus_(initialBrowserCache.savedAt);
+        updateListCacheStatus_(initialBrowserCache.savedAt, '保存済み');
+      } else if (initialFirstCache) {
+        initFirstPageFromSnapshot_(initialFirstCache);
       } else {
         window.debugLog?.('L1 初回apiList前');
 
@@ -3726,6 +3884,8 @@ document.addEventListener('click', async (e) => {
           },
         };
         mergeListItemsDedup_(items);
+        const saved = writeFirstPageCache_(res);
+        if (saved) updateListCacheStatus_(saved.savedAt);
         updateFilterReadyState_();
       }
 
@@ -3735,8 +3895,9 @@ document.addEventListener('click', async (e) => {
         // スマホ/タブレットでGAS連続取得が不安定なため、初期表示時の全件先読みは停止する。
         // prefetchAllListInBackground_();
         await window.DeckPostList?.loadListPage?.(1);
-        if (initialBrowserCache) {
-          refreshLatestListSnapshot_().catch(() => {});
+        if (initialBrowserCache || initialFirstCache) {
+          // ON/OFFとも先頭10件だけ最新確認。次ページの先読みは確認完了後に行う。
+          refreshFirstPage_(initialBrowserCache || initialFirstCache);
         }
       }
     } catch (e) {

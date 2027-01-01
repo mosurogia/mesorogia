@@ -4,7 +4,7 @@
   // 同一ホストにあるテスト版から本番のキャッシュを削除しない。
   var isDemo = /^\/mesorogia(?:\/|$)/.test(self.location.pathname);
   var namespace = isDemo ? 'mosurogia-demo-' : 'mesorogia-';
-  var buildVersion = '2027-01-01-app-dashboard-021';
+  var buildVersion = '2027-01-01-app-dashboard-023';
   var deckmakerScriptVersion = '2026-12-31-offline-cards-002';
   var config = {
     version: buildVersion,
@@ -40,18 +40,18 @@
       './index.html',
       './history.html',
       './img/パック/land-of-curiosities.jpg',
-      './css/common.css?v=2027-01-01-app-dashboard-021',
-      './css/app-home-dashboard.css?v=2027-01-01-app-dashboard-021',
+      './css/common.css?v=2027-01-01-app-dashboard-023',
+      './css/app-home-dashboard.css?v=2027-01-01-app-dashboard-023',
       './css/app-home-matches.css?v=2026-12-09-app-home-site-ui-001',
-      './js/common/pwa/app-home-matches.js?v=2027-01-01-app-dashboard-021',
+      './js/common/pwa/app-home-matches.js?v=2027-01-01-app-dashboard-023',
       './js/common/pwa/app-home.js?v=2026-12-09-app-pull-to-matches-001',
-      './js/common/pwa/app-home-views.js?v=2027-01-01-app-dashboard-021',
+      './js/common/pwa/app-home-views.js?v=2027-01-01-app-dashboard-023',
       './js/common/account/account-match-results.js?v=2026-12-09-app-pull-to-matches-001',
       './deck-post.html',
       './match-results.html',
       './tier.html',
       // Tier表の未接続案内とアプリ共通ナビを初回起動後も表示できるようにする。
-      './manifest.webmanifest?v=2027-01-01-app-dashboard-021',
+      './manifest.webmanifest?v=2027-01-01-app-dashboard-023',
       './css/common-page124.css?v=2026-12-31-l-pack-images-001',
       './css/common-page234.css?v=2026-05-05-006',
       './css/page6.css?v=2026-12-31-l-pack-images-001',
@@ -65,16 +65,16 @@
       './js/common/card/card-image-viewer.js?v=2026-05-05-008',
       './js/common/account/auth-core.js?v=2026-10-26-name-rules-001',
       './js/common/account/auth-ui.js?v=2026-10-27-post-profile-001',
-      './js/common/account/account.js?v=2027-01-01-app-dashboard-021',
-      './js/common/account/account-app-data-sync.js?v=2027-01-01-app-dashboard-021',
-      './js/common/pwa/cache-config.js?v=2027-01-01-app-dashboard-021',
+      './js/common/account/account.js?v=2027-01-01-app-dashboard-023',
+      './js/common/account/account-app-data-sync.js?v=2027-01-01-app-dashboard-023',
+      './js/common/pwa/cache-config.js?v=2027-01-01-app-dashboard-023',
       './js/common/pwa/offline-cards.js?v=2027-01-01-cache-speed-001',
-      './js/common/account/account-data-manager.js?v=2027-01-01-app-dashboard-021',
+      './js/common/account/account-data-manager.js?v=2027-01-01-app-dashboard-023',
       './js/common/ui/header-menu.js?v=2026-12-16-image-folders-001',
       './js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001',
       './js/common/deck/tier-image-sources.js?v=2026-12-09-001',
-      './js/pages/tier/tier-page.js?v=2027-01-01-tier-speed-001',
-      './js/common/pwa/install-ui.js?v=2027-01-01-app-dashboard-021',
+      './js/pages/tier/tier-page.js?v=2027-01-01-tier-speed-003',
+      './js/common/pwa/install-ui.js?v=2027-01-01-app-dashboard-023',
       './js/common/pwa/register.js?v=2027-01-01-cache-speed-001',
       './img/icons/header_icon_1.webp',
       './img/icons/header_icon_2.webp',
@@ -108,12 +108,12 @@
       './js/pages/cards/cards-checker-page.js?v=2027-01-01-cache-speed-001',
       './js/pages/cards/cards-checker-render.js?v=2027-01-01-cache-speed-001',
       // 起動シェルのスタイルとスクリプトを同じ版で確保する。
-      './js/common/pwa/app-launch.js?v=2027-01-01-app-dashboard-021',
+      './js/common/pwa/app-launch.js?v=2027-01-01-app-dashboard-023',
       './css/page0.css?v=2026-12-24-home-calendar-032',
-      './js/pages/home/home.js?v=2027-01-01-app-dashboard-021',
+      './js/pages/home/home.js?v=2027-01-01-app-dashboard-023',
       './js/common/account/auth-core.js?v=2026-12-09-app-home-auth-001',
-      './css/page7.css?v=2027-01-01-app-dashboard-021',
-      './js/pages/info/info-page.js?v=2027-01-01-app-dashboard-021',
+      './css/page7.css?v=2027-01-01-app-dashboard-023',
+      './js/pages/info/info-page.js?v=2027-01-01-app-dashboard-023',
       './css/page1.css?v=2026-12-08-group-actions-001',
       './css/page3.css?v=2026-12-31-l-pack-images-001',
       './js/common/core/card-sort.js?v=2026-11-19-group-management-013',
@@ -198,4 +198,33 @@
   };
 
   self.MESOROGIA_PWA_CACHE_CONFIG = config;
+
+  if (typeof window !== 'undefined') {
+    var smartKey = namespace + 'smart-save-v1';
+    var smartEnabled = false;
+    try { smartEnabled = localStorage.getItem(smartKey) === '1'; } catch (_) {}
+    window.MesorogiaSmartSave = {
+      enabled: function () { return smartEnabled; },
+      setEnabled: function (value) {
+        smartEnabled = !!value;
+        try { localStorage.setItem(smartKey, smartEnabled ? '1' : '0'); } catch (_) {}
+        window.dispatchEvent(new CustomEvent('mesorogia:smart-save-change', { detail: { enabled: smartEnabled } }));
+        return smartEnabled;
+      },
+      clearTemporaryStorage: function () {
+        var scope = new URL('.', location.href).pathname;
+        try {
+          var keys = [];
+          for (var i = 0; i < localStorage.length; i++) {
+            var key = localStorage.key(i);
+            if (key === 'tier-list-cache-v2:' + scope || key === 'tier-sample-cache-v1:' + scope ||
+                (key && (key.indexOf('DeckPostFirstPage:v1:' + scope + ':') === 0 ||
+                    key.indexOf('DeckPostListAll:v2:' + scope + ':') === 0 ||
+                    key.indexOf('DeckPostListPage:v3:' + scope + ':') === 0))) keys.push(key);
+          }
+          keys.forEach(function (key) { localStorage.removeItem(key); });
+        } catch (_) {}
+      }
+    };
+  }
 }());

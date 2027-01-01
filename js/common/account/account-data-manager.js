@@ -945,6 +945,8 @@
     }
 
     try {
+      window.MesorogiaSmartSave?.clearTemporaryStorage?.();
+      window.clearDeckPostListBrowserCache_?.();
       if (typeof window.clearTierListBrowserCache_ === 'function') {
         const tierCacheTask = window.clearTierListBrowserCache_();
         if (tierCacheTask && typeof tierCacheTask.catch === 'function') {
@@ -954,7 +956,7 @@
         }
       } else {
         try {
-          localStorage.removeItem('tier-list-cache-v1');
+          if (!/^\/mesorogia(?:\/|$)/.test(location.pathname)) localStorage.removeItem('tier-list-cache-v1');
         } catch (_) {}
       }
 
@@ -976,6 +978,15 @@
     }
   }
 
+  function reflectSmartSave_() {
+    const enabled = !!window.MesorogiaSmartSave?.enabled();
+    document.querySelectorAll('[data-smart-save-toggle]').forEach((button) => {
+      button.textContent = enabled ? 'ON' : 'OFF';
+      button.setAttribute('aria-pressed', String(enabled));
+      button.classList.toggle('primary', enabled);
+    });
+  }
+
   function bindOnce_() {
     if (bound) return;
     bound = true;
@@ -984,7 +995,16 @@
       renderOfflineCardStatus_(event.detail || {});
     });
 
+    window.addEventListener('mesorogia:smart-save-change', reflectSmartSave_);
     document.addEventListener('click', (ev) => {
+      const smartButton = ev.target.closest?.('[data-smart-save-toggle]');
+      if (smartButton) {
+        ev.preventDefault();
+        const smart = window.MesorogiaSmartSave;
+        if (smart) smart.setEnabled(!smart.enabled());
+        reflectSmartSave_();
+        return;
+      }
       const offlineSave = ev.target.closest?.('[data-offline-cards-save]');
       if (offlineSave) {
         ev.preventDefault();
@@ -1102,6 +1122,7 @@
 
     refresh();
     refreshOfflineCards_();
+    reflectSmartSave_();
 
     const firstSection = applyScopeVisibility_(scope);
     if (!configureAppSettingsTabs_(modal, scope)) scrollToScope_(firstSection);

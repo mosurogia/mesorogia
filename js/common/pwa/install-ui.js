@@ -14,6 +14,12 @@
 
   const APP_NAV_ITEMS = [
     {
+      href: 'app-home.html',
+      key: 'app-home.html',
+      label: 'ホーム',
+      homeIcon: true
+    },
+    {
       href: 'cards.html',
       key: 'cards.html',
       label: '図鑑',
@@ -38,12 +44,6 @@
       key: 'tier.html',
       label: 'ティア表',
       icon: './img/icons/header_icon_5.webp'
-    },
-    {
-      href: 'info.html',
-      key: 'info.html',
-      label: '情報',
-      iconText: 'i'
     }
   ];
 
@@ -59,7 +59,16 @@
   };
 
   function isStandalone_() {
-    return window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    // ローカル確認用。通常の公開Web版には適用しない。
+    let preview = false;
+    if (/^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(location.hostname)) {
+      try {
+        const value = new URLSearchParams(location.search).get('app-preview');
+        if (value === '1' || value === '0') sessionStorage.setItem('mosurogia:appPreview', value);
+        preview = sessionStorage.getItem('mosurogia:appPreview') === '1';
+      } catch (_) {}
+    }
+    return preview || window.matchMedia?.('(display-mode: standalone)')?.matches ||
       window.navigator.standalone === true;
   }
 
@@ -112,8 +121,8 @@
   function getCurrentPageKey_() {
     const path = window.location.pathname || '';
     const file = path.split('/').pop() || 'deckmaker.html';
-    // 自己紹介カードは情報タブから開く補助ページとして扱う。
-    if (file === 'profile-card.html') return 'info.html';
+    // ホームと補助ページはホームタブにまとめる。
+    if (['info.html', 'profile-card.html', 'glossary.html', 'match-results.html', 'history.html', 'index.html'].includes(file)) return 'app-home.html';
     return file === '' ? 'deckmaker.html' : file;
   }
 
@@ -146,7 +155,9 @@
       >
       ${item.icon
         ? `<img src="${item.icon}" alt="">`
-        : `<span class="app-bottom-nav-menu-icon" aria-hidden="true">${item.iconText || '☰'}</span>`
+        : item.homeIcon
+          ? '<svg class="app-bottom-nav-home-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>'
+          : `<span class="app-bottom-nav-menu-icon" aria-hidden="true">${item.iconText || '☰'}</span>`
       }
       <span>${item.label}</span>
       </a>
@@ -217,7 +228,7 @@
       if (menu?.classList.contains('show') && !clickedMenu) {
         closeBottomTabMenu_();
 
-        if (clickedNavLink) {
+        if (clickedNavLink?.classList.contains('is-active') && clickedNavLink.dataset.tabMenu) {
           event.preventDefault();
           return;
         }
@@ -230,6 +241,14 @@
 
       const nextUrl = new URL(link.href, window.location.href);
 
+      // ホームの下部タブは同じページ内の切替画面からダッシュボードに戻す。
+      if (link.dataset.key === 'app-home.html' && document.querySelector('.app-home-content')) {
+        event.preventDefault();
+        if (location.hash && location.hash !== '#home') location.hash = 'home';
+        else document.getElementById('app-home-scroll')?.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       if (nextUrl.href === window.location.href) {
         event.preventDefault();
 
@@ -239,7 +258,7 @@
           return;
         }
 
-        window.scrollTo({
+        (document.getElementById('app-home-scroll') || window).scrollTo({
           top: 0,
           behavior: 'smooth'
         });

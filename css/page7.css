@@ -12,28 +12,75 @@
     gap: 14px;
 }
 
-/* アプリの情報タブでは最上段に告知を表示する。 */
-.info-page-grid > .info-app-banner {
-    display: none;
-}
+/* アプリではホームと役割が重複しない情報ページにする。 */
+.info-app-header,
+.info-app-feedback { display: none; }
 
-body.is-pwa-standalone .info-page-grid > .info-app-banner {
+/* メニュー見出しの直下に横長の仮広告枠を配置する。 */
+body.is-pwa-standalone .info-page-grid > .app-ad-mock--info:not([hidden]) {
     display: flex;
     grid-column: 1 / -1;
-    min-inline-size: 0;
-    border-radius: var(--home-card-radius, 14px);
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: min(100%, 728px);
+    min-block-size: 36px;
+    margin: 0 auto;
+    padding: 4px 10px;
 }
+.info-page-grid > .app-ad-mock--info[hidden] { display: none !important; }
+.info-page-grid > .app-ad-mock--info .app-ad-mock__label { position: static; flex: none; }
 
-/* アプリ専用のホーム導線。Web版では表示しない。 */
-.info-page-grid > .info-app-home-link {
-    display: none;
-}
-
-html.mesorogia-app-mode .info-page-grid > .info-app-home-link {
-    display: inline-flex;
+body.is-pwa-standalone .info-app-header {
+    display: flex;
+    align-items: center;
     grid-column: 1 / -1;
-    justify-self: start;
-    margin-top: 0;
+    gap: 10px;
+    margin: 0;
+    padding: 5px 0;
+}
+.info-app-heading { margin: 0; font-size: 1.14rem; }
+.info-page .info-app-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 64px;
+    min-height: 36px;
+    padding: 0 9px;
+    line-height: 1.2;
+    flex: none;
+    background: #fff;
+    color: var(--site-nav-accent);
+    border: 1px solid var(--site-nav-gold-border);
+    border-radius: 8px;
+    font-size: .86rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+.info-app-back:focus-visible { outline: 2px solid var(--site-nav-accent); outline-offset: 2px; }
+@media (any-pointer: coarse) {
+    .info-page .info-app-back { min-height: 44px; }
+}
+
+body.is-pwa-standalone .info-app-feedback { display: block; }
+body.is-pwa-standalone .info-directory,
+body.is-pwa-standalone .info-calendar-card,
+body.is-pwa-standalone #info-plan { display: none; }
+body.is-pwa-standalone .info-page-grid { gap: 10px; }
+body.is-pwa-standalone .info-card { padding: 12px; }
+body.is-pwa-standalone .info-card__head { margin-bottom: 8px; }
+body.is-pwa-standalone .info-card h2 { font-size: 1.05rem; }
+/* メニューの通常操作はホームと同系の淡いボタンに揃える。 */
+body.is-pwa-standalone .info-page .info-card__button:not(:disabled) {
+    background: var(--site-nav-lavender);
+    color: var(--site-nav-accent-strong);
+    border: 1px solid var(--site-nav-highlight);
+    font-weight: 750;
+}
+body.is-pwa-standalone .info-page .info-card__button:not(:disabled):is(:hover, :active) {
+    background: var(--site-nav-highlight);
+    border-color: var(--site-nav-accent);
 }
 
 .info-card {

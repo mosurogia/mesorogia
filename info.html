@@ -4,11 +4,11 @@
 <head>
     <!-- ===== 基本設定 ===== -->
     <meta charset="UTF-8">
-    <script src="js/common/pwa/app-launch.js?v=2026-12-31-app-launch-001"></script>
+    <script src="js/common/pwa/app-launch.js?v=2027-01-01-app-dashboard-021"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="img/mosurogia_favicon.ico">
     <link rel="apple-touch-icon" href="img/appicon_1024.webp">
-    <link rel="manifest" href="manifest.webmanifest?v=2026-12-31-app-launch-001">
+    <link rel="manifest" href="manifest.webmanifest?v=2027-01-01-app-dashboard-021">
     <meta name="theme-color" content="#111827">
 
     <!-- ===== タイトル ===== -->
@@ -31,11 +31,11 @@
     <meta name="twitter:image" content="https://mosurogia.github.io/mesorogia-cards/img/ogp/homeOGP.png">
 
     <!-- ===== スタイル ===== -->
-    <link rel="stylesheet" href="css/common.css?v=2026-12-31-l-pack-images-001">
+    <link rel="stylesheet" href="css/common.css?v=2027-01-01-app-dashboard-021">
     <link rel="stylesheet" href="css/common-page124.css?v=2026-12-31-l-pack-images-001">
     <link rel="stylesheet" href="css/common-page234.css?v=2026-05-05-006">
     <link rel="stylesheet" href="css/page0.css?v=2026-12-24-home-calendar-032">
-    <link rel="stylesheet" href="css/page7.css?v=2026-12-31-app-launch-001">
+    <link rel="stylesheet" href="css/page7.css?v=2027-01-01-app-dashboard-021">
     <!-- ===== 構造化データ ===== -->
     <script type="application/ld+json">
     {
@@ -114,15 +114,16 @@
 
 <main class="home-page info-page">
     <div class="info-page-grid">
-        <a class="home-event-banner home-event-banner--curiosities info-app-banner" href="cards.html?pack=land-of-curiosities" aria-label="小さな不思議の国の新カード50種をカード図鑑で見る">
-            <div class="home-event-banner__text">
-                <span>12/28実装・新カード50種</span>
-                <strong>Land of Curiosities</strong>
-                <small>新カードを見る👀</small>
-            </div>
-        </a>
+        <header class="info-app-header">
+            <a href="app-home.html" class="info-app-back" aria-label="ホームへ戻る">‹ 戻る</a>
+            <h1 class="info-app-heading">メニュー</h1>
+        </header>
 
-        <a class="info-card__button info-app-home-link" href="app-home.html">← アプリホーム</a>
+        <aside class="app-ad-mock app-ad-mock--info" aria-label="仮広告" hidden>
+            <span class="app-ad-mock__label">広告</span>
+            <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
+        </aside>
+
 
         <details class="info-card info-card--wide info-calendar-card" aria-labelledby="info-calendar-title">
             <summary class="info-calendar-toggle">
@@ -181,11 +182,6 @@
             </div>
         </section>
 
-        <aside class="app-ad-mock app-ad-mock--info" aria-label="仮広告">
-            <span class="app-ad-mock__label">広告</span>
-            <span class="app-ad-mock__text">広告スペース（プレビュー）</span>
-        </aside>
-
         <section class="info-card info-mini-action-card" aria-labelledby="info-settings-title">
             <div>
                 <h2 id="info-settings-title">設定</h2>
@@ -194,10 +190,10 @@
             <button class="info-card__button" type="button" data-info-open-settings>⚙️ 設定を開く</button>
         </section>
 
-        <section class="info-card info-card--wide" aria-labelledby="info-news-title">
+        <section class="info-card info-card--wide info-news-card" aria-labelledby="info-news-title">
             <div class="info-card__head">
                 <div>
-                    <h2 id="info-news-title">更新履歴</h2>
+                    <h2 id="info-news-title">お知らせ・更新履歴</h2>
                 </div>
             </div>
             <div class="home-list info-news-list" data-home-news-list data-home-news-limit="1"></div>
@@ -228,6 +224,7 @@
             <div class="account-site-info">
                 <p><strong>モスロギア</strong> はアプリ「神託のメソロギア」の非公式ファンサイトです。</p>
                 <p><a class="footer-link" href="https://mythologiatheoracle.com/" target="_blank" rel="noopener noreferrer">公式サイト</a></p>
+                <p class="info-app-feedback"><a class="footer-link" href="https://forms.gle/qXwEivHAkVBqmZVt7" target="_blank" rel="noopener noreferrer">不具合報告・機能改善フォーム</a></p>
                 <p>© 2025 Mesorogia Cards</p>
             </div>
         </section>
@@ -299,16 +296,17 @@
 <script src="js/common/core/defs.js?v=2026-11-05-category-will-001"></script>
 <script src="js/common/account/auth-core.js?v=2026-10-26-name-rules-001"></script>
 <script src="js/common/account/auth-ui.js?v=2026-10-27-post-profile-001"></script>
-<script src="js/common/account/account.js?v=2026-12-16-image-folders-001"></script>
-<script src="js/common/account/account-app-data-sync.js?v=2026-10-26-meta-optional-001"></script>
-<script src="js/common/pwa/cache-config.js?v=2026-12-31-app-launch-001"></script>
-<script src="js/common/pwa/offline-cards.js?v=2026-12-31-offline-cards-002"></script>
-<script src="js/common/account/account-data-manager.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/common/account/account.js?v=2027-01-01-app-dashboard-021"></script>
+<script src="js/common/account/account-app-data-sync.js?v=2027-01-01-app-dashboard-021"></script>
+<script src="js/common/pwa/cache-config.js?v=2027-01-01-app-dashboard-021"></script>
+<script src="js/common/pwa/offline-cards.js?v=2027-01-01-cache-speed-001"></script>
+<script src="js/common/account/account-match-results.js?v=2026-12-09-app-pull-to-matches-001"></script>
+<script src="js/common/account/account-data-manager.js?v=2027-01-01-app-dashboard-021"></script>
 <script src="js/common/ui/header-menu.js?v=2026-12-16-image-folders-001"></script>
 <script src="js/common/account/header-auth.js?v=2026-12-08-sidebar-account-001"></script>
-<script src="js/pages/home/home.js?v=2026-12-24-home-calendar-030"></script>
-<script src="js/pages/info/info-page.js?v=2026-05-30-001"></script>
-<script src="js/common/pwa/install-ui.js?v=2026-12-16-image-folders-001"></script>
-<script src="js/common/pwa/register.js?v=2026-12-31-offline-cards-002"></script>
+<script src="js/pages/home/home.js?v=2027-01-01-app-dashboard-021"></script>
+<script src="js/pages/info/info-page.js?v=2027-01-01-app-dashboard-021"></script>
+<script src="js/common/pwa/install-ui.js?v=2027-01-01-app-dashboard-021"></script>
+<script src="js/common/pwa/register.js?v=2027-01-01-cache-speed-001"></script>
 </body>
 </html>

@@ -97,7 +97,7 @@
         renderHistory();
         retry.hidden = true;
         nextLabel.textContent = ['signed-out', 'expired'].includes(state)
-            ? 'ログインして戦績を記録' : '戦績入力・履歴・集計へ';
+            ? 'ログイン ›' : '戦績ページ ›';
         panel.toggleAttribute('data-swipe-ready', state === 'signed-in' && isStandalone());
         status.textContent = {
             checking: 'ログイン確認中…',
@@ -129,11 +129,11 @@
         return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
     }
 
-    function canContinue() {
-        if (authState !== 'signed-in' || !isStandalone()) return false;
+    function canContinue(fromLink = false) {
+        if (authState !== 'signed-in' || !isStandalone() || !panel.getClientRects().length) return false;
         const visible = viewport.getBoundingClientRect();
         const bounds = next.getBoundingClientRect();
-        return viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 4
+        return (fromLink || viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 4)
             && bounds.top >= visible.top && bounds.bottom <= visible.bottom + 1;
     }
 
@@ -174,21 +174,22 @@
         if (!opening) showPull('');
     }
 
-    // 最下部で始めた新しい上向きの操作だけを拾う。ホイールではページ移動しない。
+    // 最下部または戦績リンク上から始めた上向きの操作だけを拾う。
     viewport.addEventListener('touchstart', event => {
         resetPull();
-        if (opening || event.touches.length !== 1 || !canContinue()) return;
+        const fromLink = next.contains(event.target);
+        if (opening || event.touches.length !== 1 || !canContinue(fromLink)) return;
         const touch = event.touches[0];
         if (!panel.contains(event.target) && touch.clientY < viewport.getBoundingClientRect().height * .6) return;
         if (event.target.closest?.('.app-ad-mock')) return;
-        gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, active: false, ready: false };
+        gesture = { id: touch.identifier, x: touch.clientX, y: touch.clientY, active: false, ready: false, fromLink };
     }, { passive: true });
 
     viewport.addEventListener('touchmove', event => {
         const start = gesture;
         if (!start) return;
         const touch = event.touches[0];
-        if (event.touches.length !== 1 || touch.identifier !== start.id || !canContinue()) {
+        if (event.touches.length !== 1 || touch.identifier !== start.id || !canContinue(start.fromLink)) {
             resetPull();
             return;
         }
@@ -210,7 +211,7 @@
         const start = gesture;
         const end = Array.from(event.changedTouches).find(touch => touch.identifier === start?.id);
         const shouldOpen = start?.ready && end && !event.touches.length
-            && start.y - end.clientY >= pullDistance && canContinue();
+            && start.y - end.clientY >= pullDistance && canContinue(start.fromLink);
         if (!shouldOpen) { resetPull(); return; }
         gesture = null;
         showPull('opening');

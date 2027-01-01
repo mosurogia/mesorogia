@@ -2932,7 +2932,7 @@ body.is-pwa-standalone .app-bottom-nav {
     left: 0;
     z-index: 5000;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(50px, .4fr);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     min-height: 58px;
     padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
     background: rgba(255, 255, 255, .96);
@@ -2989,8 +2989,8 @@ body.is-pwa-standalone .deckcode-modal {
     padding: 4px 2px;
 }
 
-/* ===== 未閲覧の用語集を知らせる情報タブの丸印 ===== */
-.has-info-news .app-bottom-nav a[data-key="info.html"]::after {
+/* ===== 未閲覧の用語集を知らせるホームタブの丸印 ===== */
+.has-info-news .app-bottom-nav a[data-key="app-home.html"]::after {
     content: "";
     position: absolute;
     top: 4px;
@@ -3003,9 +3003,13 @@ body.is-pwa-standalone .deckcode-modal {
     pointer-events: none;
 }
 
-.app-bottom-nav a[data-key="info.html"] {
-    padding-right: 0;
-    padding-left: 0;
+.app-bottom-nav-home-icon {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linejoin: round;
 }
 
 .app-bottom-nav a img {
@@ -3799,4 +3803,198 @@ html.is-header-sidebar-open {
 .main-header .header-menu-button:focus-visible {
     outline: 2px solid #4338ca;
     outline-offset: 2px;
+}
+
+/* アプリの全体設定：アカウント・データ管理・端末設定 */
+.app-settings-tabs { display: none; }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] {
+    /* 表示内容にかかわらず、モーダルの上端は常に同じ位置。 */
+    box-sizing: border-box;
+    height: 100dvh;
+    align-items: flex-start;
+    padding-top: max(12px, min(6dvh, 56px), env(safe-area-inset-top));
+    padding-bottom: max(12px, min(6dvh, 56px), env(safe-area-inset-bottom));
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-data-content {
+    margin: 0 auto;
+    max-height: min(100%, 900px);
+    width: min(720px, 95vw);
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--site-nav-background, #f7f3fc);
+    border: 1px solid var(--site-nav-gold-border);
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-jump-chips { display: none !important; }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .app-settings-tabs:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    flex: 0 0 auto;
+    gap: 5px;
+    padding: 4px;
+    border: 1px solid var(--site-nav-gold-border);
+    border-radius: 9px;
+    background: #fff;
+    margin-top: 8px;
+}
+.app-settings-tabs button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 40px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 6px 3px;
+    background: var(--site-nav-lavender);
+    color: var(--site-nav-ink);
+    font: inherit;
+    font-size: .86rem;
+    font-weight: 750;
+    cursor: pointer;
+}
+.app-settings-tabs button.is-active { background: var(--site-nav-accent); border-color: var(--site-nav-accent); color: #fff; }
+.app-settings-tabs button:focus-visible { outline: 2px solid var(--site-nav-accent); outline-offset: 2px; }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="account"] .account-data-section:not([data-account-loggedout]):not([data-account-section="account"]):not([data-account-section="post"]),
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-data-section:not([data-account-loggedout]):not([data-account-section="cardGroups"]):not([data-account-section="ownedCards"]):not([data-account-section="savedDecks"]):not([data-account-section="matchResults"]),
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="device"] .account-data-section:not(.account-offline-card-section):not(.account-cache-repair-section) {
+    display: none !important;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-data-section[hidden] { display: none !important; }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-data-section {
+    background: #fff;
+    border: 1px solid var(--site-nav-gold-border);
+    border-radius: 10px;
+    gap: 9px;
+    padding: 10px;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-data-summary div { background: var(--site-nav-lavender); border-color: var(--site-nav-highlight); }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-maintenance-item { border: 0; background: var(--site-nav-lavender); padding: 9px; }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .btn.ghost:not(:disabled) {
+    color: var(--site-nav-accent-strong);
+    background: var(--site-nav-lavender);
+    border-color: var(--site-nav-highlight);
+}
+/* フッターはログアウトと閉じるを同じ寸法・配色にする。 */
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-modal-footer .btn.ghost {
+    box-sizing: border-box;
+    border: 1px solid var(--site-nav-highlight);
+    border-radius: 8px;
+    padding: .5rem .7rem;
+    min-height: 40px;
+    font-size: .85rem;
+    font-weight: 700;
+    background: var(--site-nav-lavender);
+    color: var(--site-nav-accent-strong);
+    text-align: center;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-modal-footer .btn.ghost:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-reset-btn:not(:disabled) {
+    background: #fff5f5;
+    border: 1px solid #e7a7a7;
+    color: #a42323;
+}
+@media (max-width: 768px) {
+    body.is-pwa-standalone #accountDataModal[data-app-settings-view] .account-data-content { padding: 9px; }
+}
+
+/* アプリのデータ管理：危険操作は見出し右側に小さくまとめる。 */
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-data-section[data-account-section] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 7px;
+    align-items: center;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-section-head {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-section-actions {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-data-summary {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-data-summary div:only-child {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-reset-btn {
+    box-sizing: border-box;
+    min-width: 64px;
+    min-height: 34px;
+    width: auto;
+    padding: 4px 7px;
+    margin: 0;
+    gap: 3px;
+    border-radius: 7px;
+    box-shadow: none;
+    text-shadow: none;
+    letter-spacing: 0;
+    font-size: .78rem;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-reset-btn:not(:disabled) {
+    font-size: 0;
+}
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-reset-btn .account-reset-icon { display: none; }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-reset-btn:not(:disabled)::after {
+    content: "リセット";
+    font-size: .78rem;
+    line-height: 1.2;
+}
+@media (any-pointer: coarse) {
+    body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-reset-btn { min-height: 40px; }
+}
+
+
+/* リセット前バックアップの一覧と復元 */
+
+/* アプリのデータ管理：運営への問い合わせを末尾に表示する。 */
+#accountDataModal .account-data-feedback { display: none; }
+body.is-pwa-standalone #accountDataModal[data-app-settings-view="data"] .account-data-feedback:not([hidden]) {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--site-nav-gold-border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--site-nav-accent-strong);
+    text-decoration: none;
+    font-size: .86rem;
+}
+#accountDataModal .account-data-feedback strong,
+#accountDataModal .account-data-feedback small { display: block; }
+#accountDataModal .account-data-feedback small {
+    margin-top: 3px;
+    color: var(--site-nav-muted);
+    font-size: .76rem;
+}
+#accountDataModal .account-data-feedback:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+/* アカウント情報と投稿情報：通常は情報のみ、変更フォームは必要な時だけ表示。 */
+#accountDataModal .account-edit-panel { display: grid; gap: 9px; }
+#accountDataModal .account-edit-panel[hidden] { display: none !important; }
+#accountDataModal .account-edit-btn {
+    flex: 0 0 auto;
+    min-width: 54px;
+    min-height: 36px;
+    padding: 4px 9px;
+    font-size: .8rem;
+    font-weight: 750;
+}
+#accountDataModal .account-edit-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+@media (max-width: 768px) {
+    #accountDataModal .account-edit-btn { min-height: 40px; }
+    #accountDataModal #account-section-post .account-section-head { flex-wrap: wrap; }
 }

@@ -1,7 +1,7 @@
 /**
  * cards-list.js / Card List (図鑑) ページ制御
  * - cards_latest.json を読み込み、#grid にカード一覧を描画
- * - 詳細テンプレ（#detail-xxxxx）は #detail-bank に退避して初期描画を軽量化
+ * - 詳細テンプレは必要になった時に生成し、初期描画を軽量化
  * - 表示切替（グリッド ⇔ リスト）は cards-view-mode.js が担当
  * - OwnedUI / CardDetailUI と連携（所持マーク同期・詳細内の所持編集UI）
  *
@@ -128,32 +128,17 @@ async function loadCards() {
   bank.innerHTML = '';
 
   const fragCards = document.createDocumentFragment();
-  const fragDetails = document.createDocumentFragment();
 
   for (const card of cards) {
     // 一覧用カード生成（画像がここ）
     const cardElement = generateCardListElement(card);
     fragCards.appendChild(cardElement);
 
-    // detail は bank へ（グリッドに入れない）
-    const html =
-      window.CardDetailTemplate?.generate
-        ? window.CardDetailTemplate.generate(card)
-        : (typeof window.generateDetailHtml === 'function' ? window.generateDetailHtml(card) : '');
-    const tmp = document.createElement('div');
-    tmp.innerHTML = html.trim();
-    const detailEl = tmp.firstElementChild;
-    if (detailEl) {
-      detailEl.style.display = 'none'; // テンプレとして隠す
-      fragDetails.appendChild(detailEl);
-    }
-
     // map登録（card-core側の allCardsMap を想定）
-    allCardsMap[card.cd] = card;
+    window.allCardsMap[window.normCd5 ? window.normCd5(card.cd) : String(card.cd).padStart(5, '0')] = card;
   }
 
   grid.appendChild(fragCards);
-  bank.appendChild(fragDetails); // 先に積む（リスト切替事故を防ぐ）
 
   requestAnimationFrame(() => {
     try { sortCards(); } catch {}

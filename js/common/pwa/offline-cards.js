@@ -5,6 +5,7 @@
   const FORMAT_VERSION = 2;
   const CARD_JSON_URL = './public/cards_latest.json';
   const IMAGE_VERSIONS_URL = './public/card_image_versions.json';
+  const PAIR_SNAPSHOT_URL = './__mesorogia_saved_card_pair__';
   const DATA_URLS = [
     './public/cards_latest.meta.json',
     './public/cards_versions.json',
@@ -110,6 +111,21 @@
     return assets;
   }
 
+  // データと画像版の組を一括で保存し、途中で閉じても前の組を維持する。
+  async function putPairSnapshot_(cache, cardResponse, manifestResponse) {
+    const [cards, manifest] = await Promise.all([cardResponse.clone().text(), manifestResponse.clone().text()]);
+    const cardList = JSON.parse(cards), imageVersions = JSON.parse(manifest);
+    if (!Array.isArray(cardList) || !cardList.length || !imageVersions?.cards) throw new Error('カードデータまたは画像版情報が不正です。');
+    const sourceTime = Math.min(...[cardResponse, manifestResponse].map(r => Date.parse(r.headers.get('date') || r.headers.get('last-modified') || '') || 0));
+    await cache.put(normalizeUrl_(PAIR_SNAPSHOT_URL), new Response(JSON.stringify({ cards, manifest, checkedAt: Date.now(), sourceTime }), { headers: { 'Content-Type': 'application/json' } }));
+  }
+
+  async function preserveLegacyPair_(cache) {
+    if (await cache.match(normalizeUrl_(PAIR_SNAPSHOT_URL))) return;
+    const [cards, manifest] = await Promise.all([cache.match(normalizeUrl_(CARD_JSON_URL)), cache.match(normalizeUrl_(IMAGE_VERSIONS_URL))]);
+    if (cards?.ok && manifest?.ok) await putPairSnapshot_(cache, cards, manifest);
+  }
+
   async function saveBatch_(opts) {
     if (!window.caches || typeof fetch !== 'function') {
       throw new Error('このブラウザではカードデータを保存できません');
@@ -127,6 +143,7 @@
 
     try {
       cache = await caches.open(cacheName);
+      await preserveLegacyPair_(cache);
       // 画像版台帳を先に取得して、全カードの保存キーを決める。
       const [cardResult, versionResult] = await Promise.all([
         fetchForCache_(CARD_JSON_URL), fetchForCache_(IMAGE_VERSIONS_URL),
@@ -135,9 +152,7 @@
         cardResult.response.clone().json(), versionResult.response.clone().json(),
       ]);
       if (!Array.isArray(cards) || !cards.length || !manifest?.cards) throw new Error('カードデータまたは画像版情報が不正です。');
-      await cache.put(cardResult.request, cardResult.response);
-      await cache.put(versionResult.request, versionResult.response);
-      savedCount = 2;
+      // 画像まで保存できてからデータと画像版台帳を差し替える。
 
       // 保存した端末で未訪問の図鑑・デッキメーカーもオフラインで起動できるようにする。
       const shellAssets = new Set();
@@ -163,7 +178,7 @@
       ];
       // 同じURLを二重に取得しない。
       const unique = Array.from(new Map(targets.map(item => [normalizeUrl_(item.url), item])).values());
-      total = savedCount + failedCount + unique.length;
+      total = 2 + savedCount + failedCount + unique.length;
       notify();
       let next = 0;
       async function worker() {
@@ -183,6 +198,11 @@
 
       // 完全に保存できたときだけ、専用キャッシュの古い画像版を整理する。
       if (!failedCount) {
+        await putPairSnapshot_(cache, cardResult.response, versionResult.response);
+        await cache.put(cardResult.request, cardResult.response);
+        await cache.put(versionResult.request, versionResult.response);
+        savedCount += 2;
+        navigator.serviceWorker?.controller?.postMessage({ type: 'MESOROGIA_OFFLINE_CARDS_SAVED' });
         const currentUrls = new Set(unique.map(item => normalizeUrl_(item.url)));
         for (const key of await cache.keys()) {
           if (/\/img\/cards\/\d{5}\.webp$/.test(new URL(key.url).pathname) && !currentUrls.has(key.url)) {
@@ -190,6 +210,7 @@
           }
         }
       }
+      if (failedCount) failedCount += 2;
       const status = writeStatus_({ state: 'saved', startedAt, savedAt: new Date().toISOString(), savedCount, failedCount, total, cacheName });
       dispatchProgress_(status);
       return status;

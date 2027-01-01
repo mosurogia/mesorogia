@@ -14,8 +14,28 @@
         return accountDraftIds.map(id => document.getElementById(id)?.value || '');
     }
     function rememberAccountDraft_(){ accountDraftBaseline = readAccountDraft_(); }
-    document.addEventListener('account-profile:saved', rememberAccountDraft_);
+    function setAccountEditor_(section) {
+        const modal = document.getElementById('accountDataModal');
+        if (!modal) return;
+        modal.querySelectorAll('[data-account-editor]').forEach(panel => {
+            panel.hidden = panel.dataset.accountEditor !== section;
+        });
+        modal.querySelectorAll('[data-account-edit]').forEach(button => {
+            const active = button.dataset.accountEdit === section;
+            button.setAttribute('aria-expanded', String(active));
+            button.textContent = active ? '取消' : '変更';
+        });
+        const pass = document.getElementById('acct-password');
+        const toggle = document.getElementById('acct-pass-toggle');
+        if (pass && section !== 'account') { pass.value = ''; pass.type = 'password'; }
+        if (toggle && section !== 'account') toggle.textContent = '表示';
+    }
+    document.addEventListener('account-profile:saved', () => {
+        setAccountEditor_(null);
+        rememberAccountDraft_();
+    });
     function canDiscardAccountDraft_(){
+        if (document.getElementById('account-data-form')?.dataset.saving === 'true') return false;
         if (!accountDraftBaseline) return true;
         const current = readAccountDraft_();
         if (current.every((value, index) => value === accountDraftBaseline[index])) return true;
@@ -25,6 +45,8 @@
         if (!canDiscardAccountDraft_()) return false;
         const modal = document.getElementById('accountDataModal');
         if (modal) modal.style.display = 'none';
+        setAccountEditor_(null);
+        fillAccountForm_();
         accountDraftBaseline = null;
         return true;
     }
@@ -91,6 +113,7 @@
             <div class="account-section-head">
                 <h4>アカウント情報</h4>
                 <span class="account-section-status" id="account-profile-status">ログイン情報</span>
+                <button type="button" class="btn ghost account-edit-btn" data-account-edit="account" aria-expanded="false" aria-controls="account-editor-account">変更</button>
             </div>
             <dl class="account-data-summary">
                 <div><dt>ユーザー名</dt><dd id="acct-current-login">-</dd></div>
@@ -110,6 +133,7 @@
                     </dd>
                 </div>
             </dl>
+            <div class="account-edit-panel" id="account-editor-account" data-account-editor="account" hidden>
             <div class="account-field">
                 <label for="acct-login-name">新しいユーザー名</label>
                 <input id="acct-login-name" name="new-username" type="text" autocomplete="username" placeholder="新しいユーザー名を入力">
@@ -124,6 +148,7 @@
             </div>
             <div class="account-section-actions">
                 <button type="submit" class="btn ghost" id="acct-save-btn" disabled>保存</button>
+            </div>
             </div>
             </section>
 
@@ -140,6 +165,7 @@
                     <img src="./img/icons/page-jump.webp" alt="">
                 </button>
                 <span class="account-section-status" id="account-post-status">投稿データ</span>
+                <button type="button" class="btn ghost account-edit-btn" data-account-edit="post" aria-expanded="false" aria-controls="account-editor-post">変更</button>
             </div>
             <dl class="account-data-summary">
                 <div><dt>投稿数</dt><dd id="acct-post-count">-</dd></div>
@@ -148,6 +174,7 @@
                 <div><dt>投稿者名</dt><dd id="acct-current-poster-name">-</dd></div>
                 <div><dt>Xアカウント名</dt><dd id="acct-current-x">-</dd></div>
             </dl>
+            <div class="account-edit-panel" id="account-editor-post" data-account-editor="post" hidden>
             <small class="account-hint" id="acct-post-profile-hint">※ デッキ投稿に表示される名前とXアカウントです</small>
             <div class="account-field">
                 <label for="acct-poster-name">投稿者名</label>
@@ -162,6 +189,7 @@
             </div>
             <div class="account-section-actions">
                 <button type="submit" class="btn ghost" id="acct-post-save-btn" disabled>保存</button>
+            </div>
             </div>
             </section>
 
@@ -384,6 +412,7 @@
     const existing = document.getElementById('accountDataModal');
     if (!existing || existing.style.display === 'none') {
         fillAccountForm_();
+        setAccountEditor_(null);
         rememberAccountDraft_();
     }
 
@@ -565,6 +594,20 @@
         if (id) closeModal(id);
         });
 
+        // 変更を押したセクションのみ表示。切替・取消時は未保存の変更を確認する。
+        document.getElementById('accountDataModal')?.addEventListener('click', (event) => {
+            const button = event.target.closest?.('[data-account-edit]');
+            if (!button || !window.Auth?.user || !window.Auth?.verified) return;
+            const form = document.getElementById('account-data-form');
+            if (form?.dataset.saving === 'true' || !canDiscardAccountDraft_()) return;
+            const section = button.dataset.accountEdit;
+            const wasOpen = button.getAttribute('aria-expanded') === 'true';
+            fillAccountForm_();
+            setAccountEditor_(wasOpen ? null : section);
+            rememberAccountDraft_();
+            if (!wasOpen) document.getElementById('account-editor-'+section)?.querySelector('input')?.focus();
+        });
+
         // 新しいパスワードの表示切替
         const passInput = document.getElementById('acct-password');
         const passToggle= document.getElementById('acct-pass-toggle');
@@ -631,7 +674,7 @@
     const postJSON = window.postJSON;
     const Auth     = window.Auth;
 
-    function buildPayloadFromForm(){
+    function buildPayloadFromForm(section){
         const curLoginRaw = (document.getElementById('acct-login-name')?.placeholder || '').trim();
         const curLogin    = curLoginRaw.replace(/^現在:\s*/,'').trim();
 
@@ -647,13 +690,14 @@
 
         const payload = { loginName: curLogin };
 
-        if (newLogin && newLogin.toLowerCase() !== curLogin.toLowerCase()){
+        if (section === 'account' && newLogin && newLogin.toLowerCase() !== curLogin.toLowerCase()){
         payload.newLoginName = newLogin.toLowerCase();
         }
-        if (newPass){
+        if (section === 'account' && newPass){
         payload.newPassword = newPass;
         }
 
+        if (section !== 'post') return payload;
         try {
             window.validatePosterNameOrThrow_(newNameRaw);
         } catch (error) {
@@ -730,11 +774,14 @@
 
         ev.preventDefault();
 
-        const submitter = ev.submitter?.closest?.('button[type="submit"]');
-        const btn = submitter || document.getElementById('acct-save-btn');
-        if (!btn) return;
+        if (form.dataset.saving === 'true' || !Auth?.user || !Auth?.verified) return;
+        const editor = form.querySelector('[data-account-editor]:not([hidden])');
+        const section = editor?.dataset.accountEditor;
+        const btn = editor?.querySelector('button[type="submit"]');
+        if (!btn || btn.disabled || !editor.getClientRects().length) return;
 
-        const payload = buildPayloadFromForm();
+        // 入力欄を開いたセクションの変更だけ送信する。
+        const payload = buildPayloadFromForm(section);
         if (!payload) return;
 
         const keys = Object.keys(payload);
@@ -754,6 +801,7 @@
         ? Auth.attachToken(payload)
         : payload;
 
+        form.dataset.saving = 'true';
         btn.disabled = true;
         const keep = btn.textContent;
         btn.textContent = '送信中...';
@@ -791,6 +839,7 @@
         console.error(err);
         alert('保存に失敗しました：' + err.message);
         }finally{
+        delete form.dataset.saving;
         btn.disabled = saved;
         btn.textContent = keep;
         }

@@ -12,11 +12,7 @@
   const JSONP_CALLBACK_GRACE_MS = 60000;
 
   const EMPTY_CARD_GROUPS = { groups: {}, order: [], sys: {} };
-  const RESET_PAYLOADS = {
-    cardGroups: { cardGroups: EMPTY_CARD_GROUPS },
-    ownedCards: { ownedCards: {} },
-    savedDecks: { savedDecks: [] },
-  };
+  const BACKUP_LABELS = {cardGroups:'カードグループ',ownedCards:'所持率データ',savedDecks:'保存デッキ',matchResults:'戦績'};
   const SCOPE_TO_SECTION = {
     all: 'account',
     account: 'account',
@@ -167,23 +163,6 @@
     return { ok: true, appData: lastAppData };
   }
 
-  async function saveAppDataPatch_(patch) {
-    const keys = Object.keys(patch || {});
-    if (!keys.length) return { ok: false, error: '保存対象がありません' };
-    if (!API || !postJSON || !isLoggedIn_()) {
-      return { ok: false, error: 'ログインが必要です' };
-    }
-
-    const res = await postJSON(`${API}?mode=appDataSave`, buildPayload_({
-      appData: patch,
-      appDataPatchKeys: keys,
-    }));
-    if (!res?.ok) return { ok: false, error: res?.error || 'appDataSave failed' };
-
-    lastAppData = normalizeAppData_(Object.assign({}, lastAppData || {}, patch));
-    return { ok: true };
-  }
-
   function normalizeAppData_(src) {
     const obj = (src && typeof src === 'object') ? src : {};
     return {
@@ -271,10 +250,12 @@
       setText_('acct-match-results-count', '-');
       setText_('acct-match-winrate', '-');
       setText_('acct-match-winrate-label', '勝率');
-      setStatus_('acct-match-results-status', '準備中');
+      setStatus_('acct-match-results-status', '読み込み失敗');
       return;
     }
 
+    if (!isLoggedIn_()) return;
+    setStatus_('acct-match-results-status', '取得中');
     try {
       const res = api.summary
         ? await api.summary({ limit: LIMIT })
@@ -756,139 +737,53 @@
     window.location.href = href;
   }
 
-  function clearLocalData_(key) {
-    if (key === 'ownedCards') {
-      try { window.OwnedStore?.replaceAll?.({}); } catch (_) {}
-      try { localStorage.setItem('ownedCards', '{}'); } catch (_) {}
-      try { window.OwnedUI?.sync?.(); } catch (_) {}
-      try { window.updateSummary?.(); } catch (_) {}
-      try { window.updateOwnedTotal?.(); } catch (_) {}
-      return;
+  // 安全なバックアップAPIが未配備の場合は旧削除APIへフォールバックしない。
+  async function backupRequest_(mode,payload={}) {
+    if (!API || !postJSON || !isLoggedIn_()) throw new Error('ログインが必要です。');
+    const res = await postJSON(API+'?mode='+encodeURIComponent(mode),buildPayload_(payload));
+    if (!res?.ok) {
+      const msg=String(res?.error||'');
+      throw new Error(!msg || /unknown mode|unsupported mode|not implemented/i.test(msg) ? 'バックアップ機能は準備中です。削除は実行されません。' : msg);
     }
-
-    if (key === 'cardGroups') {
-      const localEmpty = {
-        groups: {},
-        order: [],
-        sys: {
-          fav: { touched: true, deleted: true },
-          meta: { touched: true, deleted: true },
-        },
-      };
-      try { window.CardGroups?.replaceAll?.(localEmpty); } catch (_) {}
-      try { localStorage.setItem('cardGroupsV1', JSON.stringify(localEmpty)); } catch (_) {}
-      return;
-    }
-
-    if (key === 'savedDecks') {
-      try { window.SavedDeckStore?.replaceAll?.([], { persist: true }); } catch (_) {}
-      try { localStorage.setItem('savedDecks', '[]'); } catch (_) {}
-    }
+    return res;
   }
-
-  function clearLocalMatchResults_() {
+  function backupOperationId_() {
+    if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+    if (!window.crypto?.getRandomValues) throw new Error('安全な操作IDを生成できません。');
+    return Array.from(window.crypto.getRandomValues(new Uint8Array(24)),n=>n.toString(16).padStart(2,'0')).join('');
+  }
+  let backupMutationBusy=false;
+  function canBeginBackupMutation_(target) {
+    if(backupMutationBusy||isAppDataSyncing_()){alert('アカウントデータを確認中です。同期完了後に操作してください。');return false;}
+    if(!isLoggedIn_()){alert('ログインが必要です。');return false;}
+    if(target!=='matchResults'&&!window.AccountAppDataSync?.applyBackupServerData){alert('バックアップ機能を読み込めませんでした。操作は実行されません。');return false;}
+    if(target!=='matchResults'&&window.AccountAppDataSync?.canApplyBackupMutation?.(target)===false){alert('未同期の変更があります。同期完了後に操作してください。');return false;}
+    return true;
+  }
+  function applyBackupResult_(target,res,token) {
+    if(token!==Auth?.token)return;
+    if(target==='matchResults'){window.dispatchEvent(new CustomEvent('account-match-results:reset'));return;}
+    if(!Object.hasOwn(res,'current')||!window.AccountAppDataSync?.applyBackupServerData?.(target,res.current))throw new Error('端末への反映を確認できません。再読み込みしてください。');
+    lastAppData=null;
+  }
+  async function resetData_(target,button) {
+    if(!Object.hasOwn(BACKUP_LABELS,target)||!canBeginBackupMutation_(target))return;
+    if(!window.confirm(BACKUP_LABELS[target]+'をリセットします。リセット前に7日間バックアップを保存します。誤削除の場合は7日以内に運営へお問い合わせください。バックアップに失敗した場合は削除されません。続行しますか？'))return;
+    const token=Auth?.token,label=button?.textContent||'';
+    backupMutationBusy=true;
+    if(button){button.disabled=true;button.textContent='処理中…';}
     try {
-      window.dispatchEvent(new CustomEvent('account-match-results:reset'));
-    } catch (_) {}
-  }
-
-  async function resetMatchResults_(button) {
-    const api = window.AccountMatchResults;
-    if (!api?.clearAll) {
-      alert('戦績データのリセット機能を読み込めませんでした。ページを再読み込みしてください。');
-      return;
-    }
-
-    const ok = window.confirm(
-`⚠️ 戦績データを完全にリセットします。
-
-この操作は元に戻せません。
-本当に削除しますか？`
-    );
-    if (!ok) return;
-
-    const keep = button?.textContent || '';
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'リセット中...';
-    }
-    setStatus_('acct-match-results-status', '削除中');
-
-    try {
-      const res = await api.clearAll({ limit: 5000 });
-      if (!res?.ok) throw new Error(res?.error || 'reset failed');
-
-      clearLocalMatchResults_();
-      setText_('acct-match-results-count', '0');
-      setText_('acct-match-winrate', '-');
-      setText_('acct-match-winrate-label', '勝率');
-      setStatus_('acct-match-results-status', '更新済み');
-      alert(`${Number(res.deleted || 0)}件の戦績をリセットしました`);
-    } catch (err) {
-      console.error(err);
-      setStatus_('acct-match-results-status', '削除失敗');
-      alert('戦績データのリセットに失敗しました：' + (err?.message || err));
-    } finally {
-      if (button) {
-        button.disabled = false;
-        button.textContent = keep;
-      }
+      const res=await backupRequest_('resetWithBackup',{target,operationId:backupOperationId_()});
+      if(!res.noChange&&(res.backupSaved!==true||res.target!==target))throw new Error('バックアップ結果を確認できません。');
+      applyBackupResult_(target,res,token);
+      if(token!==Auth?.token)return;
+      await refresh();
+      alert(res.noChange?'リセットするデータがありません。':'バックアップを保存してリセットしました。誤削除の場合は7日以内に運営へお問い合わせください。');
+    } catch(e){if(token===Auth?.token)alert('リセット結果：'+(e.message||'確認できませんでした。運営へお問い合わせください。'));}
+    finally {
+      backupMutationBusy=false;if(button){button.disabled=false;button.textContent=label;}
     }
   }
-
-  async function resetData_(key, button) {
-    if (key === 'matchResults') {
-      await resetMatchResults_(button);
-      return;
-    }
-
-    if (isAppDataSyncing_()) {
-      alert('アカウントデータを確認中です。同期完了後に操作してください。');
-      return;
-    }
-
-    const patch = RESET_PAYLOADS[key];
-    if (!patch) return;
-
-    const labels = {
-      cardGroups: 'カードグループデータ',
-      ownedCards: '所持率データ',
-      savedDecks: '保存デッキデータ',
-    };
-    const ok = window.confirm(
-    `⚠️ ${labels[key] || 'データ'}を完全にリセットします。
-
-    この操作は元に戻せません。
-    本当に削除しますか？`
-    );
-    if (!ok) return;
-
-    const keep = button?.textContent || '';
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'リセット中...';
-    }
-
-    try {
-      const res = await saveAppDataPatch_(patch);
-      if (!res.ok) throw new Error(res.error || 'reset failed');
-      clearLocalData_(key);
-      renderData_(lastAppData || readLocalFallback_(), '更新済み');
-      if (key === 'cardGroups' || key === 'ownedCards' || key === 'savedDecks') {
-        try { await window.AccountAppDataSync?.requestMigrationConfirm?.(key); } catch (_) {}
-      }
-      alert('リセットしました');
-    } catch (err) {
-      console.error(err);
-      alert('リセットに失敗しました：' + (err?.message || err));
-    } finally {
-      if (button) {
-        button.disabled = false;
-        button.textContent = keep;
-      }
-    }
-  }
-
   function setHidden_(id, hidden) {
     const el = document.getElementById(id);
     if (el) el.hidden = !!hidden;
@@ -1133,6 +1028,64 @@
     });
   }
 
+  // アプリ全体の設定だけを3つの表示グループに分ける。既存の保存・同期処理は共通。
+  function setAppSettingsView_(modal, view) {
+    if (!modal || !['account', 'data', 'device'].includes(view)) return;
+    modal.dataset.appSettingsView = view;
+    modal.querySelectorAll('[data-app-settings-view-button]').forEach((button) => {
+      const active = button.dataset.appSettingsViewButton === view;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    const body = modal.querySelector('.account-modal-body');
+    if (body) body.scrollTop = 0;
+  }
+
+  function configureAppSettingsTabs_(modal, scope) {
+    if (!modal) return false;
+    let tabs = modal.querySelector('.app-settings-tabs');
+    const enabled = scope === 'all' && isStandaloneApp_();
+    let feedback = modal.querySelector('.account-data-feedback');
+    if (enabled && !feedback) {
+      // データ管理の最後に、利用者が運営へ相談できる導線を用意する。
+      feedback = document.createElement('a');
+      feedback.className = 'account-data-feedback';
+      const formId = '1FAIpQLSdB-MkMc0AxNWdlZ1PX-62nj-wINtn0C34-Pj4ykXwceAWtEg';
+      const url = new URL(`https://docs.google.com/forms/d/e/${formId}/viewform?usp=pp_url`);
+      // URL欄にのみページを指定する。アカウント情報やクエリ・ハッシュは送信しない。
+      url.searchParams.set('entry.1634483845', location.origin + location.pathname);
+      feedback.href = url.toString();
+      feedback.target = '_blank';
+      feedback.rel = 'noopener noreferrer';
+      feedback.innerHTML = '<span><strong>フィードバック・データ復元</strong><small>不具合報告や誤削除のご相談</small></span><span aria-hidden="true">↗</span>';
+      modal.querySelector('#account-section-matchResults')?.after(feedback);
+    }
+    if (feedback) feedback.hidden = !enabled;
+    if (!enabled) {
+      if (tabs) tabs.hidden = true;
+      delete modal.dataset.appSettingsView;
+      return false;
+    }
+    if (!tabs) {
+      tabs = document.createElement('nav');
+      tabs.className = 'app-settings-tabs';
+      tabs.setAttribute('aria-label', 'アプリ設定の切替');
+      for (const [view, label] of [['account', 'アカウント'], ['data', 'データ管理'], ['device', '端末設定']]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.appSettingsViewButton = view;
+        button.textContent = label;
+        button.addEventListener('click', () => setAppSettingsView_(modal, view));
+        tabs.append(button);
+      }
+      modal.querySelector('.account-modal-head')?.after(tabs);
+    }
+    tabs.hidden = false;
+    // 未ログインでも利用できる端末設定へ迷わずアクセスできるようにする。
+    setAppSettingsView_(modal, isLoggedIn_() ? 'account' : 'device');
+    return true;
+  }
+
   function open(opts = {}) {
     bindOnce_();
     bindScrollSpy_();
@@ -1151,7 +1104,7 @@
     refreshOfflineCards_();
 
     const firstSection = applyScopeVisibility_(scope);
-    scrollToScope_(firstSection);
+    if (!configureAppSettingsTabs_(modal, scope)) scrollToScope_(firstSection);
   }
 
   function chainReflectLoginUI_() {

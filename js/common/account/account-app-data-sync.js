@@ -2131,7 +2131,36 @@
         flushPendingSavedDecksSync_();
     }
 
+    // バックアップAPIから返された本人の確定データだけを端末へ反映する。
+    function canApplyBackupMutation_(key) {
+        if(!isLoggedIn_()||syncing||authCheckPending)return false;
+        if(key==='cardGroups')return !pendingCardGroupsSync&&!pendingCardGroupsProcessing;
+        if(key==='ownedCards')return !pendingOwnedSync&&!pendingOwnedProcessing&&!pendingOwnedAccountSave;
+        if(key==='savedDecks')return !pendingSavedDecksSync&&!pendingSavedDecksProcessing;
+        return false;
+    }
+    function applyBackupServerData_(key,value) {
+        if(!isLoggedIn_()||!['cardGroups','ownedCards','savedDecks'].includes(key)||value===null||typeof value!=='object')return false;
+        if(key==='savedDecks'&&!Array.isArray(value))return false;
+        if(key!=='savedDecks'&&Array.isArray(value))return false;
+        const patch={ [key]:value };
+        if(key==='cardGroups'){clearTimeout(bindCardGroupsAutosave_._timer);pendingCardGroupsSync=null;lastCardGroupsAutosaveKey=cardGroupsDataKey_(value);}
+        else if(key==='ownedCards'){clearTimeout(bindOwnedAutosave_._timer);pendingOwnedSync=null;pendingOwnedAccountSave=false;pendingOwnedAccountSaveSnapshot=null;}
+        else{clearTimeout(bindSavedDecksAutosave_._timer);pendingSavedDecksSync=null;}
+        const wasSyncing=syncing;syncing=true;
+        try{
+            if(cachedAppData)cachedAppData=normalizeAppData_(Object.assign({},cachedAppData,patch));
+            lastSavedJson='';
+            if(key==='cardGroups'){writeLocalCardGroups_(value,{source:'account'});refreshCardGroupsDisplay_('backup-result');}
+            else if(key==='ownedCards'){writeLocalOwned_(value,{source:'account'});refreshOwnedDisplay_('backup-result');}
+            else{writeLocalSavedDecks_(value,{source:'account',silent:true,reason:'backup-result'});}
+            persistAccountViewData_(patch);setAccountLinked_();return true;
+        }finally{syncing=wasSyncing;notifyReady_();}
+    }
+
     window.AccountAppDataSync = window.AccountAppDataSync || {
+        canApplyBackupMutation: canApplyBackupMutation_,
+        applyBackupServerData: applyBackupServerData_,
         sync: syncAppDataWithAccount,
         save: saveOwnedToAccount_,
         saveCardGroups: saveCardGroupsToAccount_,

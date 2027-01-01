@@ -555,10 +555,12 @@
    */
   function buildDetailElementFallback_(cd, cardEl) {
     const cd5 = normalizeCd5_(cd);
-    const map = window.cardMap?.[cd5];
+    // 遅延生成でも元カードの全項目を使い、効果やコストなどを落とさない。
+    const map = window.allCardsMap?.[cd5] || window.cardMap?.[cd5];
     const data = cardEl?.dataset || {};
 
     const card = {
+      ...(map || {}),
       cd: cd5,
       name: map?.name ?? data.name ?? '',
       type: map?.type ?? data.type ?? '',

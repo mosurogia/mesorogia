@@ -2353,6 +2353,9 @@
 
     function renderEvents(items) {
         currentEventItems_ = Array.isArray(items) ? items : [];
+        // 専用画面を開くまで月間表の描画を遅らせる。
+        const appView = document.querySelector('[data-app-home-active-view]');
+        if (appView && appView.dataset.appHomeActiveView !== 'calendar') return;
         renderMobileEventOverview_(currentEventItems_);
         const calendar = renderEventCalendar_(items);
         renderDesktopEventPanel_(currentEventItems_, calendar);
@@ -2444,10 +2447,59 @@
         });
     }
 
+    // アプリホームでは全カレンダーではなく今日の予定を抜粋する。
+    function renderAppDashboard_(data, failed = false) {
+        const eventRoot = document.querySelector('[data-app-dashboard-events]');
+        if (!eventRoot) return;
+        // 日付を変更するのはローカルのアプリホーム試作だけ。
+        let today = getToday_();
+        const local = /^(localhost|127\.0\.0\.1|\[?::1\]?)$/.test(location.hostname);
+        const params = new URLSearchParams(location.search);
+        const testDate = local && /^\d{4}-\d{2}-\d{2}$/.test(params.get('preview-date') || '') ? parseDate_(params.get('preview-date')) : null;
+        if (testDate) today = testDate;
+        const key = toDateKey_(today);
+        const date = document.querySelector('[data-app-dashboard-date]');
+        if (date) date.textContent = formatMonthDay_(today) + (testDate ? '（確認用）' : '');
+        // 実配信は行わず、ローカルだけで仮広告を表示する。
+        const ad = document.querySelector('.app-ad-mock--launcher');
+        if (ad) ad.hidden = !(local && params.get('ad-preview') !== '0');
+        const events = getEventsOnDate_(getEventEntries_(data.events), key);
+        const priority = entry => toDateKey_(entry.startDate) === key || (entry.endDate && toDateKey_(entry.endDate) === key) ? 0 : 1;
+        events.sort((a, b) => priority(a) - priority(b) || compareEventEntriesByEnd_(a, b));
+        eventRoot.replaceChildren();
+        if (!events.length) eventRoot.append(createTextElement('p', failed ? 'イベント情報を読み込めませんでした。' : '今日のイベントはありません。', 'app-dashboard-note'));
+        const limit = matchMedia('(max-width: 767px) and (max-height: 720px)').matches ? 2 : 3;
+        for (const entry of events.slice(0, limit)) {
+            const row = document.createElement('div');
+            row.className = 'app-dashboard-event-row';
+            const start = toDateKey_(entry.startDate) === key;
+            const end = entry.endDate && toDateKey_(entry.endDate) === key;
+            const schedule = getHomeEventSchedule_(entry);
+            const timing = end ? [schedule.end, '終了'].filter(Boolean).join(' ') : start ? [schedule.start, '開始'].filter(Boolean).join(' ') : entry.endDate ? formatMonthDay_(entry.endDate) + 'まで' : getEventTypeLabel_(entry.item);
+            const label = createTextElement('small', timing);
+            label.classList.toggle('is-today', Boolean(start || end));
+            row.append(createTextElement('strong', entry.item.title || 'イベント'), label);
+            eventRoot.append(row);
+        }
+        if (events.length > limit) eventRoot.append(createTextElement('p', 'ほか' + (events.length - limit) + '件', 'app-dashboard-note'));
+
+    }
+
     async function init() {
         bindDisabledLinks();
         bindEventCalendarModalKeys_();
         bindDesktopEventPanelHeight_();
+        if (document.querySelector('[data-app-home-view="calendar"]')) {
+            const openAppCalendar = (view) => {
+                if (view !== 'calendar') return;
+                desktopEventTab_ = matchMedia('(max-width: 1024px)').matches ? 'calendar' : 'today';
+                desktopSelectedDayKey_ = '';
+                desktopSelectedItem_ = null;
+                renderEvents(currentEventItems_);
+            };
+            window.addEventListener('app-home:view-change', event => openAppCalendar(event.detail));
+            if (location.hash === '#calendar') openAppCalendar('calendar');
+        }
 
         const initialData = getInitialHomeData_();
         renderNews(initialData.news);
@@ -2457,11 +2509,15 @@
 
         try {
             const data = await fetchHomeData();
+            renderAppDashboard_(data);
+            const compact = matchMedia('(max-width: 767px) and (max-height: 720px)');
+            if (document.querySelector('[data-app-dashboard-events]')) compact.addEventListener?.('change', () => renderAppDashboard_(data));
             renderNews(data.news);
             renderEvents(data.events);
             renderFeatures(data.features);
         } catch (error) {
             console.warn(error);
+            renderAppDashboard_(initialData, true);
             renderNews(initialData.news);
             renderEvents(initialData.events);
             renderFeatures(initialData.features);

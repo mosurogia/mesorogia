@@ -176,9 +176,8 @@
 
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (registration) {
-      registration.update().catch(function () {}).then(function () {
-        return autoRepairOldCaches_();
-      });
+      // 新しいシェルのインストール中に旧ページ側からキャッシュを消さない。
+      registration.update().catch(function () {});
     }).catch(function (error) {
       console.warn('Service Workerの登録に失敗しました。', error);
     });

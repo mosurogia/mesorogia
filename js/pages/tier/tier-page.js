@@ -24,6 +24,10 @@
         guideActiveLoads: 0,
         triedBatchLoad: false,
         tierBoardRenderId: 0,
+        tierBoardImagesPromise: Promise.resolve(),
+        tierConfirmed: false,
+        tierSavedAt: 0,
+        tierFetchGeneration: 0,
         tierImageSourceCache: new Map(),
         cardMapFileCache: new Map(),
         postCardContextCache: new Map(),
@@ -32,9 +36,10 @@
         comparisonReturnFocus: null,
         comparisonBodyOverflow: ''
     };
-    const TIER_CACHE_KEY = 'tier-list-cache-v1';
+    const TIER_CACHE_KEY = 'tier-list-cache-v2:' + new URL('.', location.href).pathname;
     const TIER_CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
     const TIER_FETCH_MAX_ATTEMPTS = 3;
+    const TIER_FETCH_TIMEOUT_MS = 8000;
     const TIER_FETCH_RETRY_BASE_DELAY_MS = 1000;
     const GUIDE_LOAD_CONCURRENCY = 2;
     const CARD_DATA_BASE = 'public/';
@@ -80,11 +85,41 @@
         status.classList.add('is-error');
     }
 
+    function setTierFetchStatus(text, isError = false) {
+        const status = document.querySelector('[data-tier-fetch-status]');
+        if (!status) return;
+        status.hidden = !text;
+        status.textContent = text;
+        status.classList.toggle('is-error', isError);
+    }
+
+    function savedTierLabel() {
+        const date = new Date(state.tierSavedAt);
+        return state.tierSavedAt ? '保存済みデータ（' + date.toLocaleString('ja-JP', {
+            month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        }) + '取得）' : '保存済みデータ';
+    }
+
+    function updateTierTitle() {
+        const title = document.getElementById('tierBoardTitle');
+        const index = state.currentEnvironmentIndex;
+        const environment = state.environments[index];
+        if (title && environment) {
+            title.textContent = (index === 0 && state.tierConfirmed ? '最新Tier表' : 'Tier表') + '《' + getEnvironmentName(environment, index) + '》';
+        }
+        document.querySelectorAll('[data-tier-board-environment], [data-tier-guide-environment]').forEach((select) => {
+            if (state.environments.length && select.options[0]?.value === '0') {
+                select.options[0].textContent = (state.tierConfirmed ? '最新：' : '保存時：') + getEnvironmentName(state.environments[0], 0);
+            }
+        });
+    }
+
     function setTierBoardLoading(isLoading) {
         const loading = document.querySelector('[data-tier-board-loading]');
         const board = document.getElementById('tierBoard');
         if (loading) loading.hidden = !isLoading;
         if (board) {
+            board.hidden = isLoading;
             if (isLoading) {
                 board.setAttribute('aria-busy', 'true');
             } else {
@@ -138,8 +173,17 @@
     function probeTierImageSource(source) {
         return new Promise((resolve) => {
             const image = new Image();
-            image.onload = () => resolve(source);
-            image.onerror = () => resolve('');
+            let settled = false;
+            const finish = (result) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                image.onload = image.onerror = null;
+                resolve(result);
+            };
+            const timer = setTimeout(() => finish(''), 5000);
+            image.onload = () => finish(source);
+            image.onerror = () => finish('');
             image.src = source;
         });
     }
@@ -151,7 +195,8 @@
         }
 
         const promise = (async () => {
-            for (let index = 0; index < imageSources.length; index += TIER_IMAGE_PROBE_BATCH_SIZE) {
+            if (imageSources.length && await probeTierImageSource(imageSources[0])) return imageSources[0];
+            for (let index = 1; index < imageSources.length; index += TIER_IMAGE_PROBE_BATCH_SIZE) {
                 const batch = imageSources.slice(index, index + TIER_IMAGE_PROBE_BATCH_SIZE);
                 const loadedSources = await Promise.all(batch.map(probeTierImageSource));
                 const resolvedSource = loadedSources.find(Boolean);
@@ -193,44 +238,63 @@
         return normalized;
     }
 
+    function validTierData(data) {
+        const validItems = (items) => Array.isArray(items) && items.every((item) => item && typeof item === 'object' && !Array.isArray(item));
+        return !!data && data.ok === true && validItems(data.items) &&
+            (data.environments == null || (Array.isArray(data.environments) &&
+                data.environments.every((environment) => environment && validItems(environment.items))));
+    }
+
     function loadTierCache() {
         try {
-            const raw = localStorage.getItem(TIER_CACHE_KEY);
-            if (!raw) return null;
-
-            const cache = JSON.parse(raw);
-            if (!cache || !cache.savedAt || !cache.data) return null;
-            if (Date.now() - cache.savedAt > TIER_CACHE_MAX_AGE) return null;
-
-            return cache.data;
+            const cache = JSON.parse(localStorage.getItem(TIER_CACHE_KEY) || 'null');
+            if (!cache || !Number.isFinite(cache.savedAt) || cache.savedAt <= 0 ||
+                cache.savedAt > Date.now() || Date.now() - cache.savedAt > TIER_CACHE_MAX_AGE ||
+                !validTierData(cache.data)) return null;
+            return cache;
         } catch (_) {
             return null;
         }
     }
 
     function saveTierCache(data) {
+        state.tierSavedAt = Date.now();
         try {
-            localStorage.setItem(TIER_CACHE_KEY, JSON.stringify({
-                savedAt: Date.now(),
-                data
-            }));
+            localStorage.setItem(TIER_CACHE_KEY, JSON.stringify({ savedAt: state.tierSavedAt, data }));
         } catch (_) {}
     }
 
+    function getEnvironmentKey(environment, index) {
+        return String(environment?.environmentId || getEnvironmentName(environment, index));
+    }
+
     function applyTierData(data) {
-        data.items = (data.items || []).map(normalizeTierItem);
-
-        if (Array.isArray(data.environments) && data.environments.length) {
-            state.environments = data.environments.map(normalizeTierEnvironment);
-        } else {
-            state.environments = [{
-                environmentName: '最新',
-                tierComment: '',
-                items: data.items
-            }];
+        const nextEnvironments = Array.isArray(data.environments) && data.environments.length
+            ? data.environments.map(normalizeTierEnvironment)
+            : [{ environmentName: '最新', tierComment: '', items: data.items.map(normalizeTierItem) }];
+        // 内容が同一なら描画をやり直さず、選択・スクロール・サンプルの状態を維持する。
+        if (JSON.stringify(state.environments) === JSON.stringify(nextEnvironments)) {
+            updateTierTitle();
+            return;
         }
-
-        renderEnvironment(0);
+        const previousIndex = state.currentEnvironmentIndex;
+        const previous = state.environments[previousIndex];
+        let nextIndex = 0;
+        if (previousIndex > 0 && previous) {
+            const key = getEnvironmentKey(previous, previousIndex);
+            const found = nextEnvironments.findIndex((entry, index) => getEnvironmentKey(entry, index) === key);
+            if (found >= 0) nextIndex = found;
+        }
+        state.environments = nextEnvironments;
+        if (previous && JSON.stringify(previous) === JSON.stringify(nextEnvironments[nextIndex])) {
+            state.currentEnvironmentIndex = nextIndex;
+            setBoardTitle(nextEnvironments[nextIndex], nextIndex);
+            setGuideEnvironmentLabel(nextEnvironments[nextIndex], nextIndex);
+            updateGuideRankChanges(getEnvironmentItems(nextEnvironments[nextIndex]), nextIndex);
+            updateEnvironmentControls();
+        } else {
+            renderEnvironment(nextIndex);
+        }
     }
 
     function isReloadNavigation() {
@@ -365,7 +429,7 @@
         const options = state.environments.map((environment, optionIndex) => {
             const option = document.createElement('option');
             option.value = String(optionIndex);
-            option.textContent = `${optionIndex === 0 ? '最新：' : ''}${getEnvironmentName(environment, optionIndex)}`;
+            option.textContent = (optionIndex === 0 ? (state.tierConfirmed ? '最新：' : '保存時：') : '') + getEnvironmentName(environment, optionIndex);
             return option;
         });
         select.replaceChildren(...options);
@@ -378,7 +442,7 @@
         const title = document.getElementById('tierBoardTitle');
         if (!title || !environment) return;
 
-        title.textContent = `${index === 0 ? '最新Tier表' : 'Tier表'}《${getEnvironmentName(environment, index)}》`;
+        updateTierTitle();
         const status = document.querySelector('.tier-board-status');
         if (status instanceof HTMLSelectElement) {
             setEnvironmentSelectOptions(status, index);
@@ -404,6 +468,8 @@
     }
 
     function setGuideEnvironmentStatus(text, isError) {
+        // サンプルの通信中も環境の選択は可能にしておく。
+        if (state.environments.length) return;
         document.querySelectorAll('[data-tier-guide-environment]').forEach((label) => {
             if (label instanceof HTMLSelectElement) {
                 const option = document.createElement('option');
@@ -440,6 +506,10 @@
 
         nextButtons.forEach((nextButton) => {
             nextButton.disabled = !hasMultipleEnvironments || state.currentEnvironmentIndex <= 0;
+        });
+
+        document.querySelectorAll('[data-tier-board-image]').forEach((button) => {
+            if (!button.classList.contains('is-loading')) button.disabled = !state.environments.length;
         });
 
         compareButtons.forEach((compareButton) => {
@@ -1948,14 +2018,14 @@
 
         try {
             const item = await fetchPostById(postId);
-            if (String(guideCard.dataset.postId || '').trim() !== postId) return;
+            if (!guideCard.isConnected || String(guideCard.dataset.postId || '').trim() !== postId) return;
             if (typeof window.ensureCardMapLoaded === 'function') {
                 await window.ensureCardMapLoaded().catch(() => null);
             }
-            if (String(guideCard.dataset.postId || '').trim() !== postId) return;
+            if (!guideCard.isConnected || String(guideCard.dataset.postId || '').trim() !== postId) return;
             applyGuideDeckRace(guideCard, item);
             const rendered = await renderDeckList(mergeGuidePostHistoryDates(guideCard, item), list);
-            if (String(guideCard.dataset.postId || '').trim() !== postId) return;
+            if (!guideCard.isConnected || String(guideCard.dataset.postId || '').trim() !== postId) return;
             guideCard.dataset.loaded = rendered ? '1' : '0';
             setGuideDeckStatus(guideCard, rendered ? '' : 'デッキリスト未登録', !rendered);
             if (rendered) saveRenderedGuideDeckList(guideCard);
@@ -1979,11 +2049,11 @@
         const postId = String(guideCard && guideCard.dataset.postId || '').trim();
         const list = guideCard && guideCard.querySelector('[data-tier-guide-list]');
         const item = postId ? state.postCache.get(postId) : null;
-        if (!guideCard || !list || !item) return false;
+        if (!guideCard || !guideCard.isConnected || !list || !item) return false;
 
         applyGuideDeckRace(guideCard, item);
         const rendered = await renderDeckList(mergeGuidePostHistoryDates(guideCard, item), list);
-        if (String(guideCard.dataset.postId || '').trim() !== postId) return false;
+        if (!guideCard.isConnected || String(guideCard.dataset.postId || '').trim() !== postId) return false;
         guideCard.dataset.loaded = rendered ? '1' : '0';
         setGuideDeckStatus(guideCard, rendered ? '' : 'デッキリスト未登録', !rendered);
         if (rendered) saveRenderedGuideDeckList(guideCard);
@@ -2071,7 +2141,7 @@
         cards.forEach((card) => state.guideObserver.observe(card));
     }
 
-    function createTierRow(tier, items, resolvedImageSources = new Map()) {
+    function createTierRow(tier, items, pendingImages = []) {
         const rowEl = document.createElement('div');
         rowEl.className = 'tier-row';
 
@@ -2083,8 +2153,30 @@
         itemList.className = 'tier-items';
 
         if (items.length) {
-            mergeTierBoardItems(items)
-                .forEach((item) => itemList.append(createDeckCard(item, resolvedImageSources.get(getTierDeckKey(item)) || '')));
+            mergeTierBoardItems(items).forEach((item) => {
+                const card = createDeckCard(item, '');
+                const wrap = card.querySelector('.tier-card-image-wrap');
+                wrap.classList.remove('is-image-missing');
+                wrap.classList.add('is-image-loading');
+                itemList.append(card);
+                const deckName = String(item.deckName || '名称未設定').trim() || '名称未設定';
+                pendingImages.push(resolveTierImageSource(getTierImageSources(item, deckName)).then((source) => {
+                    if (!card.isConnected) return;
+                    wrap.classList.remove('is-image-loading');
+                    if (!source) {
+                        wrap.classList.add('is-image-missing');
+                        return;
+                    }
+                    const image = document.createElement('img');
+                    image.alt = deckName;
+                    image.addEventListener('error', () => {
+                        image.remove();
+                        wrap.classList.add('is-image-missing');
+                    }, { once: true });
+                    image.src = source;
+                    wrap.append(image);
+                }));
+            });
         } else {
             const empty = document.createElement('div');
             empty.className = 'tier-empty';
@@ -2096,35 +2188,17 @@
         return rowEl;
     }
 
-    async function renderTierBoard(items) {
+    function renderTierBoard(items) {
         const board = document.getElementById('tierBoard');
         if (!board) return;
-
-        const renderId = state.tierBoardRenderId + 1;
-        state.tierBoardRenderId = renderId;
-
+        state.tierBoardRenderId += 1;
         const groups = groupItemsByTier(items);
         const orderedTiers = getOrderedTiers(groups);
-
-        if (!orderedTiers.length) {
-            board.replaceChildren(...TIER_ORDER.map((tier) => createTierRow(tier, [])));
-            setTierBoardLoading(false);
-            return;
-        }
-
-        setTierBoardLoading(true);
-        const mergedItems = orderedTiers.flatMap((tier) => mergeTierBoardItems(groups.get(tier) || []));
-        const resolvedEntries = await Promise.all(mergedItems.map(async (item) => {
-            const deckName = String(item.deckName || '名称未設定').trim() || '名称未設定';
-            const source = await resolveTierImageSource(getTierImageSources(item, deckName));
-            return [getTierDeckKey(item), source];
-        }));
-
-        if (renderId !== state.tierBoardRenderId) return;
-
-        const resolvedImageSources = new Map(resolvedEntries);
-        board.replaceChildren(...orderedTiers.map((tier) => createTierRow(tier, groups.get(tier) || [], resolvedImageSources)));
+        const pendingImages = [];
+        board.replaceChildren(...(orderedTiers.length ? orderedTiers : TIER_ORDER)
+            .map((tier) => createTierRow(tier, groups.get(tier) || [], pendingImages)));
         setTierBoardLoading(false);
+        state.tierBoardImagesPromise = Promise.allSettled(pendingImages);
     }
 
     function createGuideDeckCard(item) {
@@ -2416,16 +2490,18 @@
             .filter(Boolean);
 
         guide.hidden = !sections.length;
-        if (!guideMatchesItems(items)) {
-            body.replaceChildren(...sections);
-            renderGuideDecksFromCache();
-        }
+        body.replaceChildren(...sections);
+        renderGuideDecksFromCache();
         updateGuideRankChanges(items, index);
         setGuideEnvironmentLabel(environment, index);
         state.guideLoadQueue = [];
-        state.guideActiveLoads = 0;
         state.triedBatchLoad = false;
-        preloadGuideDeckLists();
+        // Tier表の描画を優先し、デッキリストは次の描画後に取得する。
+        requestAnimationFrame(() => {
+            if (state.currentEnvironmentIndex === index && state.environments[index] === environment) {
+                preloadGuideDeckLists();
+            }
+        });
     }
 
     function renderEnvironment(index) {
@@ -2833,13 +2909,32 @@
         document.body.append(modal);
     }
 
+    let tierCaptureLibraryPromise = null;
+    function ensureTierCaptureLibrary() {
+        if (typeof window.html2canvas === 'function') return Promise.resolve();
+        if (!tierCaptureLibraryPromise) {
+            tierCaptureLibraryPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+                const timer = setTimeout(() => {
+                    script.remove();
+                    reject(new Error('画像生成ライブラリの取得時間超過'));
+                }, 10000);
+                script.onload = () => { clearTimeout(timer); resolve(); };
+                script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error('画像生成ライブラリ取得失敗')); };
+                document.head.append(script);
+            }).catch((error) => {
+                tierCaptureLibraryPromise = null;
+                throw error;
+            });
+        }
+        return tierCaptureLibraryPromise;
+    }
+
     async function exportTierBoardImage(button) {
         const target = document.getElementById('tierBoard');
-        if (!target) return;
-        if (typeof html2canvas !== 'function') {
-            alert('画像生成機能を読み込めませんでした。ページを再読み込みしてください。');
-            return;
-        }
+        if (!target || !state.environments.length) return;
+        const renderId = state.tierBoardRenderId;
 
         const previousText = button ? button.textContent : '';
         if (button) {
@@ -2853,7 +2948,13 @@
 
         let captureTarget = null;
         try {
+            await Promise.all([ensureTierCaptureLibrary(), Promise.race([state.tierBoardImagesPromise, wait(8000)])]);
+            if (renderId !== state.tierBoardRenderId) return;
             captureTarget = createTierBoardCaptureTarget(target);
+            captureTarget.querySelectorAll('.is-image-loading').forEach((wrap) => {
+                wrap.classList.remove('is-image-loading');
+                wrap.classList.add('is-image-missing');
+            });
             await waitTierBoardImages(captureTarget);
             await nextFrame();
             const canvas = await html2canvas(captureTarget, {
@@ -2983,23 +3084,25 @@
             }
 
             try {
-                const response = await fetch(url.toString(), { cache: 'no-store' });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-                const data = await response.json();
-                if (!data || data.ok !== true || !Array.isArray(data.items)) {
-                    throw new Error('Tierデータの形式が不正です');
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), TIER_FETCH_TIMEOUT_MS);
+                try {
+                    const response = await fetch(url.toString(), { cache: 'no-store', signal: controller.signal });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    const data = await response.json();
+                    if (!validTierData(data)) throw new Error('Tierデータの形式が不正です');
+                    return data;
+                } finally {
+                    clearTimeout(timer);
                 }
-
-                return data;
             } catch (error) {
                 lastError = error;
                 if (attempt >= TIER_FETCH_MAX_ATTEMPTS) break;
 
                 const nextAttempt = attempt + 1;
-                setStatus(`最新リスト再取得中（${nextAttempt}/${TIER_FETCH_MAX_ATTEMPTS}）`);
-                setGuideEnvironmentStatus(`最新リスト再取得中（${nextAttempt}/${TIER_FETCH_MAX_ATTEMPTS}）`, false);
-                console.warn(`[tier] Tierデータ取得に失敗しました。${nextAttempt}回目を試します。`, error);
+                if (!state.environments.length) setStatus('再取得中（' + nextAttempt + '/' + TIER_FETCH_MAX_ATTEMPTS + '）');
+                else setTierFetchStatus(savedTierLabel() + ' ｜ 最新情報を再確認中');
+                console.warn('[tier] Tierデータ取得に失敗しました。再試行します。', error);
                 await wait(TIER_FETCH_RETRY_BASE_DELAY_MS * attempt);
             }
         }
@@ -3008,23 +3111,43 @@
     }
 
     async function fetchLatestTier(options = {}) {
-        setStatus('最新リスト確認中');
-        setGuideEnvironmentStatus('最新リスト確認中', false);
-
+        const generation = ++state.tierFetchGeneration;
+        if (state.environments.length) {
+            state.tierConfirmed = false;
+            updateTierTitle();
+            setTierFetchStatus(savedTierLabel() + ' ｜ 最新情報を確認中');
+        } else {
+            setStatus('取得中');
+            setTierBoardLoading(true);
+        }
         try {
             const data = await requestLatestTier(options);
+            if (generation !== state.tierFetchGeneration) return;
+            state.tierConfirmed = true;
+            document.documentElement.classList.remove('tier-offline');
             saveTierCache(data);
             applyTierData(data);
+            setTierFetchStatus('最終取得：' + new Date(state.tierSavedAt).toLocaleString('ja-JP', {
+                month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            }));
+            return true;
         } catch (error) {
+            if (generation !== state.tierFetchGeneration) return false;
             console.warn('[tier] 最新Tierデータを取得できませんでした。', error);
             if (state.environments.length) {
-                renderEnvironment(state.currentEnvironmentIndex);
+                setTierFetchStatus(savedTierLabel() + ' ｜ 最新情報の確認に失敗', true);
             } else {
+                const notice = document.getElementById('tierOfflineNotice');
+                if (notice && navigator.onLine !== false) {
+                    notice.querySelector('h2').textContent = 'Tier表を取得できませんでした';
+                    notice.querySelector('p').textContent = '時間をおいて再読み込みしてください。';
+                }
                 document.documentElement.classList.add('tier-offline');
                 setStatusError('リスト取得失敗');
                 setGuideEnvironmentStatus('リスト取得失敗', true);
             }
             updateEnvironmentControls();
+            return false;
         }
     }
 
@@ -3038,11 +3161,7 @@
         try {
             localStorage.removeItem(TIER_CACHE_KEY);
         } catch (_) {}
-
-        const data = await requestLatestTier({ force: true });
-
-        saveTierCache(data);
-        applyTierData(data);
+        if (!await fetchLatestTier({ force: true })) throw new Error('Tier表を再取得できませんでした');
     };
 
     function init() {
@@ -3060,7 +3179,8 @@
         const cached = loadTierCache();
 
         if (cached) {
-            applyTierData(cached);
+            state.tierSavedAt = cached.savedAt;
+            applyTierData(cached.data);
         } else {
             setStatus('最新リスト確認中');
             setGuideEnvironmentStatus('最新リスト確認中', false);
